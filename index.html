@@ -980,6 +980,16 @@ function toonDraw(dt){
  for(const v of A.vac)if(!v.out)v.rot+=.005+v.spin*.05;
  MU.birth=(MU.birth||0)*.995;
  if(M.length){
+  // штырит: от сахара или перебора энергии от тела расходятся дрожащие волны и проскакивают искры
+  {const ks=TSX.shi,ke=Math.min(1,S.over||0),k=Math.max(ks,ke);MU.waves=MU.waves||[];
+   if(k>.08&&Math.random()<dt*(1.5+5*k))MU.waves.push({life:1,col:ke>ks?'#c0397a':'#e85a8c',sd:Math.random()*99,sp:R(.8,1.3)});
+   for(const w of MU.waves)w.life-=dt*.9*w.sp;MU.waves=MU.waves.filter(w=>w.life>0);
+   for(const w of MU.waves){const gr=1-w.life,P=[];for(let i=0;i<48;i++){const a=i/48*TAU,r=toonR(a)+8+gr*s*1.3,z=(i%2?1:-1)*(2+3*gr)*Math.sin(A.t*20+w.sd+i);P.push([A.x+Math.cos(a)*(r+z),A.y+Math.sin(a)*(r+z)])}
+    g.globalAlpha=w.life*.75;mk(P,{closed:true,c:w.col,w:2.2*w.life+.6,j:1,seed:w.sd,streak:false});g.globalAlpha=1}
+   if(k>.15&&Math.random()<dt*8*k){const a=R(0,TAU),r0=toonR(a)+6,L=R(10,22)*k+6;MU.zaps=MU.zaps||[];MU.zaps.push({a,r0,L,life:1})}
+   for(const z of(MU.zaps||[])){z.life-=dt*4;if(z.life<=0)continue;const P=[];for(let i=0;i<=4;i++){const t=i/4,rr=z.r0+t*z.L,off=(i%2?1:-1)*4;P.push([A.x+Math.cos(z.a)*rr-Math.sin(z.a)*off,A.y+Math.sin(z.a)*rr+Math.cos(z.a)*off])}
+    g.globalAlpha=z.life;mk(P,{c:'#f2b400',w:2.2,j:.3,streak:false});g.globalAlpha=1}
+   if(MU.zaps)MU.zaps=MU.zaps.filter(z=>z.life>0)}
   // жгутик — за телом
   {const fa=MU.flagA??Math.PI,fr=toonR(fa),fx=A.x+Math.cos(fa)*(fr-6),fy=A.y+Math.sin(fa)*(fr-6),FL=s*1.7,nx=-Math.sin(fa),ny=Math.cos(fa),P=[];
    for(let k=0;k<=24;k++){const t=k/24,v=Math.sin(MU.flag.ph*2-t*7)*t*14*(1-.6*TSX.slo+.4*TSX.shi);P.push([fx+Math.cos(fa)*FL*t+nx*v,fy+Math.sin(fa)*FL*t+ny*v+TSX.slo*t*t*s*.5])}
@@ -1260,7 +1270,7 @@ function poke(x,y){
 
 // ---------- самообновление: сверяет версию с сайтом и перезагружается мимо кэша, если вышла новая ----------
 // APP_VER меняется при каждом изменении проекта
-const APP_VER='20261203092000';
+const APP_VER='20261203093000';
 {let last=0;
  async function check(){if(Date.now()-last<20000)return;last=Date.now();
   try{const r=await fetch('index.html?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;
