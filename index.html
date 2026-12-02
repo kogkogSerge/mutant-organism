@@ -3,8 +3,8 @@
 <title>Study for one mutant</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#eeebe3">
-<link rel="icon" href="icons/icon-192.png?v=3">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=3">
+<link rel="icon" href="icons/icon-192.png?v=4">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=4">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Mutant">
 <style>
@@ -1235,7 +1235,7 @@ function poke(x,y){
 
 // ---------- самообновление: сверяет версию с сайтом и перезагружается мимо кэша, если вышла новая ----------
 // APP_VER меняется при каждом изменении проекта
-const APP_VER='20261203075000';
+const APP_VER='20261203080000';
 {let last=0;
  async function check(){if(Date.now()-last<20000)return;last=Date.now();
   try{const r=await fetch('index.html?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;
