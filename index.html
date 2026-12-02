@@ -43,7 +43,7 @@ body.toon button:focus-visible{outline:2px dashed #d9455f}
  <button id="ihclose">понятно</button></div></div>
 <script>
 {
-const cv=document.getElementById('c'),g=cv.getContext('2d');let W,H,D;
+const cv=document.getElementById('c');let g=cv.getContext('2d');let W,H,D;
 const paper=document.createElement('canvas'),pg=paper.getContext('2d');
 const R=(a,b)=>a+Math.random()*(b-a),TAU=Math.PI*2,INK='#111',RED='#d8312b',YEL='#f2c230',BLU='#2747a8';
 // ---------- мульт-режим: палитра цветных маркеров (объявлена рано — нужна уже при первой отрисовке бумаги) ----------
@@ -54,10 +54,10 @@ const HF='"Patrick Hand","Neucha",cursive',RF='"Neucha","Patrick Hand",cursive',
 // бумага для мульта: тёплый лист, зерно и квадратики, обведённые маркером от руки
 function makeToonPaper(){pg.fillStyle=TP;pg.fillRect(0,0,W,H);
  for(let i=0;i<W*H/55;i++){pg.fillStyle=`rgba(150,100,70,${R(.02,.06)})`;pg.fillRect(R(0,W),R(0,H),1,1)}
- pg.lineJoin='round';pg.lineCap='round';pg.strokeStyle='rgba(70,32,63,.55)';pg.lineWidth=1.7;
+ pg.lineJoin='round';pg.lineCap='round';pg.strokeStyle='rgba(70,32,63,.27)';pg.lineWidth=1.7;
  for(let x=26;x<W;x+=34)for(let y=26;y<H;y+=34)if(Math.random()<.24){const sx=x+R(-8,8),sy=y+R(-8,8),sz=R(8,11);pg.beginPath();
   if(Math.random()<.1)pg.arc(sx,sy,sz*.45,0,TAU);else{const q=[[0,0],[sz,0],[sz,sz],[0,sz]].map(([a,b])=>[sx+a+R(-1.3,1.3),sy+b+R(-1.3,1.3)]);pg.moveTo(q[0][0],q[0][1]);for(const p of q.slice(1))pg.lineTo(p[0],p[1]);pg.closePath()}
-  pg.fillStyle='rgba(255,255,255,.4)';pg.fill();pg.stroke()}}
+  pg.fillStyle='rgba(255,255,255,.2)';pg.fill();pg.stroke()}}
 const nz=(x,y,t)=>Math.sin(x*.021+t)*Math.cos(y*.019-t*.7)+Math.sin((x+y)*.013+t*.5)*.6;
 
 // ---------- гармония ----------
@@ -552,7 +552,7 @@ function draw(){
 
 // ---------- МУТАНТ: органы, собранные от разных простейших ----------
 const MU={memb:[],flag:{ph:0,last:0},eye:0,mic:0,cv2:0,cv2b:0,chl:Array.from({length:7},()=>({a:R(0,TAU),r:R(.25,.7),s:R(.6,1.3),gl:0})),
- ax:[0.6,1.7,2.6,3.6,4.5,5.5].map(a=>({a,vib:0,cd:0})),tri:[]};
+ ax:[0.6,1.7,2.6,4.1,5.0,5.8].map(a=>({a,vib:0,cd:0})),tri:[]};
 // мягкость формы: медленные плавные волны по контуру, неглубокие вмятины, которые появляются и уходят,
 // и лёгкие выпуклости у основания игл; всё в пределах нескольких процентов радиуса, чтобы форма не кривилась
 const SOFT={ph:[R(0,TAU),R(0,TAU),R(0,TAU)],dents:[],st:0,sa:0};
@@ -617,7 +617,8 @@ function mutUpdate(dt){
  for(const t of MU.tri){t.l+=(t.L-t.l)*.35;t.life-=.025}MU.tri=MU.tri.filter(t=>t.life>0);
 }
 function mouth(){const ma=MU.mouthA??0,r=memR2(ma),c=Math.cos(ma),s2=Math.sin(ma),R=MU.mR||S.size;
- return{a:ma,ox:A.x+c*(r-1),oy:A.y+s2*(r-1),cx:A.x+c*(r-R*.42),cy:A.y+s2*(r-R*.42),r,R}} // прямо к центру, без перекоса
+ const ext=TOON?(MU.lip||0)*S.size*.6:0;
+ return{a:ma,ox:A.x+c*(r-1+ext),oy:A.y+s2*(r-1+ext),cx:A.x+c*(r-R*.42),cy:A.y+s2*(r-R*.42),r,R}} // прямо к центру, без перекоса
 // глотка: изогнутая трубка от дна впадины вглубь
 function gullet(m,t){const px=-Math.sin(m.a),py=Math.cos(m.a),off=0,
  mx=(m.ox+m.cx)/2+px*off,my=(m.oy+m.cy)/2+py*off,u=1-t;
@@ -777,7 +778,7 @@ const angD=(a,b)=>{let d=a-b;while(d>Math.PI)d-=TAU;while(d<-Math.PI)d+=TAU;retu
 const EYES=[{da:-.9,rr:.52,sz:.32,bl:0,bt:R(1,4),lag:0,vn:Array.from({length:5},()=>[R(0,TAU),R(.3,.55),R(-.6,.6)])},
  {da:.95,rr:.5,sz:.23,bl:0,bt:R(1,4),lag:.55,vn:Array.from({length:4},()=>[R(0,TAU),R(.3,.55),R(-.6,.6)])}];
 const TEETH=[0,1].map(()=>Array.from({length:6},()=>({l:R(.45,.9),w:R(.8,1.3),rot:R(-.35,.35),bad:Math.random()<.2,gone:Math.random()<.12})));
-const WARTS=[{a:2.15,s:.085,hair:R(-1,1)},{a:4.05,s:.07,hair:R(-1,1)},{a:5.0,s:.055,hair:R(-1,1),pimple:1}];
+const WARTS=[{a:2.15,s:.085,hair:R(-1,1)},{a:4.55,s:.07,hair:R(-1,1)},{a:5.35,s:.055,hair:R(-1,1),pimple:1}];
 const VEINS=[{a:1.3,l:.4},{a:2.9,l:.5},{a:4.4,l:.35},{a:3.5,l:.3}];
 
 function toonEnv(){
@@ -799,11 +800,18 @@ function toonCat(x,y,z){ // маленький котик-закорючка у 
  mc(x,y,z,{ry:z*.8,fill:TP,w:1.8,seed:31,streak:false});dot(x-z*.38,y-z*.08,z*.13,MK);dot(x+z*.38,y-z*.08,z*.13,MK);dot(x,y+z*.15,z*.08,GUM);
  g.beginPath();for(const sd of[-1,1])for(const k of[-1,0,1]){g.moveTo(x+sd*z*.55,y+z*.2+k*z*.12);g.lineTo(x+sd*z*1.35,y+z*.15+k*z*.3)}g.strokeStyle=MK;g.lineWidth=1.1;g.stroke()}
 
+let ENVC=null,ENVG=null;
 function toonDraw(dt){
  BF=Math.floor(performance.now()/130)%3;
  {const ox=((CAM.x%W)+W)%W,oy=((CAM.y%H)+H)%H;g.drawImage(paper,ox-W,oy-H,W,H);g.drawImage(paper,ox,oy-H,W,H);g.drawImage(paper,ox-W,oy,W,H);g.drawImage(paper,ox,oy,W,H)}
- toonEnv();
+ // всё, что на заднем плане (течения, водоросли, песчинки, пузырьки), рисуется отдельно и кладётся вполовину прозрачным
+ if(!ENVC||ENVC.width!==Math.round(W*D)||ENVC.height!==Math.round(H*D)){ENVC=document.createElement('canvas');ENVC.width=Math.round(W*D);ENVC.height=Math.round(H*D);ENVG=ENVC.getContext('2d')}
+ ENVG.setTransform(1,0,0,1,0,0);ENVG.clearRect(0,0,ENVC.width,ENVC.height);ENVG.setTransform(D,0,0,D,0,0);
+ {const g0=g;g=ENVG;try{toonEnv()}finally{g=g0}}g.globalAlpha=.5;g.drawImage(ENVC,0,0,W,H);g.globalAlpha=1;
  const s=S.size,h=hunger(),M=MU.memb,ma=MU.mouthA??0;
+ // губы: тянутся к близкой добыче и пока глотает, потом медленно втягиваются
+ {let lt=0;if(MU.tgt){const d=Math.hypot(MU.tgt.x-A.x,MU.tgt.y-A.y)-s;lt=Math.max(0,Math.min(1,1-(d-s*.5)/(s*2.6)))}if(prey.some(p=>p.gulp!==undefined))lt=Math.max(lt,.85);
+  MU.lip=(MU.lip||0)+(lt-(MU.lip||0))*(lt>(MU.lip||0)?.05:.02)}
  // те же внутренние пружины, что двигает обычный рисунок (сократительная вакуоль, повороты вакуолей)
  const cr=s*.55,cvo=spr(SP.cv,...avoidNuc(A.x+A.ox*.6+Math.cos(A.cva+(A.irot||0))*cr,A.y+A.oy*.6+Math.sin(A.cva+(A.irot||0))*cr,1.9),.035,.86);
  for(const v of A.vac)if(!v.out)v.rot+=.005+v.spin*.05;
@@ -819,7 +827,7 @@ function toonDraw(dt){
    mk(P,{w:3,c:x.hold?GUM:MK,j:.7,seed:x.a*10});
    if(L>8){const[tx,ty]=P[P.length-1];mc(tx,ty,5.2,{fill:x.hold||x.vib>.2?GUM:MK,w:2,seed:x.a});dot(tx-1.7,ty-1.7,1.5,'rgba(255,255,255,.85)')}}
   // реснички-шипы (у рта их нет — там зубы)
-  {g.beginPath();M.forEach(([x,y,a],i)=>{if(Math.abs(angD(a,ma))<.45)return;const w=Math.sin(A.t*6-i*.55)*.35*(MU.cil||.3),L=7+(MU.cil||.3)*4+hs(i,11)*1.5;
+  {g.beginPath();const pa=procT()[4];M.forEach(([x,y,a],i)=>{if(Math.abs(angD(a,ma))<.45||Math.abs(angD(a,pa))<.6)return;const w=Math.sin(A.t*6-i*.55)*.35*(MU.cil||.3),L=7+(MU.cil||.3)*4+hs(i,11)*1.5;
     g.moveTo(x-Math.cos(a)*2,y-Math.sin(a)*2);g.lineTo(x+Math.cos(a+w)*L,y+Math.sin(a+w)*L)});g.strokeStyle=MK;g.lineWidth=2.8;g.lineCap='round';g.stroke()}
   // тело: заливка маркером, тень-полумесяц, блик, прожилки, крапинки
   const BP=M.map(q=>[q[0],q[1]]);
@@ -866,22 +874,45 @@ function toonDraw(dt){
   {const[, ,nx2,ny2,nr]=nucPts()[0],a2=ma+Math.PI*.75,mx=nx2+Math.cos(a2)*nr*1.75,my=ny2+Math.sin(a2)*nr*1.75;
    mc(mx,my,8+MU.mic*2,{fill:'#fff6e8',c:MU.mic>.3?GUM:MK,w:2,seed:60});S.notes.forEach((d,i)=>{const a=i/S.notes.length*TAU+A.t*.3;dot(mx+Math.cos(a)*4.2,my+Math.sin(a)*4.2,1.2,(S.inh||[]).includes(d)?GUM:MK)});
    if(MU.birth>.05){g.globalAlpha=MU.birth;mc(mx,my,11+(1-MU.birth)*30,{c:GUM,w:2,streak:false});g.globalAlpha=1}}
-  // порошица: сморщенная дырка и мешочек за ней
-  {const[x,y,ix,iy,a,sr]=procT(),sf=MU.sac||0,op=MU.proct||0;mc(ix,iy,sr*.85+1,{fill:`rgba(176,122,74,${.2+sf*.6})`,c:'#6b3f22',w:1.8,seed:70});
-   g.beginPath();for(let i=0;i<6;i++){const b=a+Math.PI+(i-2.5)*.3,l=5+op*3;g.moveTo(x+Math.cos(b)*1.5,y+Math.sin(b)*1.5);g.lineTo(x+Math.cos(b)*l,y+Math.sin(b)*l)}g.strokeStyle='#6b3f22';g.lineWidth=1.5;g.stroke();dot(x,y,1.8+op*3,'#5a2f18')}
+  // ПОПА: две ягодицы у порошицы, в щели сморщенная дырка; за ней мешок, где копятся бурые комки
+  {const[x,y,ix,iy,a,sr]=procT(),sf=MU.sac||0,op=MU.proct||0,r=memR2(a),cs=s*.3,spread=.15+op*.12,ux=Math.cos(a),uy=Math.sin(a);
+   for(const sd of[-1,1]){const ca=a+sd*spread,cx=A.x+Math.cos(ca)*(r+cs*.2),cy=A.y+Math.sin(ca)*(r+cs*.2),cr2=cs*(1+.05*Math.sin(A.t*2.2+sd)-op*.08);
+    mc(cx,cy,cr2,{fill:FLESH,tex:.8,tx:A.x,ty:A.y,w:3.2,seed:75+sd});
+    mc(cx+ux*cr2*.15,cy+uy*cr2*.15,cr2*.42,{ry:cr2*.28,rot:a,fill:'rgba(242,120,140,.3)',c:null,seed:77+sd});
+    g.beginPath();g.arc(cx,cy,cr2*.62,a+sd*.4-.5,a+sd*.4+.5);g.strokeStyle='rgba(255,255,255,.7)';g.lineWidth=2.4;g.lineCap='round';g.stroke()}
+   const hx=A.x+ux*(r+cs*.75),hy=A.y+uy*(r+cs*.75);
+   mk([[A.x+ux*(r+cs*1.2),A.y+uy*(r+cs*1.2)],[hx,hy],[A.x+ux*(r-cs*.1),A.y+uy*(r-cs*.1)]],{w:2.8,j:.4,seed:73,streak:false});
+   g.beginPath();for(let i=0;i<6;i++){const b=i/6*TAU+A.t*.1,l=3+op*4;g.moveTo(hx+Math.cos(b)*1.2,hy+Math.sin(b)*1.2);g.lineTo(hx+Math.cos(b)*l,hy+Math.sin(b)*l)}g.strokeStyle='#6b3f22';g.lineWidth=1.4;g.stroke();dot(hx,hy,1.6+op*3.5,'#4e2a14');
+   mc(ix,iy,sr*.95+2,{fill:`rgba(176,122,74,${.18+sf*.35})`,c:'#6b3f22',w:1.8,seed:70,streak:false});
+   for(let i=0,n=Math.round(sf*9);i<n;i++){const an=i*2.399+A.t*.2,rr=Math.sqrt((i+.5)/9)*sr*.75;mc(ix+Math.cos(an)*rr,iy+Math.sin(an)*rr,2.8,{ry:2.1,rot:an,fill:'#8a5a32',c:'#4e2a14',w:1.1,seed:71+i,streak:false})}
+   if(sf>.45){g.globalAlpha=Math.min(1,(sf-.45)*2.5)*.8;for(const k of[-1,0,1]){const ba=a+k*.32,P=[];for(let j=0;j<=6;j++){const d=r+cs*1.3+j*4+((A.t*8)%4),w2=Math.sin(j*1.3-A.t*4)*3;P.push([A.x+Math.cos(ba)*d-Math.sin(ba)*w2,A.y+Math.sin(ba)*d+Math.cos(ba)*w2])}
+    mk(P,{c:'#7fae3a',w:2,j:.4,seed:74+k,streak:false})}g.globalAlpha=1}}
   for(const q of(A.pores||[])){const r=memR2(q.a),ex=A.x+Math.cos(q.a)*r,ey=A.y+Math.sin(q.a)*r;g.globalAlpha=q.life;mk([[q.x,q.y],[ex,ey]],{c:WBLU,w:2,j:.5,streak:false});mc(ex,ey,3+(1-q.life)*6,{c:WBLU,w:1.6,streak:false});g.globalAlpha=1}
   // глазок у основания жгутика
   {const fa=MU.flagA??Math.PI,fr=memR2(fa),nx=-Math.sin(fa),ny=Math.cos(fa),ex=A.x+Math.cos(fa)*(fr-11)+nx*7,ey=A.y+Math.sin(fa)*(fr-11)+ny*7;mc(ex,ey,4,{fill:TORG,w:1.4,seed:80,streak:false})}
-  // РОТ: впадина с кривыми зубами, язык и слюна
+  // РОТ: впадина с кривыми зубами; к близкой добыче вытягивает губы трубочкой
   {const a=ma,r=memR2(a),ux=Math.cos(a),uy=Math.sin(a),vx=-uy,vy=ux,op=Math.min(1.3,MU.open||.3),D=s*(.56+.1*op),HW=s*(.2+.16*Math.min(1,op)),
-    Ex=A.x+ux*(r+1),Ey=A.y+uy*(r+1),Wp=(u,v)=>[Ex+ux*u+vx*v,Ey+uy*u+vy*v],cu=-D/2,ru=D/2;
+    Ex=A.x+ux*(r+1),Ey=A.y+uy*(r+1),Wp=(u,v)=>[Ex+ux*u+vx*v,Ey+uy*u+vy*v],cu=-D/2,ru=D/2,lp=MU.lip||0,Lp=s*.55*lp;
+   g.globalAlpha=Math.max(0,1-lp*1.6);
    const cav=ring(0,0,ru,HW).map(([u,v])=>Wp(u+cu,v));mk(cav,{closed:true,fill:'#6e1630',c:null,j:.5,seed:90});
    g.save();mpath(cav,true);g.clip();mk(ring(0,0,ru*.55,HW*.45).map(([u,v])=>Wp(u+cu-ru*.25,v+HW*.25)),{closed:true,fill:PINKM,c:null,j:.4,seed:91});g.restore();
    for(const sd of[1,-1]){const T=TEETH[sd>0?0:1],n=T.length;for(let i=0;i<n;i++){const t=T[i];if(t.gone)continue;const u=-D*.92+(i+.5)/n*D*.9,dv=HW*Math.sqrt(Math.max(0,1-((u-cu)/ru)**2)),bw=D/n*t.w*.62,tl=Math.max(4,dv*t.l*1.05);
      mk([Wp(u-bw,sd*(dv+1)),Wp(u+bw,sd*(dv+1)),Wp(u+t.rot*bw*2,sd*(dv-tl))],{closed:true,fill:t.bad?'#e2c66a':TOOTH,w:1.6,j:.35,seed:100+i+sd*10,streak:false})}}
-   mk(cav,{closed:true,w:3.2,j:.7,seed:92});
+   mk(cav,{closed:true,w:3.2,j:.7,seed:92,streak:false});g.globalAlpha=1;
+   let lx,ly;
+   if(lp>.03){// хоботок-трубочка из той же кожи, морщинки поперёк, на конце пухлые губы
+    const HWb=HW*1.08*Math.min(1,lp*2.5),HWt=s*(.14+.05*op)*Math.min(1,lp*2),kiss=1+Math.sin(A.t*9)*.12*lp,N=10,U=[],L=[];
+    for(let k=0;k<=N;k++){const t=k/N,u=-3+(Lp+3)*t,e=t*t*(3-2*t),w=HWb+(HWt-HWb)*e+Math.sin(t*Math.PI)*s*.03;U.push(Wp(u,w));L.push(Wp(u,-w))}
+    mk([...U,...L.slice().reverse()],{closed:true,fill:FLESH,tex:.8,tx:A.x,ty:A.y,c:null,j:.5,seed:93});
+    mk(U,{w:3.2,j:.6,seed:94});mk(L,{w:3.2,j:.6,seed:98});
+    for(let k=1;k<=3;k++){const u=Lp*(k/4.2),w=(HWb+(HWt-HWb)*(k/4))*.55;mk([Wp(u,w),Wp(u+2.5,0),Wp(u,-w)],{c:MK2,w:1.3,j:.4,seed:99+k,streak:false})}
+    const tip=Lp+s*.03,lr=s*.13*kiss;
+    mc(...Wp(tip+s*.05,0),s*.05+op*s*.03,{ry:HWt*.3*(.5+op),rot:a,fill:'#6e1630',c:null,seed:85});
+    for(const sd of[1,-1]){const[qx,qy]=Wp(tip,sd*HWt*.55);mc(qx,qy,lr,{ry:HWt*.62*kiss,rot:a,fill:'#e8617a',w:2.4,seed:86+sd});dot(qx+ux*lr*.2-vx*sd*HWt*.15,qy+uy*lr*.2-vy*sd*HWt*.15,1.6,'rgba(255,255,255,.75)')}
+    [lx,ly]=Wp(tip,(vy>0?1:-1)*HWt*1.05)}
+   else[lx,ly]=Wp(-D*.25,(vy>0?1:-1)*HW*.9);
    // слюна свисает с нижней (по экрану) губы и иногда капает
-   const sd=(vy>0)?1:-1,[lx,ly]=Wp(-D*.25,sd*HW*.9),dl=9+8*(.5+.5*Math.sin(A.t*1.1))+op*8,sw=Math.sin(A.t*1.7)*3,P=[[lx,ly],[lx+sw*.5,ly+dl*.5],[lx+sw,ly+dl]];
+   const dl=9+8*(.5+.5*Math.sin(A.t*1.1))+op*8,sw=Math.sin(A.t*1.7)*3,P=[[lx,ly],[lx+sw*.5,ly+dl*.5],[lx+sw,ly+dl]];
    mk(P,{c:MK,w:7.5,j:.4,seed:95,streak:false});mk(P,{c:SLIME,w:4.5,j:.4,seed:96,streak:false});mc(lx+sw,ly+dl,4.2,{fill:SLIME,w:1.8,seed:97,streak:false});dot(lx+sw-1.3,ly+dl-1.3,1.1,'rgba(255,255,255,.8)');
    if(Math.random()<dt*.35)A.drops.push({x:lx+sw,y:ly+dl+3,vx:R(-.2,.2),vy:R(1.2,2),life:1,r:R(2,3.4),slime:1})}
   // ГЛАЗА: разного размера, с прожилками; моргают невпопад, при испуге зрачки сжимаются, голодная — веки тяжелеют
@@ -990,7 +1021,7 @@ function poke(x,y){
 
 // ---------- самообновление: сверяет версию с сайтом и перезагружается мимо кэша, если вышла новая ----------
 // APP_VER меняется при каждом изменении проекта
-const APP_VER='20261202235000';
+const APP_VER='20261203000500';
 {let last=0;
  async function check(){if(Date.now()-last<20000)return;last=Date.now();
   try{const r=await fetch('index.html?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;
