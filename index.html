@@ -820,7 +820,7 @@ function toonBody(){const T=TSX,s=S.size,ma=T.ma,R0=(MU.mR||s)*.97,ux=Math.cos(m
  const POCK=[];for(let k=1;k<18;k++){const th=-th0-k/18*(TAU-2*th0);POCK.push(Wp(cu+ru*Math.cos(th),rv*Math.sin(th)))}
  for(let k=0;k<=10;k++){const f=-Math.PI/2+k/10*Math.PI,rr=lipR*bump(k,4);UP.push(Wp(Lt+Math.cos(f)*rr,vL+Math.sin(f)*rr))}
  BP.push(...LO,...POCK,...UP,Wp(Lt*.35-lipR*.3,(vL+lipR)*1.04));
- return{BP,POCK,Wp,lipR,Lt,vL,hO,cu,ru,rv,w0,ux,uy}}
+ return{BP,POCK,Wp,lipR,Lt,vL,hO,cu,ru,rv,w0,ux,uy,th0}}
 let ENVC=null,ENVG=null;
 function toonDraw(dt){
  BF=Math.floor(performance.now()/130)%3;
@@ -873,9 +873,12 @@ function toonDraw(dt){
   {const PK=[TB.Wp(TB.Lt,-TB.hO),...TB.POCK,TB.Wp(TB.Lt,TB.hO)];if(TB.hO>1.5){mk(PK,{closed:true,fill:'#8a6580',c:null,j:.5,seed:90});
    g.save();mpath(PK,true);g.clip();mc(...TB.Wp(TB.cu-TB.ru*.55,-TB.rv*.25),TB.ru*.35,{ry:TB.rv*.5,rot:TSX.ma,fill:'rgba(243,154,171,.7)',c:null,seed:91});g.restore()}}
   mk(BP,{closed:true,w:3.8,j:.9,seed:2});
-  // круглые белые зубы на краю губ
-  if(TB.hO>2)for(const sd of[1,-1])for(let k=0;k<3;k++){const f=sd*(-Math.PI/2+.25+k*.6),[x,y]=TB.Wp(TB.Lt+Math.cos(f)*TB.lipR*.62,sd*TB.vL+Math.sin(f)*TB.lipR*.62),tr=TB.lipR*(.34+.06*Math.sin(k*3+sd));
-   mc(x,y,tr,{fill:k===1&&sd<0?'#efe0a8':'#fffaf0',w:1.4,j:.3,seed:120+k+sd*5,streak:false})}
+  // зубы — внутри кармана, там, где начинается тёмное: полукруглые, растут из стенок к середине
+  if(TB.rv>3){const s2=S.size;for(const sd of[1,-1])for(let k=0;k<3;k++){const th=sd*(TB.th0+.18+k*.42),c=Math.cos(th),sn=Math.sin(th),pu=TB.cu+TB.ru*c,pv=TB.rv*sn;
+   let nu=-c/TB.ru,nv=-sn/TB.rv;const nl=Math.hypot(nu,nv)||1;nu/=nl;nv/=nl;let tu=-TB.ru*sn,tv=TB.rv*c;const tl=Math.hypot(tu,tv)||1;tu/=tl;tv/=tl;
+   const bw=Math.min(s2*.11,TB.rv*.9)*(1+.12*Math.sin(k*2.7+sd)),hh=Math.min(bw*.85,TB.rv*.75),P=[];
+   for(let q=0;q<=8;q++){const f=Math.PI*q/8;P.push(TB.Wp(pu+tu*Math.cos(f)*bw/2+nu*Math.sin(f)*hh,pv+tv*Math.cos(f)*bw/2+nv*Math.sin(f)*hh))}
+   mk(P,{closed:true,fill:k===1&&sd<0?'#efe0a8':'#fffaf0',w:1.5,j:.3,seed:120+k+sd*5,streak:false})}}
   // бородавки с волосками и прыщик
   for(const wt of WARTS){const a=wt.a+(A.rot||0),r=memR2(a),x=A.x+Math.cos(a)*(r-1),y=A.y+Math.sin(a)*(r-1),z=s*wt.s;
    mc(x,y,z,{fill:'#f4b48c',w:2.2,seed:wt.a});if(wt.pimple){dot(x,y,z*.45,'#f6e27a');dot(x-z*.15,y-z*.15,z*.15,'#fff')}
@@ -1018,7 +1021,7 @@ function poke(x,y){
 
 // ---------- самообновление: сверяет версию с сайтом и перезагружается мимо кэша, если вышла новая ----------
 // APP_VER меняется при каждом изменении проекта
-const APP_VER='20261203005000';
+const APP_VER='20261203010000';
 {let last=0;
  async function check(){if(Date.now()-last<20000)return;last=Date.now();
   try{const r=await fetch('index.html?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;
