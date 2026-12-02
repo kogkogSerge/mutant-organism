@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Study for one amoeba</title>
+<style>
+/* VOICE: современная графическая партитура, тихо и плотно
+   IDEA: живой организм как партитура, которую читает красная линия
+   PICTURE: изолинии поля, поток частиц, пометки, плейхед
+   COLOUR and TYPE: бумага, чёрная тушь, красная линия, редкие красный/жёлтый/синий; Instrument Serif
+   LAYOUT: холст во весь экран, мелкие подписи, кнопки внизу */
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400&display=swap');
+:root{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#eeebe3;color:#111;font:400 13px/1.4 Inter,system-ui,sans-serif;overflow:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+.bar{position:fixed;left:0;right:0;bottom:max(12px,env(safe-area-inset-bottom));display:flex;justify-content:center;flex-wrap:wrap;gap:8px;padding:0 10px}
+button{font:italic 16px 'Instrument Serif',serif;color:#111;background:#eeebe3;border:1px solid #111;border-radius:0;padding:8px 16px;min-height:44px;cursor:pointer}
+button:focus-visible{outline:2px solid #d8312b;outline-offset:2px}
+#go{position:fixed;inset:0;margin:auto;width:max-content;height:max-content;font-size:22px;padding:14px 26px;z-index:2;background:#eeebe3}
+#go::before{content:'';display:inline-block;width:10px;height:10px;background:#d8312b;margin-right:10px}
+</style></head><body>
+<canvas id="c"></canvas>
+<button id="go">начать партитуру</button>
+<div class="bar"><button id="feed">покормить</button><button id="mute">звук</button><button id="reset">новая</button></div>
+<script>
+{
+const cv=document.getElementById('c'),g=cv.getContext('2d');let W,H,D;
+const paper=document.createElement('canvas'),pg=paper.getContext('2d');
+const R=(a,b)=>a+Math.random()*(b-a),TAU=Math.PI*2,INK='#111',RED='#d8312b',YEL='#f2c230',BLU='#2747a8';
+const nz=(x,y,t)=>Math.sin(x*.021+t)*Math.cos(y*.019-t*.7)+Math.sin((x+y)*.013+t*.5)*.6;
+
+// ---------- гармония ----------
+const PENTA=[0,2,4,7,9],ROOT=146.83;
+const freq=d=>ROOT*Math.pow(2,(PENTA[((d%5)+5)%5]+12*Math.floor(d/5))/12);
+
+// ---------- сохранение ----------
+const KEY='score-amoeba-v1';
+// микроядро хранит копию мелодии; новый мутант наследует её часть, одна нота мутирует
+function fresh(par){let notes=[0,2,4,7],gen=1,inh=[];
+ if(par&&par.notes&&par.notes.length){const src=par.notes.slice(),k=Math.min(src.length,Math.max(3,Math.round(src.length*R(.5,.75))));
+  const st=Math.floor(R(0,src.length-k+1));notes=src.slice(st,st+k);const i=Math.floor(R(0,notes.length));notes[i]=Math.max(-3,Math.min(13,notes[i]+(Math.random()<.5?-1:1)*Math.ceil(R(0,2))));
+  gen=(par.gen||1)+1;inh=notes.slice()}
+ return{no:Math.floor(R(1,99)),born:Date.now(),fed:Date.now(),size:62,notes,eaten:0,mut:true,gen,inh}}
+let S;try{S=JSON.parse(localStorage.getItem(KEY))||fresh()}catch(_){S=fresh()}
+S.mut=true;if(S.grow===undefined){S.grow=Math.max(0,(S.size||62)-62)}S.size=62;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(_){}};save();
+const hunger=()=>Math.min(1,(Date.now()-S.fed)/(1000*60*20));
+
+// ---------- бумага: фон-партитура, растёт со временем ----------
+function makePaper(){
+ paper.width=W*D;paper.height=H*D;pg.setTransform(D,0,0,D,0,0);pg.fillStyle='#eeebe3';pg.fillRect(0,0,W,H);
+ pg.strokeStyle='rgba(17,17,17,.07)';pg.lineWidth=1;
+ for(let x=24;x<W;x+=24)for(let y=24;y<H;y+=24)if(Math.random()<.18)pg.strokeRect(x,y,8,8);
+ pg.font='italic 15px "Instrument Serif",serif';pg.fillStyle=INK;
+ pg.fillText('STUDY № '+S.no,18,30);pg.font='9px Inter,sans-serif';pg.fillStyle='rgba(17,17,17,.6)';
+ pg.fillText('FOR ONE SELF-PLAYING AMOEBA',18,44);pg.fillText('ad libitum · tempo depends on hunger',W-200,30);
+}
+function rs(){D=devicePixelRatio||1;W=innerWidth;H=innerHeight;cv.width=W*D;cv.height=H*D;g.setTransform(D,0,0,D,0,0);makePaper()}
+rs();addEventListener('resize',rs);
+
+
+// ---------- среда: течения, песчинки, водоросли, пузырьки ----------
+const E={cur:[],sand:[],alg:[],bub:[],cd:0};
+function makeEnv(){
+ E.cur=Array.from({length:3},()=>({y:R(90,H-110),x0:R(-40,W*.2),len:R(W*.5,W*.9),v:R(.15,.35)*(Math.random()<.5?-1:1),ph:R(0,9),dy:R(-.04,.04)}));
+ E.sand=Array.from({length:16},()=>({x:R(0,W),y:R(70,H-80),vx:0,vy:0,c:['#bdb8ad','#a9a49a','#c8c3b8'][Math.floor(R(0,3))],s:Math.random()<.3?5:7,cd:0}));
+ E.alg=Array.from({length:3},()=>({x:R(20,W-20),y:Math.random()<.5?H-70:R(80,H-80),a:R(0,TAU),len:R(90,150),ph:R(0,9),cd:0,pts:[]}));
+ E.bub=[];
+}
+makeEnv();
+const curAt=y=>{let f=0;for(const c of E.cur){const d=Math.abs(y-(c.y+8));if(d<40)f+=c.v*(1-d/40)}return f}; // скорость течения на высоте y
+function push(x,y,k){const dx=x-A.x,dy=y-A.y,d=Math.hypot(dx,dy)||1,R0=S.size*1.7;if(d>R0)return[0,0];const m=(R0-d)/R0*k;return[dx/d*m,dy/d*m]}
+function envUpdate(dt){
+ E.cd-=dt;
+ // течения медленно дрейфуют и огибают амёбу
+ for(const c of E.cur){c.ph+=dt*c.v*2;c.y+=c.dy;if(c.y<80||c.y>H-100)c.dy*=-1}
+ // амёбу и добычу течение немного сносит
+ if(!ptr.drag){A.x+=curAt(A.y)*.4;}
+ for(const p of prey)p.vx+=curAt(p.y)*.02;
+ // песчинки: несъедобны, амёба их расталкивает, течение несёт
+ for(const q of E.sand){q.vx+=R(-.02,.02)+curAt(q.y)*.015;q.vy+=R(-.02,.02);
+  const f=F(q.x,q.y);if(f>.5){const [px,py]=push(q.x,q.y,.5);q.vx+=px;q.vy+=py;
+   q.cd-=dt;if(f>.85&&q.cd<=0&&E.cd<=0){q.cd=1.5;E.cd=.25;knock(300,.03,q.x);q.hit=1}}
+  q.vx*=.97;q.vy*=.97;q.x+=q.vx;q.y+=q.vy;if(q.x<-10)q.x=W+10;if(q.x>W+10)q.x=-10;q.y=Math.max(70,Math.min(H-80,q.y));q.hit=(q.hit||0)*.93}
+ // водоросли качаются; амёба проходит сквозь, раздвигая их
+ // водоросли — мягкие нити (верле): качаются, течение их несёт, амёба раздвигает
+ for(const a of E.alg){a.ph+=dt*.8;const N=24,seg=a.len/N;let touch=0;
+  if(!a.p){a.p=[];for(let i=0;i<=N;i++){const x=a.x+Math.cos(a.a)*seg*i,y=a.y+Math.sin(a.a)*seg*i;a.p.push([x,y,x,y])}}
+  for(let i=1;i<=N;i++){const q=a.p[i],vx=(q[0]-q[2])*.96,vy=(q[1]-q[3])*.96;q[2]=q[0];q[3]=q[1];
+   const [px,py]=push(q[0],q[1],1.6);if(px||py)touch=1;
+   q[0]+=vx+px+curAt(q[1])*.08+Math.cos(a.a+Math.PI/2)*Math.sin(a.ph+i*.4)*.03;q[1]+=vy+py+Math.sin(a.a+Math.PI/2)*Math.sin(a.ph+i*.4)*.03}
+  for(let it=0;it<4;it++){a.p[0][0]=a.x;a.p[0][1]=a.y;for(let i=0;i<N;i++){const p1=a.p[i],p2=a.p[i+1],dx=p2[0]-p1[0],dy=p2[1]-p1[1],d=Math.hypot(dx,dy)||1,df=(d-seg)/d*.5;
+   if(i>0){p1[0]+=dx*df;p1[1]+=dy*df}p2[0]-=dx*df;p2[1]-=dy*df}
+   // лёгкая жёсткость: тянется к исходному направлению
+   for(let i=1;i<=N;i++){const tx=a.x+Math.cos(a.a)*seg*i,ty=a.y+Math.sin(a.a)*seg*i;a.p[i][0]+=(tx-a.p[i][0])*.002;a.p[i][1]+=(ty-a.p[i][1])*.002}}
+  a.pts=a.p.map(q=>[q[0],q[1]]);
+  a.cd-=dt;if(touch&&A.stir+Math.hypot(A.dvx,A.dvy)*.05>.08&&a.cd<=0){a.cd=2.2;a.hit=1;
+   rustle(1.2,.06,a.x,250,1800)}
+  a.hit=(a.hit||0)*.95}
+ // течения: каждая точка линий — пружинка, огибают амёбу и колышутся после
+ for(const c of E.cur){if(!c.d)c.d=[];let k=0;for(let i=0;i<5;i++)for(let x=c.x0;x<=c.x0+c.len;x+=8,k++){const y=c.y+i*4+Math.sin(x*.02+c.ph)*2,[px,py]=push(x,y,30),o=c.d[k]||(c.d[k]={x:0,y:0,vx:0,vy:0});
+  o.vx=(o.vx+(px-o.x)*.04)*.9;o.vy=(o.vy+(py-o.y)*.04)*.9;o.x+=o.vx;o.y+=o.vy}}
+ // пузырьки поднимаются и лопаются о мембрану
+ if(Math.random()<dt*.5)E.bub.push({x:R(20,W-20),y:H-70,r:R(2,5),ph:R(0,9),life:1});
+ for(const b of E.bub){b.ph+=dt*3;b.y-=.35+b.r*.06;b.x+=Math.sin(b.ph)*.3+curAt(b.y)*.3;
+  if(!b.pop&&(F(b.x,b.y)>.9||b.y<75)){b.pop=1;if(b.y>=75)blup(b.x,.05)}
+  if(b.pop)b.life-=.06}
+ E.bub=E.bub.filter(b=>b.life>0);
+}
+function envDraw(){
+ for(const c of E.cur){let k=0;for(let i=0;i<5;i++){g.beginPath();for(let x=c.x0;x<=c.x0+c.len;x+=8,k++){const y=c.y+i*4+Math.sin(x*.02+c.ph)*2,o=(c.d&&c.d[k])||{x:0,y:0};g.lineTo(x+o.x,y+o.y)}
+  g.strokeStyle='rgba(17,17,17,.16)';g.lineWidth=.8;g.stroke()}}
+ for(const a of E.alg){g.beginPath();a.pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.strokeStyle=`rgba(17,17,17,${.3+a.hit*.4})`;g.lineWidth=.9;g.stroke();
+  a.pts.forEach(([x,y],i)=>{if(i%4===2){g.beginPath();g.arc(x,y,1.6,0,TAU);g.fillStyle=a.hit>.1?RED:'rgba(17,17,17,.4)';g.fill()}})}
+ for(const q of E.sand){g.fillStyle=q.c;g.globalAlpha=.6;g.fillRect(q.x-q.s/2,q.y-q.s/2,q.s,q.s);g.globalAlpha=1;
+  if(q.hit>.05){g.strokeStyle=`rgba(17,17,17,${q.hit*.6})`;g.lineWidth=.7;g.strokeRect(q.x-q.s/2-3-(1-q.hit)*6,q.y-q.s/2-3-(1-q.hit)*6,q.s+6+(1-q.hit)*12,q.s+6+(1-q.hit)*12)}}
+ for(const b of E.bub){g.beginPath();g.arc(b.x,b.y,b.pop?b.r+(1-b.life)*8:b.r,0,TAU);g.strokeStyle=`rgba(17,17,17,${.45*b.life})`;g.lineWidth=.7;g.stroke()}
+}
+
+// ---------- организм ----------
+const RES={'палочка':['белки','#7d5bd0'],'жгутиконосец':['сахара','#86c96f'],'диатомея':['жиры','#d9a93a']};
+const A={res:[],burns:[],x:W/2,y:H/2,t:0,mvx:0,mvy:0,ox:0,oy:0,dvx:0,dvy:0,flinch:0,stir:0,drops:[],pods:[],vac:[],nutr:[],cvf:0,cva:R(0,TAU),burst:0,pulse:new Array(12).fill(0),
+ parts:Array.from({length:260},()=>({a:R(0,TAU),r:Math.sqrt(Math.random()),s:R(.5,1.5)}))};
+const prey=[],kinds=['палочка','жгутиконосец','диатомея'];
+const KIND={'палочка':{dig:1.5,act:1},'жгутиконосец':{dig:1,act:2.2},'диатомея':{dig:.55,act:.4}}; // скорость переваривания, подвижность
+function addPrey(x,y){if(S.mut&&typeof MU!=='undefined'){MU.eye=1;crackle(2,.03)}prey.push({x:x??R(30,W-30),y:y??R(80,H-90),vx:R(-.3,.3),vy:R(-.3,.3),k:kinds[Math.floor(R(0,3))],deg:Math.floor(R(0,12)),ph:R(0,9),c:[RED,YEL,BLU][Math.floor(R(0,3))],rk:[8,10,12,16][Math.floor(R(0,4))],off:Math.floor(R(0,16))})}
+
+// поле метаболов: тело + блуждающие доли + ложноножки
+// пружина: всё внутри и вокруг тянется к цели с запаздыванием и перехлёстом — желе
+function spr(o,tx,ty,k,d){if(o.x===undefined){o.x=tx;o.y=ty;o.vx=0;o.vy=0}o.vx=(o.vx+(tx-o.x)*k)*d;o.vy=(o.vy+(ty-o.y)*k)*d;o.x+=o.vx;o.y+=o.vy;return o}
+const SP={c:{},w:[{},{},{},{}, {}],m:Array.from({length:12},()=>({})),inr:{},cv:{}};
+function kick(m){const all=[SP.c,SP.inr,SP.cv,...SP.w,...SP.m];A.pods.forEach(p=>{all.push(p.sa||{},p.sb||{})});A.vac.forEach(v=>all.push(v.s||{}));
+ for(const o of all)if(o.vx!==undefined){o.vx+=R(-m,m);o.vy+=R(-m,m)}}
+// телесные реакции: местное сжатие/выпячивание и общий объём (надулась/сдулась)
+function bodyPush(ang,amt,wd=.7){for(const o of [...SP.m,...SP.w]){if(o.x===undefined)continue;const a=Math.atan2(o.y-A.y,o.x-A.x);let da=a-ang;while(da>Math.PI)da-=TAU;while(da<-Math.PI)da+=TAU;
+ const w=Math.exp(-((da/wd)**2));o.vx+=Math.cos(a)*amt*w;o.vy+=Math.sin(a)*amt*w}}
+function bodyVol(d){A.volv=(A.volv||0)+d}
+function balls(){A.volv=((A.volv||0)-(A.vol||0)*.025)*.9;A.vol=(A.vol||0)+A.volv;
+ const s=S.size*(1+.035*(A.br||0))*(1-.14*A.flinch)*(1+A.vol);
+ const c=spr(SP.c,A.x,A.y,.06,.85),b=[[c.x,c.y,s*.72]];
+ for(let i=0;i<5;i++){const a=i/5*TAU+A.t*.4+Math.sin(A.t+i)*.6+(A.rot||0),r=s*(.35+.12*Math.sin(A.t*1.3+i*2));
+  const o=spr(SP.w[i],A.x+Math.cos(a)*r,A.y+Math.sin(a)*r,.012+i*.004,.92);b.push([o.x,o.y,s*.34])}
+ // поверхностное кольцо: самая мягкая часть, рябит от любого толчка
+ for(let i=0;i<12;i++){const a=i/12*TAU+A.t*.1,r=s*.62*(1+.06*Math.sin(A.t*2+i*1.7));const o=spr(SP.m[i],A.x+Math.cos(a)*r,A.y+Math.sin(a)*r,.014,.94);b.push([o.x,o.y,s*.2])} // разная упругость долей
+ for(const p of A.pods){const L=s*.45+p.len;p.sa=p.sa||{};p.sb=p.sb||{};
+  const t=spr(p.sa,A.x+Math.cos(p.a)*L,A.y+Math.sin(p.a)*L,.03,.86),m=spr(p.sb,A.x+Math.cos(p.a)*L*.6,A.y+Math.sin(p.a)*L*.6,.05,.85);
+  b.push([t.x,t.y,s*(.12+.2*Math.min(1,p.len/(s*.8)))]);b.push([m.x,m.y,s*.22])}
+ // ротовая впадина: «минус-шар» продавливает мембрану внутрь, края воронки — сама мембрана
+ NB=[];if(typeof MU!=='undefined'&&MU.mouthA!==undefined){const ma=MU.mouthA,R0=(MU.mR||s)*1.02,op=MU.open||.3;
+  NB.push([A.x+Math.cos(ma)*R0,A.y+Math.sin(ma)*R0,s*(.34+.12*op)*(1+.04*Math.sin(A.t*2.3))])}
+ // внутренность плещется с запаздыванием
+ const I=spr(SP.inr,A.x,A.y,.022,.9);let ox=I.x-A.x,oy=I.y-A.y;const ol=Math.hypot(ox,oy),mx=s*.35;if(ol>mx){ox*=mx/ol;oy*=mx/ol}A.ox=ox;A.oy=oy;
+ return b}
+let B=[];
+let NB=[];const F=(x,y)=>{let f=0;for(const b of B)f+=b[2]*b[2]/((x-b[0])**2+(y-b[1])**2+1);for(const b of NB)f-=.85*b[2]*b[2]/((x-b[0])**2+(y-b[1])**2+1);return f};
+
+// ---------- звук ----------
+let vortG,vortBP,ciliaG,ciliaLfo,ac=null,out,rev,dl,pad=[],muted=false,noiseBuf,cvHiss,cvBP,memOsc,memG;
+// ===== ЗВУК: тёмный, шершавый, медленный. Копошение, треск, глухие удары + эмбиент-подушка =====
+let squG,squLP;
+// голос ложноножки: низкое глухое «мычание»
+// ложноножка: без тона — сухой глухой шорох, только пока она растёт или втягивается
+function podVoice(){if(!ac)return null;const o=loopNoise(),gn=ac.createGain(),p=ac.createStereoPanner(),f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=380;f.Q.value=.5;gn.gain.value=0;o.connect(f);f.connect(gn);gn.connect(p);p.connect(out);p.connect(rev);return{o,gn,p,f}}
+function podKill(p){if(p.v){const t=ac.currentTime;p.v.gn.gain.setTargetAtTime(0,t,.4);p.v.o.stop(t+3);p.v=null}}
+function loopNoise(){const s=ac.createBufferSource();s.buffer=noiseBuf;s.loop=true;s.loopStart=R(0,1);s.start(0,R(0,1.5));return s}
+function initAudio(){
+ ac=new(window.AudioContext||window.webkitAudioContext)();
+ const comp=ac.createDynamicsCompressor();comp.threshold.value=-20;comp.ratio.value=3;out=ac.createGain();out.gain.value=1.1;out.connect(comp);comp.connect(ac.destination);
+ // тёмный длинный реверб
+ rev=ac.createConvolver();const len=ac.sampleRate*6,ir=ac.createBuffer(2,len,ac.sampleRate);
+ for(let c=0;c<2;c++){const d=ir.getChannelData(c);let lp=0;for(let i=0;i<len;i++){lp=lp*.86+(Math.random()*2-1)*.14;d[i]=lp*3*Math.pow(1-i/len,2.4)}}
+ rev.buffer=ir;const rg=ac.createGain();rg.gain.value=.55;const rlp=ac.createBiquadFilter();rlp.type='lowpass';rlp.frequency.value=1400;rev.connect(rlp);rlp.connect(rg);rg.connect(out);
+ dl=ac.createGain(); // эхо убрано
+ noiseBuf=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);{const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+ // сократительная вакуоль: булькающий низкий шум
+ {const bp=ac.createBiquadFilter();bp.type='bandpass';bp.Q.value=5;cvHiss=ac.createGain();cvHiss.gain.value=0;loopNoise().connect(bp);bp.connect(cvHiss);cvHiss.connect(rev);cvHiss.connect(out);cvBP=bp}
+ // водоворот у рта: низкий вихрь
+ {vortBP=ac.createBiquadFilter();vortBP.type='bandpass';vortBP.Q.value=4;vortG=ac.createGain();vortG.gain.value=0;loopNoise().connect(vortBP);vortBP.connect(vortG);vortG.connect(rev);vortG.connect(out)}
+ // реснички: сухой шелест с дрожью
+ {const bp=ac.createBiquadFilter();bp.type='bandpass';bp.frequency.value=1100;bp.Q.value=.8;const hs=ac.createBiquadFilter();hs.type='lowpass';hs.frequency.value=2600;
+  ciliaG=ac.createGain();ciliaG.gain.value=0;const trem=ac.createGain();trem.gain.value=0;const lfo=ac.createOscillator();lfo.frequency.value=7;const lg=ac.createGain();lg.gain.value=1;
+  lfo.connect(lg);lg.connect(trem.gain);loopNoise().connect(bp);bp.connect(hs);hs.connect(trem);trem.connect(ciliaG);ciliaG.connect(out);ciliaG.connect(rev);lfo.start();ciliaLfo=lfo}
+ // движение пальцем: влажное хлюпанье — резонансный низкочастотный фильтр по шуму
+ {squLP=ac.createBiquadFilter();squLP.type='lowpass';squLP.Q.value=9;squLP.frequency.value=120;squG=ac.createGain();squG.gain.value=0;loopNoise().connect(squLP);squLP.connect(squG);squG.connect(out);squG.connect(rev)}
+ // мембрана: глухой гул
+ {const o=ac.createOscillator();o.type='triangle';memOsc=o;const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=260;memG=ac.createGain();memG.gain.value=0;o.connect(f);f.connect(memG);memG.connect(rev);memG.connect(out);o.start()}
+ // фон: безтональная «вода» — тёмный шум, медленно дышит (без воя)
+ for(let i=0;i<2;i++){const fl=ac.createBiquadFilter();fl.type='lowpass';fl.frequency.value=160+i*140;fl.Q.value=.3;const gn=ac.createGain(),l=ac.createOscillator(),lg=ac.createGain(),base=ac.createConstantSource();
+  gn.gain.value=0;l.frequency.value=1/R(20,45);lg.gain.value=.02;base.offset.value=.03;l.connect(lg);lg.connect(gn.gain);base.connect(gn.gain);
+  loopNoise().connect(fl);fl.connect(gn);const mg=ac.createGain();mg.gain.value=0;gn.connect(mg);mg.connect(out);mg.connect(rev);l.start();base.start();pad.push(mg)}
+}
+// нота без протяжного «у»: короткий глухой щипок, как по дереву или коже, с шумовой атакой
+function tone(f,{vol=.1,len=2.5,bright=1,att=.015,pan=0,type='sine'}={}){
+ if(!ac||muted)return;f*=.5;const t=ac.currentTime,d=Math.min(.9,.25+len*.12),o=ac.createOscillator(),e=ac.createGain(),fl=ac.createBiquadFilter(),p=ac.createStereoPanner();
+ o.type='triangle';o.frequency.setValueAtTime(f*1.04,t);o.frequency.exponentialRampToValueAtTime(f,t+.04);
+ fl.type='lowpass';fl.frequency.setValueAtTime(500+900*bright,t);fl.frequency.exponentialRampToValueAtTime(150,t+d);p.pan.value=Math.max(-1,Math.min(1,pan));
+ e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(vol,t+.006);e.gain.exponentialRampToValueAtTime(.0001,t+d);
+ o.connect(fl);fl.connect(e);e.connect(p);p.connect(out);const sw=ac.createGain();sw.gain.value=.35;p.connect(sw);sw.connect(rev);
+ o.start(t);o.stop(t+d+.05);nz1(.03,{type:'lowpass',f:Math.min(900,f*3),q:.7,vol:vol*.3,pan})}
+function nz1(dur,{type='bandpass',f=800,q=1,vol=.05,pan=0,att=.002,at=0,wet=true}={}){ // кусочек шума
+ if(!ac||muted)return;const t=ac.currentTime+at,s=ac.createBufferSource(),fl=ac.createBiquadFilter(),e=ac.createGain(),p=ac.createStereoPanner();
+ s.buffer=noiseBuf;fl.type=type;fl.frequency.value=f;fl.Q.value=q;p.pan.value=Math.max(-1,Math.min(1,pan));
+ e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(vol,t+att);e.gain.exponentialRampToValueAtTime(.0001,t+dur);
+ s.connect(fl);fl.connect(e);e.connect(p);p.connect(out);if(wet)p.connect(rev);s.start(t,R(0,1.5),dur+.05);return fl}
+// глухой удар, как замедленная бочка
+function thud(vol=.25,x=W/2,f0=95){if(!ac||muted)return;const t=ac.currentTime,o=ac.createOscillator(),e=ac.createGain(),p=ac.createStereoPanner();
+ o.type='sine';o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f0*.8,t+.12);p.pan.value=panX(x)*.6;
+ e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(vol,t+.008);e.gain.exponentialRampToValueAtTime(.0001,t+.28);o.connect(e);e.connect(p);p.connect(out);p.connect(rev);o.start(t);o.stop(t+.8);
+ {const o2=ac.createOscillator(),e2=ac.createGain();o2.type='sine';o2.frequency.setValueAtTime(f0*1.5,t);o2.frequency.exponentialRampToValueAtTime(f0*1.3,t+.1);e2.gain.setValueAtTime(vol*.25,t);e2.gain.exponentialRampToValueAtTime(.0001,t+.3);o2.connect(e2);e2.connect(p);o2.start(t);o2.stop(t+.35)}
+ nz1(.12,{type:'lowpass',f:350,vol:vol*.55,pan:panX(x)})}
+// деревянный стук
+function knock(f=500,vol=.08,x=W/2){f=Math.min(f,480);nz1(.05,{f,q:1.6,vol,pan:panX(x)});if(!ac||muted)return;const t=ac.currentTime,o=ac.createOscillator(),e=ac.createGain();
+ o.type='sine';o.frequency.value=f*.5;e.gain.setValueAtTime(vol*.6,t);e.gain.exponentialRampToValueAtTime(.0001,t+.09);o.connect(e);e.connect(out);o.start(t);o.stop(t+.1)}
+// треск: россыпь щелчков
+function crackle(n=5,vol=.04,x=W/2,spread=.3){for(let i=0;i<n;i++)nz1(R(.004,.012),{type:Math.random()<.6?'highpass':'bandpass',f:R(900,5000),q:R(.7,3),vol:vol*R(.3,1),pan:panX(x)+R(-.15,.15),at:R(0,spread),wet:Math.random()<.4})}
+// пузырь: короткий низкий «блуп»
+function blup(x=W/2,vol=.06){if(!ac||muted)return;const t=ac.currentTime,o=ac.createOscillator(),e=ac.createGain(),fl=ac.createBiquadFilter();
+ o.type='sine';o.frequency.setValueAtTime(R(110,170),t);o.frequency.exponentialRampToValueAtTime(R(260,420),t+.09);fl.type='lowpass';fl.frequency.value=900;
+ e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(vol,t+.01);e.gain.exponentialRampToValueAtTime(.0001,t+.14);o.connect(fl);fl.connect(e);e.connect(out);e.connect(rev);o.start(t);o.stop(t+.16)}
+// шорох: проход фильтра по шуму
+function rustle(dur=.8,vol=.04,x=W/2,f0=300,f1=1400){const fl=nz1(dur,{f:f0,q:.7,vol,pan:panX(x),att:dur*.3});if(fl)fl.frequency.exponentialRampToValueAtTime(f1,ac.currentTime+dur)}
+const panX=x=>x/W*1.6-.8,degY=y=>Math.round((1-y/H)*12)-2;
+
+// ---------- общий пульс: каждая часть звучит в своём ритме ----------
+let beatT=0,beat=0,flash=[],nucStep=0,nucFlash=0;
+function grain(x,vol=.018){crackle(Math.floor(R(1,4)),vol*2.2,x,.12)}
+function clock(dt){
+ const h=hunger();beatT+=dt;const bd=60/(50-h*16)/2; // восьмые
+ if(beatT<bd)return;beatT-=bd;beat++;
+ mutBeat();
+ // ядро: мелодия по вершинам, раз в 2 восьмых, иногда пауза
+ if(beat%4===0&&Math.random()>.2){const n=S.notes.length;nucStep=(nucStep+1)%n;const [x]=nucPts()[nucStep];
+  tone(freq(S.notes[nucStep]),{vol:.12*(1-h*.5),len:4,bright:.5-h*.3,att:.25,pan:panX(x)});A.pulse[nucStep]=1}
+ if(beat%16===0)thud(.22*(1-h*.5),A.x,80);else if(beat%16===10&&Math.random()<.5)thud(.1,A.x,70); // очень медленный «бит»
+ // вакуоли: каждая в своём ритме, тише по мере переваривания
+ for(const v of A.vac)if((beat+v.off)%v.k===0){const [x]=vacPos(v);
+  knock(R(220,420)*(.7+v.dig*.5),.05+.06*v.dig,x);if(Math.random()<.3)tone(freq(v.deg-5),{vol:.04*v.dig,len:3,bright:.2,att:.3,pan:panX(x)});v.hit=1;v.spin+=1.2}
+ // добыча: тихие высокие капли
+ for(const p of prey)if((beat+p.off)%p.rk===0){if(p.k==='палочка')crackle(3,.035,p.x,.15);else if(p.k==='жгутиконосец')blup(p.x,.035);else crackle(2,.025,p.x,.1);flash.push([p.x,p.y,1])}
+}
+
+// ---------- жизнь ----------
+const vacStep=v=>{v.s=v.s||{};if(v.out){const P=procT(),pa=Math.atan2(P[3]-A.y,P[2]-A.x),pd=Math.hypot(P[2]-A.x,P[3]-A.y)/S.size;v.oa=v.oa??pa;v.od=v.od??pd;
+  let da=pa-v.oa;while(da>Math.PI)da-=TAU;while(da<-Math.PI)da+=TAU;const sp=v.rush?.03:.0045;v.oa+=Math.sign(da)*Math.min(Math.abs(da),sp)+.0015;v.od+=(pd-v.od)*(v.rush?.05:.006);
+  const near=Math.abs(da)<.2;const tx=near?P[2]:A.x+Math.cos(v.oa)*v.od*S.size,ty=near?P[3]:A.y+Math.sin(v.oa)*v.od*S.size;spr(v.s,tx,ty,near?.03:.02,.9);return}const [tx,ty]=avoidNuc(A.x+A.ox*(1.3-v.d)+Math.cos(v.a+(A.irot||0))*v.d*S.size,A.y+A.oy*(1.3-v.d)+Math.sin(v.a+(A.irot||0))*v.d*S.size,1.9);spr(v.s,tx,ty,.04,.87)};
+const vacPos=v=>{if(!v.s)vacStep(v);return[v.s.x,v.s.y]};
+// ядро держится на противоположной от рта стороне; вокруг него плотная «пустая» зона
+function burnAt(to){if(to==='nuc'){const [nx,ny]=nucC();return[nx,ny]}const fa=(typeof MU!=='undefined'&&MU.flagA!==undefined)?MU.flagA:Math.PI,r=(typeof MU!=='undefined'&&MU.memb.length)?memR2(fa):S.size;return[A.x+Math.cos(fa)*(r-6),A.y+Math.sin(fa)*(r-6)]}
+function nucC(){const na=(A.irot||0)+Math.PI+Math.sin(A.t*.2)*.25;
+ return[A.x+A.ox+Math.cos(na)*S.size*.26,A.y+A.oy+Math.sin(na)*S.size*.26,S.size*.24]}
+function avoidNuc(x,y,m=1.75){const [nx,ny,nr]=nucC(),dx=x-nx,dy=y-ny,d=Math.hypot(dx,dy)||1,R0=nr*m;return d<R0?[nx+dx/d*R0,ny+dy/d*R0]:[x,y]}
+function nucPts(){const n=S.notes.length,[nx,ny,nr]=nucC();
+ return S.notes.map((d,i)=>{const a=i/n*TAU-Math.PI/2+A.t*.12,rr=nr*(.6+(((d%5)+5)%5)*.1);return[nx+Math.cos(a)*rr,ny+Math.sin(a)*rr,nx,ny,nr]})}
+let stamp=0;
+function update(dt){
+ const h=hunger();A.t+=dt*(.5+(1-h)*.4);
+ let tgt=null,d=1e9;for(const p of prey){const dd=Math.hypot(p.x-A.x,p.y-A.y);if(dd<d){d=dd;tgt=p}}
+ if(tgt&&d<S.size*4.5){const a=Math.atan2(tgt.y-A.y,tgt.x-A.x);let p=A.pods.find(p=>p.food===tgt);
+  if(!p&&A.pods.length<3){p={a,len:0,tl:0,food:tgt};A.pods.push(p)}
+  if(p){let da=a-p.a;while(da>Math.PI)da-=TAU;while(da<-Math.PI)da+=TAU;p.a+=da*.05;p.tl=Math.min(S.size*1.4,Math.max(0,d-S.size*.5))}}
+ if(Math.random()<.004&&A.pods.length<3)A.pods.push({a:R(0,TAU),len:0,tl:R(10,S.size*.6),wander:1});
+ for(const p of A.pods){p.len+=(p.tl-p.len)*.025;if(p.wander){p.wander-=.004;if(p.wander<.3)p.tl=0}
+  if(p.food&&!prey.includes(p.food)){p.food=null;p.tl=0;p.wander=.2}
+  if(ac&&p.v===undefined)p.v=podVoice();
+  if(p.v){const t=ac.currentTime,k=Math.min(1,p.len/(S.size*1.2)),tx=A.x+Math.cos(p.a)*(S.size+p.len);
+   const mv=Math.min(1,Math.abs(p.len-(p.pl??p.len))*1.5);p.pl=p.len;
+   p.v.gn.gain.setTargetAtTime(muted?0:.07*mv,t,.08);p.v.p.pan.setTargetAtTime(panX(tx),t,.2);p.amp=k}}
+ A.pods.filter(p=>p.tl===0&&p.len<1).forEach(podKill);
+ A.pods=A.pods.filter(p=>!(p.tl===0&&p.len<1));
+ let mx=0,my=0;for(const p of A.pods){mx+=Math.cos(p.a)*p.len;my+=Math.sin(p.a)*p.len}
+ const px=A.x,py=A.y;
+ if(ptr.drag){A.mvx=(A.mvx+(ptr.x+ptr.ox-A.x)*.018)*.9;A.mvy=(A.mvy+(ptr.y+ptr.oy-A.y)*.018)*.9}else{A.mvx*=.988;A.mvy*=.988} // вязкая вода: долго скользит
+ A.x+=A.mvx;A.y+=A.mvy;
+ if(ptr.drag){}
+ else{A.x+=mx*.0035+(W/2-A.x)*.0004;A.y+=my*.0035+(H/2-A.y)*.0004}
+ A.dvx+=((A.x-px)-A.dvx)*.15;A.dvy+=((A.y-py)-A.dvy)*.15;
+ A.stir+=(Math.min(1,Math.hypot(A.dvx,A.dvy)/8)-A.stir)*.08;A.flinch*=.97;A.volv=(A.volv||0)+((A.cvf||0)+(typeof MU!=='undefined'?MU.cv2||0:0))*.00006;
+ for(const d of A.drops){d.x+=d.vx;d.y+=d.vy;d.vx*=.97;d.vy*=.97;d.life-=.008}A.drops=A.drops.filter(d=>d.life>0);if(A.pores){for(const q of A.pores)q.life-=.03;A.pores=A.pores.filter(q=>q.life>0)}
+ {const x0=S.size,x1=W-S.size,y0=200,y1=H-110;
+  if(A.x<x0){A.mvx+=(x0-A.x)*.02;A.mvx*=.96}if(A.x>x1){A.mvx-=(A.x-x1)*.02;A.mvx*=.96}if(A.y<y0){A.mvy+=(y0-A.y)*.02;A.mvy*=.96}if(A.y>y1){A.mvy-=(A.y-y1)*.02;A.mvy*=.96}
+  A.x=Math.max(x0-S.size*.6,Math.min(x1+S.size*.6,A.x));A.y=Math.max(y0-60,Math.min(y1+60,A.y))} // мягко упирается в края
+ B=balls();
+ MU.vort=0;
+ for(const p of [...prey]){p.ph+=.04;
+  if(p.gulp!==undefined){ // проглатывание: скользит по воронке ко дну рта
+   p.gulp+=dt*.45;const m=mouth(),t=Math.min(1,p.gulp);[p.x,p.y]=gullet(m,t);MU.gt=t;
+   if(t>=1){delete p.gulp;engulf(p);bodyVol(.01);bodyPush(MU.mouthA,-2,.6)}else bodyPush(MU.mouthA,.15*Math.sin(t*12),.5);continue}
+  if(p.st!==undefined)continue; // прилипла к игле
+  if(p.carry!==undefined){ // реснички несут по поверхности к рту
+   const ma=MU.mouthA;let da=ma-p.carry;while(da>Math.PI)da-=TAU;while(da<-Math.PI)da+=TAU;
+   const st=Math.sign(da)*Math.min(Math.abs(da),dt*(.15+.45*Math.min(1,Math.abs(da))));p.carry+=st;p.trav=(p.trav||0)+Math.abs(st);
+   if(p.trav>.35){p.trav=0;p.step=(p.step||0)+1;crackle(2,.03,p.x,.08)}
+   const r=memR2(p.carry)+6,tx=A.x+Math.cos(p.carry)*r,ty=A.y+Math.sin(p.carry)*r;p.x+=(tx-p.x)*.18;p.y+=(ty-p.y)*.18;
+   if(Math.abs(da)<.12){delete p.carry;p.gulp=0;bodyPush(MU.mouthA,3,.5);thud(.12,p.x,140);rustle(.5,.04,p.x,600,150)}
+   continue}
+  {const ac=(KIND[p.k]||{act:1}).act;p.vx+=R(-.03,.03)*ac;p.vy+=R(-.03,.03)*ac}const dd=Math.hypot(p.x-A.x,p.y-A.y);
+  if(dd<S.size*2.4){p.vx+=(p.x-A.x)/dd*.006;p.vy+=(p.y-A.y)/dd*.006}
+  // водоворот ресничек у рта затягивает добычу по спирали
+  const m=mouth(),mx=p.x-m.ox,my=p.y-m.oy,md=Math.hypot(mx,my)||1,VR=S.size*2.2;
+  if(md<VR){const k=1-md/VR;p.vx+=(-mx/md*.05-my/md*.07)*k;p.vy+=(-my/md*.05+mx/md*.07)*k;MU.vort=Math.max(MU.vort,k)}
+  p.vx*=.97;p.vy*=.97;p.x=Math.max(15,Math.min(W-15,p.x+p.vx));p.y=Math.max(70,Math.min(H-80,p.y+p.vy));
+  if(md<12){p.gulp=0;bodyPush(MU.mouthA,3,.5);thud(.12,p.x,140);rustle(.5,.04,p.x,600,150);continue}
+  if(F(p.x,p.y)>.95){p.carry=Math.atan2(p.y-A.y,p.x-A.x);p.vx=p.vy=0;knock(700,.03,p.x)} // коснулась тела — подхвачена ресничками
+ }
+ for(const v of A.vac){v.a+=.003;v.d+=(v.td-v.d)*.01;v.dig=Math.max(0,v.dig-.0008*(2-h)*((KIND[v.kind]||{dig:1}).dig));
+  if(Math.random()<.022&&v.dig>.1&&v.s){const an=R(0,TAU),sp=R(.5,1.1),r0=5+v.dig*9;A.res.push({rx:v.s.x-A.x+Math.cos(an)*r0,ry:v.s.y-A.y+Math.sin(an)*r0,vx:Math.cos(an)*sp,vy:Math.sin(an)*sp,k:v.kind||'палочка',life:1})} // разлетаются кругом
+  if(v.dig===0&&!v.out){v.out=1;v.oa=Math.atan2(v.s.y-A.y,v.s.x-A.x);v.od=Math.hypot(v.s.x-A.x,v.s.y-A.y)/S.size}}
+ for(const v of [...A.vac])if(v.out&&v.s){const P=procT();if(Math.hypot(v.s.x-P[2],v.s.y-P[3])<8){MU.sac=Math.min(1.2,(MU.sac||0)+.34);MU.sacIn=1;blup(P[2],.05);rustle(.4,.03,P[2],400,150);A.vac.splice(A.vac.indexOf(v),1);if(MU.sac>=1||v.rush)defecate()}}
+  // запасы плавают в цитоплазме: после разлёта их несёт ток, стенка и ядро отталкивают
+ for(const q of A.res){q.vx*=.94;q.vy*=.94;const c=Math.cos(.004),sn=Math.sin(.004);[q.rx,q.ry]=[q.rx*c-q.ry*sn,q.rx*sn+q.ry*c];q.rx+=q.vx+R(-.08,.08);q.ry+=q.vy+R(-.08,.08);
+  const d=Math.hypot(q.rx,q.ry)||1,a=Math.atan2(q.ry,q.rx),lim=memR2(a)*(q.go?.95:.82);if(d>lim){q.rx*=lim/d;q.ry*=lim/d}
+  const [nx,ny,nr]=nucC(),ex=A.x+q.rx-nx,ey=A.y+q.ry-ny,ed=Math.hypot(ex,ey)||1;if(ed<nr*1.5&&!q.go){q.rx+=ex/ed*.6;q.ry+=ey/ed*.6}
+  q.life-=dt/600; // сам по себе почти не тает — его тратят органы
+  if(q.go){const T=burnAt(q.go),tx=T[0]-A.x,ty=T[1]-A.y,dx=tx-q.rx,dy=ty-q.ry,dd=Math.hypot(dx,dy)||1;q.vx+=dx/dd*.12;q.vy+=dy/dd*.12;
+   if(dd<(q.go==='nuc'?S.size*.3:9)){q.life=0;A.burns.push({x:T[0],y:T[1],c:RES[q.k][1],life:1});if(Math.random()<.5)crackle(1,.015,T[0],.02)}}}
+ // расход: сахара сгорают у жгутика, белки идут к ядру, жиры — только на голодный желудок
+ {const h=hunger(),pick=(k,rate,to)=>{if(Math.random()<dt*rate){const c=A.res.filter(q=>q.k===k&&!q.go);if(c.length)c[Math.floor(R(0,c.length))].go=to}};
+  pick('жгутиконосец',.9+h,'flag');pick('палочка',.7+h*.5,'nuc');if(h>.45)pick('диатомея',.3+h*.6,'flag')}
+ for(const b of A.burns)b.life-=dt*1.8;A.burns=A.burns.filter(b=>b.life>0); // жиры — долгий запас; голод тратит быстрее
+ if(A.res.length>90)A.res.splice(0,A.res.length-90);A.res=A.res.filter(q=>q.life>0);nucFlash*=.95;
+ if(typeof MU!=='undefined'&&Math.random()<dt*.15){const c=MU.chl[Math.floor(R(0,MU.chl.length))];if(c){const an=c.a+(A.irot||0),r=c.r*S.size;A.res.push({rx:Math.cos(an)*r,ry:Math.sin(an)*r,vx:R(-.3,.3),vy:R(-.3,.3),k:'жгутиконосец',life:.7})}} // хлоропласты добавляют сахар
+ for(const v of A.vac){v.hit*=.94;v.spin*=.96;vacStep(v)}
+ A.cvf+=dt*.08;A.cva+=dt*.1;if(A.cvf>=1){A.cvf=0;A.burst=1;expel(SP.cv.x,SP.cv.y);thud(.16,A.x,60);rustle(.6,.045,A.x,500,260)}
+ if(ac){const t=ac.currentTime;cvHiss.gain.setTargetAtTime(muted?0:.012*A.cvf*A.cvf,t,.2);cvBP.frequency.setTargetAtTime(300+A.cvf*1500,t,.2);
+  A.br=.5+.5*Math.sin(A.t*.9);memOsc.frequency.setTargetAtTime(freq(S.size>85?-5:S.size>70?-3:0),t,2);memG.gain.setTargetAtTime(0,t,.6);
+  // при движении звуки «перемешиваются»: плывёт эхо, тоны чуть расстраиваются
+  squG.gain.setTargetAtTime(muted?0:.12*A.stir,t,.08);squLP.frequency.setTargetAtTime(90+A.stir*420+Math.sin(A.t*9)*60*A.stir,t,.05)}
+ else A.br=.5+.5*Math.sin(A.t*.9);
+ // зёрна цитоплазмы: чем быстрее течёт, тем чаще
+ if(Math.random()<dt*(2+(1-h)*2+A.stir*25)){const q=A.parts[Math.floor(R(0,A.parts.length))];q.hl=1;grain(A.x,.012+Math.random()*.01)}
+ for(const q of A.parts)if(q.hl)q.hl*=.92;
+ A.burst*=.96;for(let i=0;i<A.pulse.length;i++)A.pulse[i]*=.94;flash.forEach(f=>f[2]*=.93);flash=flash.filter(f=>f[2]>.05);
+ // партитура растёт: след организма остаётся на бумаге
+ stamp+=dt;if(stamp>.6){stamp=0;pg.fillStyle='rgba(17,17,17,.12)';pg.beginPath();pg.arc(A.x+R(-3,3),A.y+R(-3,3),1,0,TAU);pg.fill()}
+ if(ac)pad.forEach(p=>p.gain.setTargetAtTime(muted?0:.8*(1-h*.5),ac.currentTime,1));
+ envUpdate(dt);clock(dt);
+}
+function engulf(p){
+ prey.splice(prey.indexOf(p),1);
+ const a=Math.atan2(p.y-A.y,p.x-A.x),d=Math.min(1,Math.hypot(p.x-A.x,p.y-A.y)/S.size);
+ A.vac.push({kind:p.k,a:a-(A.irot||0),d,td:R(.3,.6),dig:1,deg:p.deg,c:p.c,id:S.eaten+1,k:[3,5,7,6][Math.floor(R(0,4))],off:Math.floor(R(0,8)),hit:0,spin:0,rot:0});
+ S.fed=Date.now();S.eaten++;S.grow=(S.grow||0)+1;
+ S.notes.splice(Math.floor(R(1,S.notes.length+1)),0,p.deg);if(S.notes.length>9)S.notes.splice(1,1);save();
+ // пометка на партитуре
+ pg.strokeStyle=INK;pg.lineWidth=.8;pg.beginPath();pg.moveTo(p.x-4,p.y-4);pg.lineTo(p.x+4,p.y+4);pg.moveTo(p.x+4,p.y-4);pg.lineTo(p.x-4,p.y+4);pg.stroke();
+ pg.font='9px Inter,sans-serif';pg.fillStyle='rgba(17,17,17,.6)';pg.fillText(String(S.eaten).padStart(2,'0'),p.x+6,p.y-5);
+ tone(freq(p.deg),{vol:.08,len:4,bright:.3,att:.4,pan:panX(p.x)});
+}
+
+
+// вода в сократительной вакуоли: голубые капли текут по каналам внутрь и копятся
+function water(cx,cy,cR,fill,burst,seed,rays){
+ const ray=rays*1.0;
+ for(let i=0;i<rays;i++){const a=i/rays*TAU+A.t*.2,len=cR+8+fill*12+14;
+  for(let k=0;k<2;k++){const ph=(A.t*.5+i*.37+k*.5+seed)%1,r=cR+2+(1-ph)*(len-cR);
+   g.beginPath();g.arc(cx+Math.cos(a)*r,cy+Math.sin(a)*r,1.1,0,TAU);g.fillStyle=`rgba(70,130,220,${.25+ph*.6})`;g.fill()}}
+ const n=Math.floor(fill*16);
+ for(let i=0;i<n;i++){const an=i*2.399+seed*7+Math.sin(A.t+i)*.15,rr=Math.sqrt((i+.5)/16)*cR*.8;
+  g.beginPath();g.arc(cx+Math.cos(an)*rr,cy+Math.sin(an)*rr,1.4,0,TAU);g.fillStyle='rgba(70,130,220,.85)';g.fill()}
+ if(fill>.15){g.beginPath();g.arc(cx,cy,cR-.5,0,TAU);g.fillStyle=`rgba(70,130,220,${fill*.12})`;g.fill()}
+ if(false)for(let i=0;i<14;i++){const an=i*2.399+seed,rr=cR+(1-burst)*(30+i%4*8);
+  g.beginPath();g.arc(cx+Math.cos(an)*rr,cy+Math.sin(an)*rr,1.4,0,TAU);g.fillStyle=`rgba(70,130,220,${burst})`;g.fill()}
+}
+// ---------- рисование ----------
+function iso(level,style,w,x0,y0,x1,y1,cs){
+ g.beginPath();const nx=Math.ceil((x1-x0)/cs),ny=Math.ceil((y1-y0)/cs),V=[];
+ for(let j=0;j<=ny;j++){V[j]=[];for(let i=0;i<=nx;i++)V[j][i]=F(x0+i*cs,y0+j*cs)}
+ for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const a=V[j][i],b=V[j][i+1],c=V[j+1][i],e=V[j+1][i+1],P=[],x=x0+i*cs,y=y0+j*cs;
+  const ed=(p,q,ax,ay,bx,by)=>{if((p>level)!==(q>level)){const m=(level-p)/(q-p);P.push([ax+(bx-ax)*m,ay+(by-ay)*m])}};
+  ed(a,b,x,y,x+cs,y);ed(b,e,x+cs,y,x+cs,y+cs);ed(c,e,x,y+cs,x+cs,y+cs);ed(a,c,x,y,x,y+cs);
+  if(P.length>=2){g.moveTo(P[0][0],P[0][1]);g.lineTo(P[1][0],P[1][1])}if(P.length===4){g.moveTo(P[2][0],P[2][1]);g.lineTo(P[3][0],P[3][1])}}
+ g.strokeStyle=style;g.lineWidth=w;g.stroke();
+}
+function tiny(t,x,y,a=.65){g.font='9px Inter,sans-serif';g.fillStyle=`rgba(17,17,17,${a})`;g.fillText(t,x,y)}
+function draw(){
+ g.drawImage(paper,0,0,W,H);envDraw();
+ const s=S.size,ext=s*2.9,x0=A.x-ext,y0=A.y-ext,x1=A.x+ext,y1=A.y+ext;
+ // изолинии поля: ореол → мембрана → внутренние слои
+ [[.3,'rgba(17,17,17,.12)',.6],[.45,'rgba(17,17,17,.2)',.6],[.65,'rgba(17,17,17,.32)',.7],[1,INK,1.1+(A.br||0)*.7],[1.5,'rgba(17,17,17,.45)',.6],[2.4,'rgba(17,17,17,.3)',.6]]
+  .forEach(([l,c,w])=>iso(l,c,w,x0,y0,x1,y1,6));
+ // поток частиц цитоплазмы
+ g.strokeStyle='rgba(17,17,17,.55)';g.lineWidth=.7;g.beginPath();
+ for(const q of A.parts){const a=q.a+A.t*.35*q.s+(A.irot||0),r=q.r*s*.95,x=A.x+A.ox*(1-q.r)*1.2+Math.cos(a)*r+nz(q.a*90,q.r*90,A.t)*6,y=A.y+A.oy*(1-q.r)*1.2+Math.sin(a)*r;
+  if(F(x,y)<1.05)continue;{const [nx,ny,nr]=nucC();if(Math.hypot(x-nx,y-ny)<nr*1.6)continue}const fa=a+Math.PI/2+nz(x,y,A.t)*.6;q.x=x;q.y=y;g.moveTo(x,y);g.lineTo(x+Math.cos(fa)*3,y+Math.sin(fa)*3)}g.stroke();
+ // зёрна, которые сейчас звучат
+ for(const q of A.parts)if(q.hl>.05&&q.x){g.beginPath();g.arc(q.x,q.y,1.5+(1-q.hl)*7,0,TAU);g.strokeStyle=`rgba(216,49,43,${q.hl})`;g.lineWidth=.7;g.stroke();g.fillStyle=RED;g.fillRect(q.x-1,q.y-1,2,2)}
+ // кончики ложноножек звучат
+ for(const p of A.pods)if(p.amp>.1){const L=S.size*.45+p.len,x=A.x+Math.cos(p.a)*L,y=A.y+Math.sin(p.a)*L;
+  g.beginPath();g.arc(x,y,3+p.amp*4+Math.sin(A.t*8)*1.2,0,TAU);g.strokeStyle=`rgba(17,17,17,${.3+p.amp*.5})`;g.lineWidth=.8;g.stroke();tiny('ψ '+p.amp.toFixed(2),x+10,y-6,.5)}
+ // питательные частицы
+ for(const b of A.burns){g.beginPath();g.arc(b.x,b.y,2+(1-b.life)*9,0,TAU);g.strokeStyle=b.c;g.globalAlpha=b.life;g.lineWidth=1;g.stroke();g.globalAlpha=1}
+ for(const q of A.res){const x=A.x+q.rx,y=A.y+q.ry,col=RES[q.k][1];g.globalAlpha=Math.min(1,q.life*2);
+  if(q.k==='диатомея'){g.beginPath();g.arc(x,y,2.4,0,TAU);g.strokeStyle=col;g.lineWidth=1;g.stroke()} // жировые капли — колечки
+  else{g.fillStyle=col;g.fillRect(x-1.2,y-1.2,2.4,2.4)}}g.globalAlpha=1;
+ // вакуоли: проволочная сетка внутри пунктирного круга
+ for(const v of A.vac){if(v.out)continue;const [x,y]=vacPos(v),r=5+v.dig*9;
+  g.setLineDash([1.5,2.5]);g.beginPath();g.arc(x,y,r+3,0,TAU);g.strokeStyle=INK;g.lineWidth=.8;g.stroke();g.setLineDash([]);
+  v.rot+=.005+v.spin*.05;if(v.hit>.05){g.beginPath();g.arc(x,y,r+4+(1-v.hit)*20,0,TAU);g.strokeStyle=`rgba(17,17,17,${v.hit*.5})`;g.lineWidth=.8;g.stroke()}
+  // внутри — силуэт съеденного, он трескается на куски и тает
+  {const n=1+Math.floor((1-v.dig)*5),spread=(1-v.dig)*r*.55,al=.25+v.dig*.6;v.fr=v.fr||Array.from({length:6},()=>[R(0,TAU),R(.5,1),R(-1,1)]);
+   g.save();g.translate(x,y);g.rotate(v.rot+v.id);g.strokeStyle=`rgba(17,17,17,${al})`;g.fillStyle=`rgba(17,17,17,${al})`;
+   for(let i=0;i<n;i++){const [fa,fd,fs]=v.fr[i],ox=n>1?Math.cos(fa)*spread*fd:0,oy=n>1?Math.sin(fa)*spread*fd:0,sc=(.55+.45*v.dig)/Math.sqrt(n),t0=i/n,t1=(i+1)/n;
+    g.save();g.translate(ox,oy);g.rotate(fs*(1-v.dig)*.8);
+    if(v.kind==='палочка'){g.lineCap='round';g.lineWidth=3.6*sc+.6;g.beginPath();g.moveTo((-5+10*t0)*sc*1.4,0);g.lineTo((-5+10*t1)*sc*1.4,0);g.stroke();g.lineCap='butt'}
+    else if(v.kind==='жгутиконосец'){if(i===0){g.beginPath();g.ellipse(0,0,4*sc+.5,2.7*sc+.4,0,0,TAU);g.fill()}else{g.lineWidth=.8;g.beginPath();for(let k=0;k<=4;k++)g.lineTo(3+k*1.6*sc,Math.sin(k+v.id)*1.5*sc);g.stroke()}}
+    else{g.lineWidth=1;g.beginPath();g.ellipse(0,0,7*sc+.5,2.8*sc+.4,0,Math.PI*2*t0,Math.PI*2*t1+.2);g.stroke()}
+    g.restore()}
+   g.restore()}
+  tiny('vac.'+String(v.id).padStart(2,'0')+' · '+v.dig.toFixed(2),x+r+6,y+3,.55)}
+ // сократительная вакуоль
+ const cr=s*.55,cvo=spr(SP.cv,...avoidNuc(A.x+A.ox*.6+Math.cos(A.cva+(A.irot||0))*cr,A.y+A.oy*.6+Math.sin(A.cva+(A.irot||0))*cr,1.9),.035,.86),cx=cvo.x,cy=cvo.y,cR=2+A.cvf*10;
+ g.strokeStyle='rgba(17,17,17,.5)';g.lineWidth=.6;g.beginPath();for(let i=0;i<12;i++){const a=i/12*TAU;g.moveTo(cx+Math.cos(a)*(cR+2),cy+Math.sin(a)*(cR+2));g.lineTo(cx+Math.cos(a)*(cR+6+A.cvf*8),cy+Math.sin(a)*(cR+6+A.cvf*8))}g.stroke();
+ g.beginPath();g.arc(cx,cy,cR,0,TAU);g.strokeStyle=INK;g.lineWidth=1;g.stroke();
+ water(cx,cy,cR,A.cvf,A.burst,0,12);
+
+ // ядро: мелодия-многоугольник и волна
+ const pts=nucPts(),[,,nx,ny,nr]=pts[0];
+ g.beginPath();g.arc(nx,ny,nr*1.25,0,TAU);g.fillStyle='rgba(238,235,227,.85)';g.fill();g.strokeStyle=INK;g.lineWidth=1+nucFlash*1.5;g.stroke();
+ if(nucFlash>.05){g.beginPath();g.arc(nx,ny,nr*1.25+(1-nucFlash)*22,0,TAU);g.strokeStyle=`rgba(216,49,43,${nucFlash*.6})`;g.lineWidth=.8;g.stroke()}
+ g.beginPath();g.arc(nx,ny,nr*1.45,0,TAU);g.setLineDash([1,3]);g.strokeStyle='rgba(17,17,17,.5)';g.stroke();g.setLineDash([]);
+ g.beginPath();for(let i=0;i<=60;i++){const x=nx-nr*1.1+i/60*nr*2.2;g.lineTo(x,ny+Math.sin(i*.5+A.t*3)*nr*.25*Math.sin(i/60*Math.PI))}g.strokeStyle='rgba(17,17,17,.35)';g.lineWidth=.6;g.stroke();
+ g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.strokeStyle=INK;g.lineWidth=.9;g.stroke();
+ pts.forEach(([x,y],i)=>{const p=A.pulse[i];g.fillStyle=p>.3?RED:INK;g.beginPath();g.arc(x,y,2+p*3,0,TAU);g.fill();
+  if(p>.05){g.beginPath();g.arc(x,y,4+(1-p)*16,0,TAU);g.strokeStyle=`rgba(216,49,43,${p*.6})`;g.lineWidth=.8;g.stroke()}});
+ g.font='italic 13px "Instrument Serif",serif';g.fillStyle=INK;g.fillText('nucleus · '+S.notes.length+' voices',nx+nr*1.6,ny-nr*1.2);
+ g.beginPath();g.moveTo(nx+nr*1.05,ny-nr*.7);g.lineTo(nx+nr*1.55,ny-nr*1.3);g.strokeStyle='rgba(17,17,17,.4)';g.lineWidth=.6;g.stroke();
+ // добыча: нотные знаки
+ for(const p of prey){g.strokeStyle=INK;g.fillStyle=INK;g.lineWidth=.9;
+  const dir=Math.atan2(p.vy,p.vx)||0;g.save();g.translate(p.x,p.y);g.lineWidth=1.1;g.strokeStyle=INK;
+  if(p.k==='палочка'){g.rotate(p.ph*.15);g.lineCap='round';g.lineWidth=4;g.beginPath();g.moveTo(-5,0);g.lineTo(5,0);g.stroke();g.lineCap='butt'} // бактерия-палочка
+  else if(p.k==='жгутиконосец'){g.rotate(dir);g.beginPath();g.ellipse(0,0,4.5,3,0,0,TAU);g.fillStyle=INK;g.fill();
+   g.beginPath();g.moveTo(4.5,0);for(let i=1;i<=10;i++)g.lineTo(4.5+i*1.4,Math.sin(p.ph*4+i*.8)*2.2*(i/10));g.lineWidth=.9;g.stroke()} // тельце и один хвост
+  else{g.rotate(p.ph*.05+1);g.beginPath();g.ellipse(0,0,8,3.2,0,0,TAU);g.lineWidth=1.1;g.stroke();g.beginPath();g.moveTo(-6,0);g.lineTo(6,0);g.lineWidth=.6;g.stroke();
+   g.fillStyle=p.c;g.fillRect(-1.5,-1.5,3,3)} // диатомея: панцирь со швом
+  g.restore();}
+ for(const d of A.drops){if(d.waste){d.sh=d.sh||Array.from({length:Math.floor(R(4,8))},()=>R(.55,1.3));g.beginPath();d.sh.forEach((k,i)=>{const an=i/d.sh.length*TAU+(d.r*7),rr=d.r*k;i?g.lineTo(d.x+Math.cos(an)*rr,d.y+Math.sin(an)*rr):g.moveTo(d.x+Math.cos(an)*rr,d.y+Math.sin(an)*rr)});g.closePath();g.fillStyle=`rgba(122,82,48,${d.life*.85})`;g.fill();continue}g.beginPath();g.arc(d.x,d.y,d.r*(1.2-d.life*.2),0,TAU);g.strokeStyle=`rgba(39,71,168,${d.life})`;g.lineWidth=.8;g.stroke();
+  if(d.solid){g.fillStyle=`rgba(17,17,17,${d.life*.7})`;g.fillRect(d.x-1,d.y-1,2,2)}}
+ // вспышки
+ for(const [x,y,a] of flash){g.beginPath();g.arc(x,y,6+(1-a)*14,0,TAU);g.strokeStyle=`rgba(216,49,43,${a})`;g.lineWidth=1;g.stroke()}
+ // статус
+ const h=hunger(),age=Math.floor((Date.now()-S.born)/60000);
+ tiny(h<.3?"cantabile":h<.65?"moderato":"lento, pianissimo",18,58,.7);
+}
+
+
+// ---------- МУТАНТ: органы, собранные от разных простейших ----------
+const MU={memb:[],flag:{ph:0,last:0},eye:0,mic:0,cv2:0,cv2b:0,chl:Array.from({length:7},()=>({a:R(0,TAU),r:R(.25,.7),s:R(.6,1.3),gl:0})),
+ ax:[0.6,1.7,2.6,3.6,4.5,5.5].map(a=>({a,vib:0,cd:0})),tri:[]};
+function memb(){ // точки мембраны по кругу
+ const out=[];for(let i=0;i<56;i++){const a=i/56*TAU;let r=S.size*.3;while(r<S.size*3&&F(A.x+Math.cos(a)*r,A.y+Math.sin(a)*r)>1)r+=2;out.push([A.x+Math.cos(a)*r,A.y+Math.sin(a)*r,a,r])}return out}
+function mutUpdate(dt){
+ if(!S.mut){if(ac)ciliaG.gain.setTargetAtTime(0,ac.currentTime,.3);return}
+ MU.memb=memb();const sp=Math.hypot(A.mvx,A.mvy)+Math.hypot(A.dvx,A.dvy),h=hunger();
+ // реснички (от туфельки): шелест, громче при движении
+ if(ac){const t=ac.currentTime;ciliaG.gain.setTargetAtTime(muted?0:.004+.02*Math.min(1,sp/3),t,.2);ciliaLfo.frequency.setTargetAtTime(5+sp*3,t,.2)}
+ MU.cil=Math.min(1,.25+sp/3);
+ // жгутик (от эвглены): каждый взмах толкает и звучит низким щипком
+ MU.flag.ph+=dt*(2.2+(1-h)*1.2);const cyc=Math.floor(MU.flag.ph/Math.PI);
+ if(cyc!==MU.flag.last){MU.flag.last=cyc;const fa=MU.flagA??Math.PI;if(!ptr.drag){A.mvx-=Math.cos(fa)*.12;A.mvy-=Math.sin(fa)*.12}
+  if(cyc%2===0)nz1(.25,{type:'lowpass',f:220,q:6,vol:.09,pan:panX(A.x)})}
+ // глазок поворачивает жгутик назад от ближайшей еды
+ let tg=null,d=1e9;for(const p of prey){const dd=Math.hypot(p.x-A.x,p.y-A.y);if(dd<d){d=dd;tg=p}}
+ const want=tg?Math.atan2(A.y-tg.y,A.x-tg.x):(MU.flagA??Math.PI)+Math.sin(A.t*.3)*.01;
+ let da=want-(MU.flagA??Math.PI);while(da>Math.PI)da-=TAU;while(da<-Math.PI)da+=TAU;MU.flagA=(MU.flagA??Math.PI)+da*.01;MU.eye*=.95;
+ A.rot=MU.flagA-Math.PI;A.irotv=((A.irotv||0)+(A.rot-(A.irot??A.rot))*.012)*.9;A.irot=(A.irot??A.rot)+A.irotv; // внутренности доворачиваются с запаздыванием
+ // рот (от туфельки) — напротив жгутика, смотрит на еду
+ MU.mouthA=(MU.flagA??Math.PI)+Math.PI;
+ {let r=0;for(const q of MU.memb)r+=q[3];r/=MU.memb.length||1;MU.mR=(MU.mR||r)+(r-(MU.mR||r))*.05; // средний радиус тела
+  const gul=prey.some(p=>p.gulp!==undefined);MU.open=(MU.open||.3)+((.25+MU.vort*.6+(gul?.6:0))-(MU.open||.3))*.06;if(!gul)MU.gt=undefined;MU.form=(MU.form||0)*.97}
+ if(ac){const t=ac.currentTime;vortG.gain.setTargetAtTime(muted?0:.02*MU.vort,t,.15);vortBP.frequency.setTargetAtTime(300+MU.vort*1400+Math.sin(A.t*6)*120*MU.vort,t,.1)}
+ // вторая сократительная вакуоль в противофазе
+ MU.cv2=0;if(false){MU.cv2=0;MU.cv2b=1;{const ca=A.cva+(A.irot||0)+Math.PI;expel(A.x+A.ox*.6+Math.cos(ca)*S.size*.55,A.y+A.oy*.6+Math.sin(ca)*S.size*.55)}thud(.13,A.x,70);rustle(.55,.04,A.x,480,260)}MU.cv2b*=.96;MU.proct=(MU.proct||0)*.94;MU.sacIn=(MU.sacIn||0)*.94;
+ // микроядро (от туфельки): гармония к мелодии ядра
+ MU.mic*=.94;
+ // хлоропласты (от эвглены): фотосинтез замедляет голод, иногда вспыхивают
+ S.fed=Math.min(Date.now(),S.fed+dt*1000*.35);
+ for(const c of MU.chl){c.a+=dt*.25*c.s;c.gl*=.96}
+ // аксоподии (от солнечника): к иглам прилипает добыча, игла звенит как струна
+ // аксоподии (от солнечника): добыча прилипает намертво, игла вспыхивает и втягивается вместе с ней, потом отрастает
+ for(const x of MU.ax){const xa=x.a+(A.rot||0);x.vib*=.95;x.cd-=dt;x.len=x.len??1;const r=memR2(xa),bx=A.x+Math.cos(xa)*r,by=A.y+Math.sin(xa)*r,L=S.size*.9;
+  if(x.hold){const p=x.hold;if(!prey.includes(p)){x.hold=null}else{
+    x.len+=(0-x.len)*Math.min(1,dt*.9); // сразу быстро, к концу замедляетсяx.cr=(x.cr||0)+dt;if(x.cr>.45){x.cr=0;crackle(1,.02,p.x,.02)} // поскрипывает, втягиваясь
+    const d=Math.min(p.st,x.len)*L,tx=bx+Math.cos(xa)*d,ty=by+Math.sin(xa)*d;p.x+=(tx-p.x)*.25;p.y+=(ty-p.y)*.25;
+    if(d<5||x.len<.06){x.hold=null;delete p.st;p.carry=xa;knock(520,.04,p.x)}}} // у тела передаёт ресничкам
+  else x.len+=(1-x.len)*Math.min(1,dt*.25); // отрастает плавно
+  if(!x.hold&&x.len>.6)for(const p of prey){if(p.carry!==undefined||p.gulp!==undefined||p.st!==undefined)continue;const px=p.x-bx,py=p.y-by,t=px*Math.cos(xa)+py*Math.sin(xa);if(t<0||t>L*x.len)continue;const n=Math.abs(-px*Math.sin(xa)+py*Math.cos(xa));
+   if(n<8){x.hold=p;p.st=t/L;p.vx=p.vy=0;x.vib=1;x.flash=1;knock(180+t/L*260,.08,p.x);tone(freq(Math.round(t/L*5)),{vol:.05,len:2.5,bright:.3,att:.05,type:'triangle',pan:panX(p.x)});break}}
+  x.flash=(x.flash||0)*.96}
+ // трихоцисты летят и гаснут
+ for(const t of MU.tri){t.l+=(t.L-t.l)*.35;t.life-=.025}MU.tri=MU.tri.filter(t=>t.life>0);
+}
+function mouth(){const ma=MU.mouthA??0,r=memR2(ma),c=Math.cos(ma),s2=Math.sin(ma),R=MU.mR||S.size;
+ return{a:ma,ox:A.x+c*(r-1),oy:A.y+s2*(r-1),cx:A.x+c*(r-R*.42),cy:A.y+s2*(r-R*.42),r,R}} // прямо к центру, без перекоса
+// глотка: изогнутая трубка от дна впадины вглубь
+function gullet(m,t){const px=-Math.sin(m.a),py=Math.cos(m.a),off=0,
+ mx=(m.ox+m.cx)/2+px*off,my=(m.oy+m.cy)/2+py*off,u=1-t;
+ return[u*u*m.ox+2*u*t*mx+t*t*m.cx,u*u*m.oy+2*u*t*my+t*t*m.cy]}
+function memR2(a){if(!MU.memb.length)return S.size;const f=((a%TAU)+TAU)%TAU/TAU*56,i=Math.floor(f)%56,k=f-Math.floor(f);return MU.memb[i][3]*(1-k)+MU.memb[(i+1)%56][3]*k}
+// выброс воды: канал до ближайшей мембраны, капли вылетают наружу
+function expel(x,y){if(x===undefined)return;const a=Math.atan2(y-A.y,x-A.x);bodyVol(-.008);bodyPush(a,-2.5,.5);A.pores=A.pores||[];A.pores.push({x,y,a,life:1});
+ for(let i=0;i<12;i++){const aa=a+R(-.18,.18),v=R(3.2,5.2);A.drops.push({x,y,vx:Math.cos(aa)*v,vy:Math.sin(aa)*v,life:1,r:R(1.5,3.5),water:1})}}
+// порошица: постоянная пора у заднего конца, рядом со жгутиком; сюда приплывают пустые вакуоли
+function procT(){const a=(MU.flagA??Math.PI)+.5,r=memR2(a),sr=6+(MU.sac||0)*9;return[A.x+Math.cos(a)*r,A.y+Math.sin(a)*r,A.x+Math.cos(a)*(r-sr-7),A.y+Math.sin(a)*(r-sr-7),a,sr]} // + мешочек за порошицей
+const WASTE=[];
+function defecate(){const [x,y,,,a]=procT(),f=Math.max(.35,MU.sac||0);MU.sac=0;MU.proct=1;bodyPush(a,-6*f,.6);bodyVol(-.016*f);A.mvx-=Math.cos(a)*1.8*f;A.mvy-=Math.sin(a)*1.8*f;setTimeout(()=>bodyPush(a,3*f,.9),250);
+ for(let i=0;i<Math.round(14*f);i++){const aa=a+R(-.25,.25),sp=R(1.6,3.2);A.drops.push({x,y,vx:Math.cos(aa)*sp,vy:Math.sin(aa)*sp,life:1,r:R(1,4.2),waste:1})}
+ thud(.18*f+.05,x,75);rustle(.7,.06*f,x,300,100);
+ // бурый след остаётся на бумаге
+ setTimeout(()=>{pg.fillStyle='rgba(122,82,48,.55)';for(let i=0;i<10;i++){const r=R(4,26),aa=a+R(-.35,.35);pg.beginPath();pg.arc(x+Math.cos(aa)*r,y+Math.sin(aa)*r,R(.8,2),0,TAU);pg.fill()}},500)}
+function mutBeat(){ if(!S.mut)return;
+ if(beat%4===0&&Math.random()<.7){tone(freq(S.notes[nucStep]-3),{vol:.07,len:5,bright:.15,att:.6,pan:panX(A.x)});MU.mic=1}
+ if(beat%8===3){const c=MU.chl[Math.floor(R(0,MU.chl.length))];c.gl=1;tone(freq(5+[0,2,4][Math.floor(R(0,3))]),{vol:.035,len:6,bright:.35,att:1.5,pan:panX(A.x)})}
+}
+function mutPoke(x,y){ if(!S.mut)return;
+ const a0=Math.atan2(y-A.y,x-A.x); // трихоцисты выстреливают в сторону пальца
+ for(let i=0;i<10;i++){const a=a0+R(-.7,.7),r=memR2(a);MU.tri.push({a,r,l:0,L:R(18,40),life:1});
+  crackle(2,.05,x,.02+i*.025)}
+ MU.eye=1;
+}
+function mutDraw(){ if(!S.mut||!MU.memb.length)return;
+ const s=S.size;
+ // реснички
+ g.strokeStyle='rgba(17,17,17,.55)';g.lineWidth=.7;g.beginPath();
+ MU.memb.forEach(([x,y,a],i)=>{const w=Math.sin(A.t*14-i*.55)*.7,L=5+MU.cil*6;g.moveTo(x,y);g.lineTo(x+Math.cos(a+w)*L,y+Math.sin(a+w)*L)});g.stroke();
+ // аксоподии
+ for(const x of MU.ax){const xa=x.a+(A.rot||0);const r=memR2(xa),bx=A.x+Math.cos(xa)*r,by=A.y+Math.sin(xa)*r,L=s*.9*(x.len??1),nx=-Math.sin(xa),ny=Math.cos(xa),fl=x.flash||0;
+  g.beginPath();for(let k=0;k<=10;k++){const t=k/10,v=Math.sin(t*Math.PI)*Math.sin(A.t*40+k)*x.vib*4;g.lineTo(bx+Math.cos(xa)*L*t+nx*v,by+Math.sin(xa)*L*t+ny*v)}
+  g.strokeStyle=x.hold?`rgba(216,49,43,${.5+fl*.5})`:`rgba(17,17,17,${.5+x.vib*.5})`;g.lineWidth=x.hold?1.2:.8;g.stroke();
+  for(let k=0;k<3;k++){const t=((A.t*(x.hold?-.4:.15)+k/3+3)%1);g.beginPath();g.arc(bx+Math.cos(xa)*L*t,by+Math.sin(xa)*L*t,1.4,0,TAU);g.fillStyle=x.hold?RED:INK;g.fill()}
+  if(L>3){g.beginPath();g.arc(bx+Math.cos(xa)*L,by+Math.sin(xa)*L,2,0,TAU);g.fillStyle=x.hold||x.vib>.2?RED:INK;g.fill()}
+  if(x.hold&&fl>.05){g.beginPath();g.arc(x.hold.x,x.hold.y,6+(1-fl)*14,0,TAU);g.strokeStyle=`rgba(216,49,43,${fl*.7})`;g.lineWidth=.8;g.stroke()}}
+ // жгутик и глазок
+ const fa=MU.flagA??Math.PI,fr=memR2(fa),fx=A.x+Math.cos(fa)*fr,fy=A.y+Math.sin(fa)*fr,FL=s*1.7,nx=-Math.sin(fa),ny=Math.cos(fa);
+ g.beginPath();g.moveTo(fx,fy);for(let k=1;k<=30;k++){const t=k/30,v=Math.sin(MU.flag.ph*2-t*7)*t*14;g.lineTo(fx+Math.cos(fa)*FL*t+nx*v,fy+Math.sin(fa)*FL*t+ny*v)}
+ g.strokeStyle=INK;g.lineWidth=1.1;g.stroke();
+ const ex=fx-Math.cos(fa)*9+nx*6,ey=fy-Math.sin(fa)*9+ny*6;g.beginPath();g.ellipse(ex,ey,3.5,2.4,fa,0,TAU);g.fillStyle='#e0701f';g.fill();
+ if(MU.eye>.05){g.beginPath();g.arc(ex,ey,4+(1-MU.eye)*14,0,TAU);g.strokeStyle=`rgba(224,112,31,${MU.eye})`;g.lineWidth=.8;g.stroke()}
+ // хлоропласты
+ for(const c of MU.chl){const [x,y]=avoidNuc(A.x+A.ox*.5+Math.cos(c.a+(A.irot||0))*c.r*s,A.y+A.oy*.5+Math.sin(c.a+(A.irot||0))*c.r*s*.9,1.7);
+  g.beginPath();g.ellipse(x,y,5,2.6,c.a*2,0,TAU);g.fillStyle=`rgba(80,150,95,${.55+c.gl*.45})`;g.fill();
+  g.beginPath();g.moveTo(x-Math.cos(c.a*2)*4,y-Math.sin(c.a*2)*4);g.lineTo(x+Math.cos(c.a*2)*4,y+Math.sin(c.a*2)*4);g.strokeStyle='rgba(20,60,30,.6)';g.lineWidth=.5;g.stroke();
+  if(c.gl>.05){g.beginPath();g.arc(x,y,6+(1-c.gl)*12,0,TAU);g.strokeStyle=`rgba(80,150,95,${c.gl*.7})`;g.lineWidth=.8;g.stroke()}}
+ // микроядро
+ const [, ,nx2,ny2,nr]=nucPts()[0],ma2=(MU.mouthA??0)+Math.PI*.75,mx=nx2+Math.cos(ma2)*nr*1.75,my=ny2+Math.sin(ma2)*nr*1.75; // подальше от глотки
+ MU.birth=(MU.birth||0)*.995;
+ // микроядро: кольцо, внутри архив нот — по точке на ноту
+ g.beginPath();g.arc(mx,my,7+MU.mic*2,0,TAU);g.fillStyle='rgba(238,235,227,.9)';g.fill();g.strokeStyle=MU.mic>.3?RED:INK;g.lineWidth=1;g.stroke();
+ S.notes.forEach((d,i)=>{const a=i/S.notes.length*TAU+A.t*.3,r=4;g.beginPath();g.arc(mx+Math.cos(a)*r,my+Math.sin(a)*r,1,0,TAU);g.fillStyle=(S.inh||[]).includes(d)?RED:INK;g.fill()});
+ if(MU.birth>.05){g.beginPath();g.arc(mx,my,10+(1-MU.birth)*30,0,TAU);g.strokeStyle=`rgba(216,49,43,${MU.birth*.5})`;g.lineWidth=.7;g.stroke();tiny('GEN '+(S.gen||1)+' · inherited',mx+12,my-10,.6*MU.birth+.2)}
+ if(MU.mic>.05){g.beginPath();g.arc(mx,my,9+(1-MU.mic)*12,0,TAU);g.strokeStyle=`rgba(216,49,43,${MU.mic*.6})`;g.lineWidth=.7;g.stroke()}
+ for(const q of (A.pores||[])){const r=memR2(q.a),ex=A.x+Math.cos(q.a)*r,ey=A.y+Math.sin(q.a)*r;g.setLineDash([2,3]);g.beginPath();g.moveTo(q.x,q.y);g.lineTo(ex,ey);
+  g.strokeStyle=`rgba(70,130,220,${q.life*.8})`;g.lineWidth=1;g.stroke();g.setLineDash([]);g.beginPath();g.arc(ex,ey,3+(1-q.life)*6,0,TAU);g.strokeStyle=`rgba(70,130,220,${q.life*.7})`;g.stroke()}
+ // рот: впадина в самой мембране + глотка-трубка с перистальтикой
+ {const m=mouth(),c=Math.cos(m.a),sn=Math.sin(m.a),N=14,L=[],Rr=[];
+  for(let i=0;i<=N;i++){const t=i/N,[x,y]=gullet(m,t),[x2,y2]=gullet(m,Math.min(1,t+.02)),[x1,y1]=gullet(m,Math.max(0,t-.02)),tx=x2-x1,ty=y2-y1,tl=Math.hypot(tx,ty)||1,nx=-ty/tl,ny=tx/tl;
+   let w=(10-6*t)*(1+.1*Math.sin(A.t*2.5-t*9))*(.85+MU.open*.4);if(MU.gt!==undefined)w+=5*Math.exp(-(((t-MU.gt)/.1)**2)); // комок распирает глотку
+   L.push([x+nx*w,y+ny*w,x,y,nx,ny,w]);Rr.push([x-nx*w,y-ny*w])}
+  g.beginPath();L.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));for(let i=N;i>=0;i--)g.lineTo(Rr[i][0],Rr[i][1]);g.closePath();g.fillStyle='rgba(17,17,17,.05)';g.fill();
+  for(const side of[L,Rr]){g.beginPath();side.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.strokeStyle='rgba(17,17,17,.6)';g.lineWidth=.8;g.stroke()}
+  // кольца-сокращения и реснички внутри
+  g.lineWidth=.5;for(let i=1;i<N;i+=2){const q=L[i],a=Math.atan2(q[5],q[4]);g.beginPath();g.ellipse(q[2],q[3],q[6],q[6]*.3,a,0,TAU);g.strokeStyle='rgba(17,17,17,.16)';g.stroke()}
+  g.beginPath();for(let i=1;i<N;i++){const q=L[i],k=Math.sin(A.t*16-i*.9)*.6;for(const sd of[1,-1]){const bx=q[2]+q[4]*q[6]*sd,by=q[3]+q[5]*q[6]*sd,an=Math.atan2(-q[5]*sd,-q[4]*sd)+k;g.moveTo(bx,by);g.lineTo(bx+Math.cos(an)*3,by+Math.sin(an)*3)}}
+  g.strokeStyle='rgba(17,17,17,.4)';g.stroke();
+  // на дне формируется пищеварительная вакуоль
+  const fm=MU.gt!==undefined?MU.gt:0;if(fm>.05){g.setLineDash([1,2]);g.beginPath();g.arc(m.cx,m.cy,2+fm*8,0,TAU);g.strokeStyle=`rgba(17,17,17,${.3+fm*.5})`;g.lineWidth=.8;g.stroke();g.setLineDash([])}
+  // слабый водоворот перед впадиной
+  const vr=10+MU.vort*12;for(let i=0;i<10;i++){const ph=(A.t*(.8+MU.vort*2)+i/10)%1,an=i/10*TAU+A.t*(1.5+MU.vort*4),rr=vr*(1-ph);
+   g.beginPath();g.arc(m.ox+c*vr*.9+Math.cos(an)*rr,m.oy+sn*vr*.9+Math.sin(an)*rr,.8,0,TAU);g.fillStyle=`rgba(17,17,17,${(.1+ph*.35)*(.4+MU.vort)})`;g.fill()}
+  tiny('cytostome',m.ox+c*26-sn*18,m.oy+sn*26+c*18,.45)}
+ // порошица и мешочек — одна плавная форма, как зрачок в разрезе: щель-шейка переходит в мешок
+ {const [x,y,ix,iy,a,sr0]=procT(),px=-Math.sin(a),py=Math.cos(a),op=MU.proct||0,sf=MU.sac||0;
+  MU.srs=(MU.srs??sr0)+(sr0*(1-op*.55)-(MU.srs??sr0))*.12;const sr=MU.srs,neck=7,U=neck+sr*2,nw=.6+op*6; // мешок сжимается — шейка раскрывается
+  const wid=u=>{const bc=neck+sr,b=Math.abs(u-bc)<sr?sr*Math.sqrt(1-((u-bc)/sr)**2)*.85:0,n=nw*(1-Math.min(1,u/neck))**1.5+nw*.3;return Math.max(n,b)+Math.min(n,b)*.25};
+  const P=[];for(let k=0;k<=24;k++){const u=k/24*U;P.push([u,wid(u)])}
+  const wp=(u,v)=>[x-Math.cos(a)*u+px*v,y-Math.sin(a)*u+py*v];
+  g.beginPath();P.forEach(([u,w],k)=>{const q=wp(u,w);k?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1])});for(let k=P.length-1;k>=0;k--){const q=wp(P[k][0],-P[k][1]);g.lineTo(q[0],q[1])}g.closePath();
+  g.fillStyle=`rgba(122,82,48,${.07+sf*.22})`;g.fill();g.strokeStyle='rgba(122,82,48,.8)';g.lineWidth=1;g.lineJoin='round';g.stroke();
+  const [cx2,cy2]=wp(neck+sr,0);for(let i=0;i<Math.round(sf*14);i++){const an=i*2.399+A.t*.3,rr=Math.sqrt((i+.5)/14)*sr*.7;g.beginPath();g.arc(cx2+Math.cos(an)*rr,cy2+Math.sin(an)*rr,1.3,0,TAU);g.fillStyle='rgba(122,82,48,.85)';g.fill()}
+  tiny('cytoproct',x+Math.cos(a)*18+px*14,y+Math.sin(a)*18+py*14,.45)
+  // пустые вакуоли по пути к порошице — бурые
+  for(const v of A.vac)if(v.out&&v.s){v.wf=v.wf||{sz:R(4,7),el:R(1,1.6),rot:R(0,TAU),a3:R(.08,.3),a5:R(.05,.22),f:Math.floor(R(2,5)),dots:Array.from({length:Math.floor(R(2,8))},()=>[R(0,TAU),R(0,.75)])};const W2=v.wf;
+   g.beginPath();for(let i=0;i<=20;i++){const an=i/20*TAU,r0=W2.sz*(1+W2.a3*Math.sin(an*W2.f+v.id)+W2.a5*Math.sin(an*(W2.f+2)+A.t*.6+v.id*2)),r=r0/Math.sqrt(1+(W2.el*W2.el-1)*Math.sin(an-W2.rot)**2)*W2.el**.5;i?g.lineTo(v.s.x+Math.cos(an)*r,v.s.y+Math.sin(an)*r):g.moveTo(v.s.x+Math.cos(an)*r,v.s.y+Math.sin(an)*r)}
+   g.closePath();g.fillStyle='rgba(122,82,48,.35)';g.fill();g.strokeStyle='rgba(122,82,48,.85)';g.lineWidth=.9;g.stroke();
+   for(const [da,dr] of W2.dots){g.beginPath();g.arc(v.s.x+Math.cos(da+W2.rot)*dr*W2.sz,v.s.y+Math.sin(da+W2.rot)*dr*W2.sz,.9,0,TAU);g.fillStyle='rgba(122,82,48,.9)';g.fill()}}}
+ // трихоцисты
+ for(const t of MU.tri){const bx=A.x+Math.cos(t.a)*t.r,by=A.y+Math.sin(t.a)*t.r;g.beginPath();g.moveTo(bx+Math.cos(t.a)*t.l*.3,by+Math.sin(t.a)*t.l*.3);g.lineTo(bx+Math.cos(t.a)*t.l,by+Math.sin(t.a)*t.l);
+  g.strokeStyle=`rgba(17,17,17,${t.life})`;g.lineWidth=.9;g.stroke()}
+}
+
+// ---------- инфографика ----------
+const HIST=[];let histT=0;
+function drawInfo(dt){
+ histT+=dt;const h=hunger();if(histT>1.5||!HIST.length){histT=0;HIST.push(1-h);if(HIST.length>90)HIST.shift()}
+ const x0=18,y0=72,cw=(W-36)/4,ch=58;g.save();
+ const lab=(t,x,y)=>{g.font='8px Inter,sans-serif';g.fillStyle='rgba(17,17,17,.55)';g.fillText(t,x,y)};
+ for(let i=0;i<4;i++){g.fillStyle='rgba(238,235,227,.92)';g.fillRect(x0+i*cw,y0,cw-4,ch);g.strokeStyle='rgba(17,17,17,.18)';g.lineWidth=.6;g.strokeRect(x0+i*cw+.5,y0+.5,cw-4,ch)}
+ // 1 энергия: история
+ lab('ENERGY',x0+5,y0+11);g.font='italic 15px "Instrument Serif",serif';g.fillStyle=h>.6?RED:INK;g.fillText(Math.round((1-h)*100)+'%',x0+cw-38,y0+14);
+ g.beginPath();HIST.forEach((v,i)=>{const x=x0+5+i/89*(cw-14),y=y0+ch-6-v*(ch-24);i?g.lineTo(x,y):g.moveTo(x,y)});g.strokeStyle=INK;g.lineWidth=.9;g.stroke();
+ g.setLineDash([1,3]);g.beginPath();g.moveTo(x0+5,y0+ch-6-.4*(ch-24));g.lineTo(x0+cw-9,y0+ch-6-.4*(ch-24));g.strokeStyle='rgba(216,49,43,.6)';g.stroke();g.setLineDash([]);
+ // 2 вода: сократительная вакуоль
+ const cx=x0+cw+cw/2-2,cy=y0+ch/2+5,r=15;lab('H₂O',x0+cw+5,y0+11);
+ g.beginPath();g.arc(cx,cy,r,0,TAU);g.strokeStyle='rgba(17,17,17,.2)';g.lineWidth=3;g.stroke();
+ g.beginPath();g.arc(cx,cy,r,-Math.PI/2,-Math.PI/2+A.cvf*TAU);g.strokeStyle=BLU;g.stroke();g.lineWidth=1;
+ g.font='9px Inter,sans-serif';g.fillStyle=INK;g.textAlign='center';g.fillText(Math.round(A.cvf*100),cx,cy+3);g.textAlign='left';
+ // 3 мелодия ядра на нотном стане
+ const mx=x0+2*cw+5,mw=cw-14;lab('GENOME · '+S.notes.length+' · GEN '+(S.gen||1),mx,y0+11);
+ for(let i=0;i<5;i++){g.beginPath();g.moveTo(mx,y0+20+i*6);g.lineTo(mx+mw,y0+20+i*6);g.strokeStyle='rgba(17,17,17,.2)';g.lineWidth=.6;g.stroke()}
+ S.notes.forEach((d,i)=>{const x=mx+4+i*(mw-8)/Math.max(1,S.notes.length-1),y=y0+48-d*2.4,p=A.pulse[i];g.beginPath();g.ellipse(x,y,3,2.2,-.4,0,TAU);g.fillStyle=p>.3?RED:INK;g.fill()});
+ // 4 переваривание
+ const vx=x0+3*cw+5,vw=cw-14;lab('DIGESTION',vx,y0+11);
+ if(!A.vac.length){g.font='italic 12px "Instrument Serif",serif';g.fillStyle='rgba(17,17,17,.45)';g.fillText(h>.5?'пусто · голодна':'пусто',vx,y0+34)}
+ A.vac.slice(0,6).forEach((v,i)=>{const y=y0+18+i*6.5;g.fillStyle='rgba(17,17,17,.12)';g.fillRect(vx,y,vw,3);g.fillStyle=v.c;g.fillRect(vx,y,vw*v.dig,3)});
+ // строка показателей
+ const age=Math.floor((Date.now()-S.born)/60000),bpm=Math.round(50-h*16);
+ {const c={'палочка':0,'жгутиконосец':0,'диатомея':0};for(const q of A.res)c[q.k]++;g.font='8px Inter,sans-serif';let xx=x0;[['палочка','белки'],['жгутиконосец','сахара'],['диатомея','жиры']].forEach(([k,nm])=>{g.fillStyle=RES[k][1];g.fillRect(xx,y0+ch+22,6,6);g.fillStyle='rgba(17,17,17,.6)';g.fillText(nm+' '+c[k],xx+9,y0+ch+28);xx+=72})}
+ lab(`SIZE ${Math.round((62+(S.grow||0))*4)} µm   ·   EATEN ${S.eaten}   ·   AGE ${age<60?age+'′':Math.floor(age/60)+'h'+(age%60)+'′'}   ·   ${bpm} BPM   ·   STIR ${A.stir.toFixed(2)}`,x0,y0+ch+14);
+ g.restore();
+}
+let last=performance.now();
+function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;update(dt);mutUpdate(dt);draw();mutDraw();drawInfo(dt);requestAnimationFrame(loop)}requestAnimationFrame(loop);
+
+document.getElementById('go').onclick=e=>{try{initAudio()}catch(_){}e.target.remove()};
+document.getElementById('feed').onclick=()=>{for(let i=0;i<3;i++)addPrey()};
+document.getElementById('mute').onclick=e=>{muted=!muted;e.target.textContent=muted?'звук выкл':'звук'};
+document.getElementById('reset').onclick=()=>{S=fresh(S);MU.birth=1;
+ S.inh.forEach((d,i)=>setTimeout(()=>{tone(freq(d-3),{vol:.07,len:3.5,bright:.25,att:.15,pan:panX(A.x)});MU.mic=1},400+i*700)); // микроядро «вспоминает» унаследованные ноты
+save();prey.length=0;A.vac=[];A.res=[];makeEnv();if(ac)A.pods.forEach(podKill);A.pods=[];makePaper()};
+const ptr={down:0,drag:0,x:0,y:0,ox:0,oy:0,sx:0,sy:0,inside:0};
+cv.addEventListener('pointerdown',e=>{ptr.down=1;ptr.drag=0;ptr.sx=ptr.x=e.clientX;ptr.sy=ptr.y=e.clientY;ptr.inside=F(e.clientX,e.clientY)>.7;
+ ptr.ox=A.x-e.clientX;ptr.oy=A.y-e.clientY;try{cv.setPointerCapture(e.pointerId)}catch(_){}});
+cv.addEventListener('pointermove',e=>{if(!ptr.down)return;const now=performance.now(),dtp=Math.max(8,now-(ptr.t||now-16));ptr.vx=(ptr.vx||0)*.6+(e.clientX-ptr.x)/dtp*16*.4;ptr.vy=(ptr.vy||0)*.6+(e.clientY-ptr.y)/dtp*16*.4;ptr.t=now;ptr.x=e.clientX;ptr.y=e.clientY;
+ if(ptr.inside&&!ptr.drag&&Math.hypot(ptr.x-ptr.sx,ptr.y-ptr.sy)>6){ptr.drag=1;A.pods.forEach(p=>{if(!p.food)p.tl=0})}});
+const up=e=>{if(!ptr.down)return;ptr.down=0;if(ptr.drag){const k=.55,mx=8;A.mvx=Math.max(-mx,Math.min(mx,A.mvx*.5+(ptr.vx||0)*k));A.mvy=Math.max(-mx,Math.min(mx,A.mvy*.5+(ptr.vy||0)*k))}ptr.vx=ptr.vy=0;if(!ptr.drag){if(ptr.inside)poke(ptr.x,ptr.y);else addPrey(ptr.x,ptr.y)}ptr.drag=0};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+// прикосновение: амёба вздрагивает, втягивает ложноножки и что-то выталкивает
+function poke(x,y){
+ mutPoke(x,y);
+ A.flinch=1;kick(3);for(const o of [...SP.m,...SP.w]){const dx=o.x-x,dy=o.y-y,d=Math.hypot(dx,dy)||1;if(d<S.size*.9){const m=(1-d/(S.size*.9))*9;o.vx+=(A.x-x)/S.size*m;o.vy+=(A.y-y)/S.size*m}} // вмятина от пальцаA.pods.forEach(p=>{p.tl=0;p.food=null});
+ const h=hunger();thud(.2,x,110);
+ const away=Math.atan2(A.y-y,A.x-x); // выброс на противоположной стороне
+ if(A.cvf>.3){ // сократительная вакуоль сбрасывает воду раньше срока
+  const n=Math.round(4+A.cvf*8);for(let i=0;i<n;i++){const a=A.cva+R(-.4,.4),r=S.size*.9;
+   A.drops.push({x:A.x+Math.cos(a)*r,y:A.y+Math.sin(a)*r,vx:Math.cos(a)*R(1,3),vy:Math.sin(a)*R(1,3),life:1,r:R(2,5)});
+   setTimeout(()=>blup(x,.04),i*55)}
+  A.cvf=0;A.burst=1;
+ }else if(A.vac.length){ // выталкивает остатки самой старой вакуоли
+  const v=A.vac[0];v.dig=0;v.out=1;v.rush=1;
+  rustle(.6,.05,x,200,900);
+ }else{ // просто выпускает несколько гранул
+  for(let i=0;i<5;i++){const a=away+R(-.6,.6);A.drops.push({x:A.x+Math.cos(a)*S.size,y:A.y+Math.sin(a)*S.size,vx:Math.cos(a)*R(.6,1.6),vy:Math.sin(a)*R(.6,1.6),life:.8,r:1.5,waste:1})}
+  crackle(6,.05,x,.3);
+ }
+}
+}
+</script></body></html>
