@@ -961,8 +961,8 @@ function toonDraw(dt){
  // губы: тянутся к близкой добыче и пока глотает, потом медленно втягиваются
  {let lt=0;if(MU.tgt){const d=Math.hypot(MU.tgt.x-A.x,MU.tgt.y-A.y)-s;lt=Math.max(0,Math.min(1,1-(d-s*.5)/(s*2.6)))}if(prey.some(p=>p.gulp!==undefined))lt=Math.max(lt,.85);
   // ням-ням: проглотил — рот несколько раз захлопывается
-  for(const p of prey)if(p.gulp!==undefined&&!p.chw){p.chw=1;MU.chewD=1/(1+.9*sugar()[1]);MU.chew=MU.chewD;MU.chewN=0}
-  let sh=0;if(MU.chew>0){MU.chew-=dt;const ph=((MU.chewD||1)-MU.chew)/(MU.chewD||1)*4*TAU,n=Math.floor((ph+Math.PI)/TAU);sh=(.5+.5*Math.cos(ph))*Math.min(1,MU.chew*3);lt*=.4;
+  for(const p of prey)if(p.gulp!==undefined&&!p.chw){p.chw=1;MU.chewD=.8/(1+.9*sugar()[1]);MU.chew=MU.chewD;MU.chewN=0}
+  let sh=0;if(MU.chew>0){MU.chew-=dt;const ph=((MU.chewD||1)-MU.chew)/(MU.chewD||1)*6*TAU,n=Math.floor((ph+Math.PI)/TAU);sh=(.5+.5*Math.cos(ph))*Math.min(1,MU.chew*3);lt*=.4;
    if(n>MU.chewN){MU.chewN=n;chap();bodyPush(ma,-1.4,.6)}}
   MU.lip=(MU.lip||0)+(lt-(MU.lip||0))*(lt>(MU.lip||0)?.16:.08);
   MU.burp=(MU.burp||0)*.93;if(MU.burp>.1){sh*=.2;lt=Math.max(lt,.3)}
@@ -1036,12 +1036,12 @@ function toonDraw(dt){
     if(t>.45){g.globalAlpha=(t-.45)/.55;mc(p.x,p.y,9+(1-t)*8,{fill:'rgba(255,255,255,.35)',c:'rgba(150,110,140,.7)',w:1.8,streak:false,seed:7});g.globalAlpha=1}}g.restore()}}}
   mk(BP,{closed:true,w:3.8*(1-.45*TSX.plo)*(1+.25*TSX.phi),j:.9,seed:2});
   // избыток белка: шипы-наросты по коже
-  if(TSX.phi>.05)for(let k=0;k<9;k++){const a=k/9*TAU+.3+(A.rot||0);if(Math.abs(angD(a,TSX.ma))<TB.w0+.2||Math.abs(angD(a,TSX.pa))<.5)continue;const[x,y]=shapePt(a),z=s*.26*TSX.phi,ux=Math.cos(a),uy=Math.sin(a),cv=.35*(k%2?1:-1);
-   mk([[x-uy*z*.32-ux*3,y+ux*z*.32-uy*3],[x+ux*z*.55-uy*z*cv*.3,y+uy*z*.55+ux*z*cv*.3],[x+ux*z-uy*z*cv,y+uy*z+ux*z*cv],[x+uy*z*.32-ux*3,y-ux*z*.32-uy*3]],{closed:true,fill:'#efe2c4',w:2,j:.3,seed:360+k,streak:false})}
+  if(TSX.phi>.05)for(let k=0;k<12;k++){const a=k/12*TAU+.3+(A.rot||0);if(Math.abs(angD(a,TSX.ma))<TB.w0+.2||Math.abs(angD(a,TSX.pa))<.5)continue;const[x,y]=shapePt(a),z=s*.42*TSX.phi,ux=Math.cos(a),uy=Math.sin(a),cv=.35*(k%2?1:-1);
+   mk([[x-uy*z*.4-ux*4,y+ux*z*.4-uy*4],[x+ux*z*.55-uy*z*cv*.3,y+uy*z*.55+ux*z*cv*.3],[x+ux*z-uy*z*cv,y+uy*z+ux*z*cv],[x+uy*z*.4-ux*4,y-ux*z*.4-uy*4]],{closed:true,fill:'#efe2c4',w:2.4,j:.3,seed:360+k,streak:false})}
   // зубы — внутри кармана, там, где начинается тёмное: полукруглые, растут из стенок к середине
   if(TB.rv>3){const s2=S.size;for(const sd of[1,-1])for(let k=0;k<3;k++){const tf=Math.max(0,Math.min(1,(TSX.plo-(.2+((k*2+(sd>0?0:1))%6)*.13))/.15));if(tf>=1)continue;const th0k=TB.th0+.18+k*.42,uu=TB.cu0+TB.ru0*Math.cos(th0k),th=sd*Math.acos(Math.max(-1,Math.min(1,(uu-TB.cu)/TB.ru))),c=Math.cos(th),sn=Math.sin(th),pu=TB.cu+TB.ru*c,pv=TB.rv*sn;
    let nu=-c/TB.ru,nv=-sn/TB.rv;const nl=Math.hypot(nu,nv)||1;nu/=nl;nv/=nl;let tu=-TB.ru*sn,tv=TB.rv*c;const tl=Math.hypot(tu,tv)||1;tu/=tl;tv/=tl;
-   const ph=TSX.phi,bw=Math.min(s2*.11,TB.rv*.9)*(1+.12*Math.sin(k*2.7+sd))*(1-tf)*(1-.15*ph),hh=Math.min(bw*.85,TB.rv*.75)*(1+.9*ph),P=[];
+   const ph=TSX.phi,bw=Math.min(s2*.11,TB.rv*.9)*(1+.12*Math.sin(k*2.7+sd))*(1-tf)*(1+.5*ph),hh=Math.min(bw*.85,TB.rv*.75)*(1+.6*ph),P=[];
    // много белка: полукруглые зубы вытягиваются в острые клыки с вогнутыми боками
    for(let q=0;q<=12;q++){const f=Math.PI*q/12,x=Math.cos(f),pr=Math.sin(f)*(1-ph)+Math.pow(1-Math.abs(x),1.7)*ph;P.push(TB.Wp(pu+tu*x*bw/2+nu*pr*hh,pv+tv*x*bw/2+nv*pr*hh))}
    mk(P,{closed:true,fill:k===1&&sd<0?mixC('#efe0a8','#8a6a2a',TSX.shi*.6):mixC('#fffaf0',(k+sd)%2?'#e3c45a':'#fffaf0',TSX.shi*.8),w:1.5,j:.3,seed:120+k+sd*5,streak:false})}}
@@ -1049,6 +1049,9 @@ function toonDraw(dt){
   for(const wt of WARTS){const a=wt.a+(A.rot||0),r=toonR(a),x=A.x+Math.cos(a)*(r-1),y=A.y+Math.sin(a)*(r-1),z=s*wt.s;
    mc(x,y,z,{fill:'#f4b48c',w:2.2,seed:wt.a});if(wt.pimple){dot(x,y,z*.45,'#f6e27a');dot(x-z*.15,y-z*.15,z*.15,'#fff')}
    else mk([[x+Math.cos(a)*z*.6,y+Math.sin(a)*z*.6],[x+Math.cos(a+wt.hair*.4)*(z+7),y+Math.sin(a+wt.hair*.4)*(z+7)],[x+Math.cos(a+wt.hair)*(z+11),y+Math.sin(a+wt.hair)*(z+11)]],{w:1.3,j:.3,streak:false})}
+  // от сахара — россыпь прыщей: красные бугорки с жёлтой головкой
+  if(TSX.shi>.05)for(let k=0;k<9;k++){const a=k*2.399+.7+(A.rot||0),rr=toonR(a)*(.55+.3*((k*37)%10)/10),x=A.x+Math.cos(a)*rr,y=A.y+Math.sin(a)*rr,z=s*.065*TSX.shi*(.7+.5*((k*13)%5)/5);
+   mc(x,y,z*1.5,{fill:'rgba(232,80,100,.35)',c:null,seed:380+k});mc(x,y,z,{fill:'#ee6f7e',c:'#b8384e',w:1.4,seed:390+k,streak:false});dot(x,y-z*.15,z*.45,'#f7e07a');dot(x-z*.25,y-z*.35,z*.18,'#fff')}
   // запасы и вспышки сгорания
   for(const b of A.burns){g.globalAlpha=Math.max(0,b.life);mc(b.x,b.y,3+(1-b.life)*9,{c:b.c,w:2,streak:false});g.globalAlpha=1}
   for(const q of A.res){if(q.chl)continue;const x=A.x+q.rx,y=A.y+q.ry,col=RES[q.k][1];g.globalAlpha=Math.min(1,q.life*2);if(q.k==='диатомея'){g.beginPath();g.arc(x,y,2.6,0,TAU);g.strokeStyle=col;g.lineWidth=1.6;g.stroke()}else dot(x,y,2,col)}g.globalAlpha=1;
@@ -1270,7 +1273,7 @@ function poke(x,y){
 
 // ---------- самообновление: сверяет версию с сайтом и перезагружается мимо кэша, если вышла новая ----------
 // APP_VER меняется при каждом изменении проекта
-const APP_VER='20261203094000';
+const APP_VER='20261203095000';
 {let last=0;
  async function check(){if(Date.now()-last<20000)return;last=Date.now();
   try{const r=await fetch('index.html?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;
