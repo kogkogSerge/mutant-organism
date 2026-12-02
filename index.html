@@ -13,7 +13,7 @@
    PICTURE: изолинии поля, поток частиц, пометки, плейхед
    COLOUR and TYPE: бумага, чёрная тушь, красная линия, редкие красный/жёлтый/синий; Instrument Serif
    LAYOUT: холст во весь экран, мелкие подписи, кнопки внизу */
-@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400&family=Patrick+Hand&family=Neucha&family=Caveat:wght@500&display=swap');
 :root{color-scheme:light}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;background:#eeebe3;color:#111;font:400 13px/1.4 Inter,system-ui,sans-serif;overflow:hidden}
@@ -24,10 +24,18 @@ button{font:italic 16px 'Instrument Serif',serif;color:#111;background:#eeebe3;b
 button:focus-visible{outline:2px solid #d8312b;outline-offset:2px}
 #go{position:fixed;inset:0;margin:auto;width:max-content;height:max-content;font-size:22px;padding:14px 26px;z-index:2;background:#eeebe3}
 #go::before{content:'';display:inline-block;width:10px;height:10px;background:#d8312b;margin-right:10px}
+/* МУЛЬТ: цветные маркеры, кривые обводки */
+body.toon,body.toon #go,body.toon #ihelp{background:#fdf3e6}
+body.toon button{font:19px 'Neucha','Patrick Hand',cursive;color:#46203f;background:#fdf3e6;border:2.5px solid #46203f;border-radius:255px 18px 225px 18px/18px 225px 18px 255px;padding:6px 20px;
+ box-shadow:inset 0 0 0 3px #fdf3e6,inset 0 0 0 4.5px rgba(70,32,63,.35)}
+body.toon button:nth-child(2n){border-radius:18px 225px 18px 255px/255px 18px 225px 18px}
+body.toon #go{font-size:24px;padding:12px 28px}
+body.toon #go::before{background:#f39aab;border-radius:50%;border:2px solid #46203f}
+body.toon button:focus-visible{outline:2px dashed #d9455f}
 </style></head><body>
 <canvas id="c"></canvas>
 <button id="go">начать партитуру</button>
-<div class="bar"><button id="feed">покормить</button><button id="mute">звук</button><button id="reset">новая</button><button id="inst" hidden>установить</button></div>
+<div class="bar"><button id="feed">покормить</button><button id="mute">звук</button><button id="reset">новая</button><button id="toon">мульт</button><button id="inst" hidden>установить</button></div>
 <div id="ihelp" hidden style="position:fixed;inset:0;z-index:5;background:rgba(238,235,227,.96);display:flex;align-items:center;justify-content:center;padding:24px">
  <div style="max-width:340px;font:16px/1.5 Inter,sans-serif;color:#111"><p style="font:italic 26px 'Instrument Serif',serif;margin:0 0 12px">Установить на телефон</p>
  <p style="margin:0 0 10px"><b>iPhone (Safari):</b> нажмите «Поделиться» внизу экрана, затем «На экран „Домой“».</p>
@@ -38,6 +46,18 @@ button:focus-visible{outline:2px solid #d8312b;outline-offset:2px}
 const cv=document.getElementById('c'),g=cv.getContext('2d');let W,H,D;
 const paper=document.createElement('canvas'),pg=paper.getContext('2d');
 const R=(a,b)=>a+Math.random()*(b-a),TAU=Math.PI*2,INK='#111',RED='#d8312b',YEL='#f2c230',BLU='#2747a8';
+// ---------- мульт-режим: палитра цветных маркеров (объявлена рано — нужна уже при первой отрисовке бумаги) ----------
+const TK='mutant-toon';let TOON=false;try{TOON=localStorage.getItem(TK)==='1'}catch(_){}
+const MK='#46203f',MK2='rgba(70,32,63,.5)',TP='#fdf3e6',FLESH='#fde0b8',GUM='#d9455f',PINKM='#f39aab',TOOTH='#fff3d0',SLIME='#8ccf5e',WBLU='#4f97e3',TGRN='#8fd16a',TORG='#f2662b',VEIN='rgba(214,52,72,.5)';
+const TFOOD={'палочка':'#a283ec','жгутиконосец':'#86cf62','диатомея':'#f3b844'};
+const HF='"Patrick Hand","Neucha",cursive',RF='"Neucha","Patrick Hand",cursive',SF='"Caveat","Neucha",cursive';
+// бумага для мульта: тёплый лист, зерно и квадратики, обведённые маркером от руки
+function makeToonPaper(){pg.fillStyle=TP;pg.fillRect(0,0,W,H);
+ for(let i=0;i<W*H/55;i++){pg.fillStyle=`rgba(150,100,70,${R(.02,.06)})`;pg.fillRect(R(0,W),R(0,H),1,1)}
+ pg.lineJoin='round';pg.lineCap='round';pg.strokeStyle='rgba(70,32,63,.55)';pg.lineWidth=1.7;
+ for(let x=26;x<W;x+=34)for(let y=26;y<H;y+=34)if(Math.random()<.24){const sx=x+R(-8,8),sy=y+R(-8,8),sz=R(8,11);pg.beginPath();
+  if(Math.random()<.1)pg.arc(sx,sy,sz*.45,0,TAU);else{const q=[[0,0],[sz,0],[sz,sz],[0,sz]].map(([a,b])=>[sx+a+R(-1.3,1.3),sy+b+R(-1.3,1.3)]);pg.moveTo(q[0][0],q[0][1]);for(const p of q.slice(1))pg.lineTo(p[0],p[1]);pg.closePath()}
+  pg.fillStyle='rgba(255,255,255,.4)';pg.fill();pg.stroke()}}
 const nz=(x,y,t)=>Math.sin(x*.021+t)*Math.cos(y*.019-t*.7)+Math.sin((x+y)*.013+t*.5)*.6;
 
 // ---------- гармония ----------
@@ -59,7 +79,7 @@ const hunger=()=>Math.min(1,(Date.now()-S.fed)/(1000*60*20));
 
 // ---------- бумага: фон-партитура, растёт со временем ----------
 function makePaper(){
- paper.width=W*D;paper.height=H*D;pg.setTransform(D,0,0,D,0,0);pg.fillStyle='#eeebe3';pg.fillRect(0,0,W,H);
+ paper.width=W*D;paper.height=H*D;pg.setTransform(D,0,0,D,0,0);if(TOON){makeToonPaper();return}pg.fillStyle='#eeebe3';pg.fillRect(0,0,W,H);
  pg.strokeStyle='rgba(17,17,17,.07)';pg.lineWidth=1;
  for(let x=24;x<W;x+=24)for(let y=24;y<H;y+=24)if(Math.random()<.18)pg.strokeRect(x,y,8,8);
  pg.font='italic 15px "Instrument Serif",serif';pg.fillStyle=INK;
@@ -413,7 +433,7 @@ function update(dt){
  for(const q of A.parts)if(q.hl)q.hl*=.92;
  A.burst*=.96;for(let i=0;i<A.pulse.length;i++)A.pulse[i]*=.94;flash.forEach(f=>f[2]*=.93);flash=flash.filter(f=>f[2]>.05);
  // партитура растёт: след организма остаётся на бумаге
- stamp+=dt;if(stamp>.6){stamp=0;pg.fillStyle='rgba(17,17,17,.12)';pg.beginPath();pg.arc(PX(A.x)+R(-3,3),PY(A.y)+R(-3,3),1,0,TAU);pg.fill()}
+ stamp+=dt;if(stamp>.6){stamp=0;pg.fillStyle=TOON?'rgba(70,32,63,.2)':'rgba(17,17,17,.12)';pg.beginPath();pg.arc(PX(A.x)+R(-3,3),PY(A.y)+R(-3,3),1,0,TAU);pg.fill()}
  if(ac){pad.forEach(p=>p.gain.setTargetAtTime(muted?0:.8*(1-h*.5),ac.currentTime,1));HISS.gain.setTargetAtTime(muted?0:1,ac.currentTime,.5)}
  envUpdate(dt);clock(dt);
 }
@@ -424,8 +444,8 @@ function engulf(p){
  S.fed=Date.now();S.eaten++;S.grow=(S.grow||0)+1;
  S.notes.splice(Math.floor(R(1,S.notes.length+1)),0,p.deg);if(S.notes.length>9)S.notes.splice(1,1);save();
  // пометка на партитуре
- {const qx=PX(p.x),qy=PY(p.y);pg.strokeStyle=INK;pg.lineWidth=.8;pg.beginPath();pg.moveTo(qx-4,qy-4);pg.lineTo(qx+4,qy+4);pg.moveTo(qx+4,qy-4);pg.lineTo(qx-4,qy+4);pg.stroke();
- pg.font='9px Inter,sans-serif';pg.fillStyle='rgba(17,17,17,.6)';pg.fillText(String(S.eaten).padStart(2,'0'),qx+6,qy-5)}
+ {const qx=PX(p.x),qy=PY(p.y);pg.strokeStyle=TOON?MK:INK;pg.lineWidth=TOON?2:.8;pg.lineCap='round';pg.beginPath();pg.moveTo(qx-4,qy-4);pg.lineTo(qx+4,qy+4);pg.moveTo(qx+4,qy-4);pg.lineTo(qx-4,qy+4);pg.stroke();
+ pg.font=TOON?'14px '+RF:'9px Inter,sans-serif';pg.fillStyle=TOON?MK:'rgba(17,17,17,.6)';pg.fillText(String(S.eaten).padStart(2,'0'),qx+6,qy-5)}
  tone(freq(p.deg),{vol:.08,len:4,bright:.3,att:.4,pan:panX(p.x)});
 }
 
@@ -724,8 +744,216 @@ function drawInfo(dt){
  lab(`SIZE ${Math.round((62+(S.grow||0))*4)} µm   ·   EATEN ${S.eaten}   ·   AGE ${age<60?age+'′':Math.floor(age/60)+'h'+(age%60)+'′'}   ·   ${bpm} BPM   ·   STIR ${A.stir.toFixed(2)}`,x0,y0+ch+14);
  g.restore();
 }
+// ================= МУЛЬТ: тот же организм, нарисованный цветными маркерами =================
+// кривые линии «кипят» (три варианта дрожи по кругу, как в рисованной анимации), заливки со штриховкой маркера.
+// Всё читается из той же симуляции: мембрана, иглы, жгутик, рот, ядро, вакуоли, еда.
+let BF=0;const hs=(i,s)=>{const v=Math.sin(i*127.1+s*311.7+BF*74.7)*43758.5453;return(v-Math.floor(v))*2-1};
+const TEX=(()=>{const c=document.createElement('canvas');c.width=c.height=96;const x=c.getContext('2d');x.lineCap='round';
+ for(let i=0;i<150;i++){const px=R(-10,106),py=R(-10,106),l=R(6,16);x.strokeStyle=Math.random()<.55?`rgba(255,255,255,${R(.18,.4)})`:`rgba(150,70,40,${R(.05,.1)})`;x.lineWidth=R(1,2.8);x.beginPath();x.moveTo(px,py);x.lineTo(px+l*.7,py-l*.7);x.stroke()}
+ return c})();let TEXP=null;
+function texFill(dx,dy,a=1){if(!TEXP)TEXP=g.createPattern(TEX,'repeat');try{TEXP.setTransform(new DOMMatrix().translate(dx,dy))}catch(_){}g.globalAlpha=a;g.fillStyle=TEXP;g.fill();g.globalAlpha=1}
+function mpath(P,closed){g.beginPath();const n=P.length;if(n<2)return;
+ if(!closed){g.moveTo(P[0][0],P[0][1]);for(let i=1;i<n-1;i++)g.quadraticCurveTo(P[i][0],P[i][1],(P[i][0]+P[i+1][0])/2,(P[i][1]+P[i+1][1])/2);g.lineTo(P[n-1][0],P[n-1][1]);return}
+ const m=i=>{const a=P[((i%n)+n)%n],b=P[(i+1)%n];return[(a[0]+b[0])/2,(a[1]+b[1])/2]},s0=m(0);g.moveTo(s0[0],s0[1]);
+ for(let i=1;i<=n;i++){const p=P[i%n],q=m(i);g.quadraticCurveTo(p[0],p[1],q[0],q[1])}g.closePath()}
+// маркерная линия: основной штрих + полупрозрачный второй проход, как у настоящего фломастера
+function mk(pts,o={}){const{c=MK,w=3,closed=false,fill=null,j=1,seed=0,tex=0,tx=0,ty=0,streak=true}=o;
+ const P=pts.map((p,i)=>[p[0]+hs(i,seed)*j,p[1]+hs(i,seed+.37)*j]);g.lineJoin='round';g.lineCap='round';
+ if(fill){mpath(P,closed);g.fillStyle=fill;g.fill();if(tex)texFill(tx,ty,tex)}
+ if(c&&w>0){mpath(P,closed);g.strokeStyle=c;g.lineWidth=w;g.stroke();
+  if(streak&&w>1.6){const Q=pts.map((p,i)=>[p[0]+hs(i,seed+5.1)*j*1.7,p[1]+hs(i,seed+7.3)*j*1.7]);mpath(Q,closed);g.globalAlpha=.3;g.lineWidth=w*.5;g.stroke();g.globalAlpha=1}}
+ return P}
+function ring(x,y,r,ry=r,rot=0){const n=Math.max(9,Math.min(40,Math.round(Math.max(r,ry)*.9))),P=[],c=Math.cos(rot),s=Math.sin(rot);
+ for(let i=0;i<n;i++){const a=i/n*TAU,u=Math.cos(a)*r,v=Math.sin(a)*ry;P.push([x+u*c-v*s,y+u*s+v*c])}return P}
+function mc(x,y,r,o={}){return mk(ring(x,y,r,o.ry??r,o.rot||0),{closed:true,j:Math.min(1.2,r*.1+.3),...o})}
+function dot(x,y,r,c){g.beginPath();g.arc(x,y,Math.max(.1,r),0,TAU);g.fillStyle=c;g.fill()}
+function rrPts(x,y,w,h,r){r=Math.max(1,Math.min(r,w/2,h/2));const P=[];
+ for(const[cx,cy,a0]of[[x+w-r,y+r,-Math.PI/2],[x+w-r,y+h-r,0],[x+r,y+h-r,Math.PI/2],[x+r,y+r,Math.PI]])for(let i=0;i<=5;i++){const a=a0+i/5*Math.PI/2;P.push([cx+Math.cos(a)*r,cy+Math.sin(a)*r])}
+ return P}
+function wbox(x,y,w,h,r,seed,fill){mk(rrPts(x,y,w,h,r),{closed:true,w:2.4,j:1,seed,fill,streak:false});mk(rrPts(x+3,y+3,w-6,h-6,r-2),{closed:true,w:1,j:1.4,seed:seed+9,c:MK2,streak:false})}
+const angD=(a,b)=>{let d=a-b;while(d>Math.PI)d-=TAU;while(d<-Math.PI)d+=TAU;return d};
+
+// уродливые детали: разные глаза с прожилками, кривые зубы (пара гнилых, пары нет), бородавки с волосками
+const EYES=[{da:-.9,rr:.52,sz:.32,bl:0,bt:R(1,4),lag:0,vn:Array.from({length:5},()=>[R(0,TAU),R(.3,.55),R(-.6,.6)])},
+ {da:.95,rr:.5,sz:.23,bl:0,bt:R(1,4),lag:.55,vn:Array.from({length:4},()=>[R(0,TAU),R(.3,.55),R(-.6,.6)])}];
+const TEETH=[0,1].map(()=>Array.from({length:6},()=>({l:R(.45,.9),w:R(.8,1.3),rot:R(-.35,.35),bad:Math.random()<.2,gone:Math.random()<.12})));
+const WARTS=[{a:2.15,s:.085,hair:R(-1,1)},{a:4.05,s:.07,hair:R(-1,1)},{a:5.0,s:.055,hair:R(-1,1),pimple:1}];
+const VEINS=[{a:1.3,l:.4},{a:2.9,l:.5},{a:4.4,l:.35},{a:3.5,l:.3}];
+
+function toonEnv(){
+ for(const c of E.cur){let k=0;for(let i=0;i<5;i++){const P=[];for(let x=c.x0;x<=c.x0+c.len;x+=8,k++){const y=c.y+i*4+Math.sin(x*.02+c.ph)*2,o=(c.d&&c.d[k])||{x:0,y:0};P.push([x+o.x,y+o.y])}
+  mk(P,{c:'rgba(104,58,150,.75)',w:2,j:.7,seed:i*3+1,streak:false})}}
+ for(const a of E.alg){if(!a.pts.length)continue;mk(a.pts,{w:3,j:.6,seed:7,c:a.hit>.1?GUM:MK});a.pts.forEach(([x,y],i)=>{if(i%3===1){dot(x,y,3.6,a.hit>.1?GUM:MK);dot(x-1.1,y-1.1,1,'rgba(255,255,255,.7)')}})}
+ for(const q of E.sand){const z=q.s+3;mk(rrPts(q.x-z/2,q.y-z/2,z,z,2.6),{closed:true,fill:'rgba(255,255,255,.75)',c:MK2,w:1.8,j:.5,streak:false,seed:q.s});
+  if(q.hit>.05){g.globalAlpha=q.hit;mc(q.x,q.y,z+(1-q.hit)*10,{c:PINKM,w:1.8,streak:false});g.globalAlpha=1}}
+ for(const b of E.bub){const r=b.pop?b.r+(1-b.life)*8:b.r+1;g.globalAlpha=Math.max(0,b.life);mc(b.x,b.y,r,{fill:b.pop?null:'rgba(255,255,255,.7)',c:'#6a3a8a',w:2,streak:false,seed:b.ph|0});if(!b.pop)dot(b.x-r*.35,b.y-r*.35,r*.25,'#fff');g.globalAlpha=1}
+}
+function toonPrey(p){const col=TFOOD[p.k];g.save();g.translate(p.x,p.y);
+ if(p.k==='палочка'){g.rotate(p.ph*.15);mk(rrPts(-8,-3.8,16,7.6,3.8),{closed:true,fill:col,w:2,j:.6,seed:p.deg});dot(3,-1,1.4,MK);dot(5.4,-1,1.1,MK)}
+ else if(p.k==='жгутиконосец'){g.rotate(Math.atan2(p.vy,p.vx)||0);const T=[];for(let i=0;i<=8;i++)T.push([5+i*1.9,Math.sin(p.ph*4+i*.8)*2.8*(i/8)]);mk(T,{w:2,j:.4,seed:p.deg+1,streak:false});
+  mc(0,0,6.5,{ry:4.6,fill:col,w:2,seed:p.deg});dot(-2.6,-1,1.7,'#fff');dot(-2.4,-.9,.9,MK)}
+ else{g.rotate(p.ph*.05+1);mc(0,0,10.5,{ry:4.6,fill:col,w:2,seed:p.deg});mk([[-7,0],[7,0]],{w:1.2,j:.3,streak:false});dot(-3.5,-1.8,1,MK);dot(3.5,1.8,1,MK)}
+ g.restore()}
+function toonCat(x,y,z){ // маленький котик-закорючка у заголовка
+ for(const sd of[-1,1])mk([[x+sd*z*.85,y-z*.2],[x+sd*z*.7,y-z*1.15],[x+sd*z*.15,y-z*.65]],{closed:true,fill:TP,w:1.8,j:.4,seed:sd+30,streak:false});
+ mc(x,y,z,{ry:z*.8,fill:TP,w:1.8,seed:31,streak:false});dot(x-z*.38,y-z*.08,z*.13,MK);dot(x+z*.38,y-z*.08,z*.13,MK);dot(x,y+z*.15,z*.08,GUM);
+ g.beginPath();for(const sd of[-1,1])for(const k of[-1,0,1]){g.moveTo(x+sd*z*.55,y+z*.2+k*z*.12);g.lineTo(x+sd*z*1.35,y+z*.15+k*z*.3)}g.strokeStyle=MK;g.lineWidth=1.1;g.stroke()}
+
+function toonDraw(dt){
+ BF=Math.floor(performance.now()/130)%3;
+ {const ox=((CAM.x%W)+W)%W,oy=((CAM.y%H)+H)%H;g.drawImage(paper,ox-W,oy-H,W,H);g.drawImage(paper,ox,oy-H,W,H);g.drawImage(paper,ox-W,oy,W,H);g.drawImage(paper,ox,oy,W,H)}
+ toonEnv();
+ const s=S.size,h=hunger(),M=MU.memb,ma=MU.mouthA??0;
+ // те же внутренние пружины, что двигает обычный рисунок (сократительная вакуоль, повороты вакуолей)
+ const cr=s*.55,cvo=spr(SP.cv,...avoidNuc(A.x+A.ox*.6+Math.cos(A.cva+(A.irot||0))*cr,A.y+A.oy*.6+Math.sin(A.cva+(A.irot||0))*cr,1.9),.035,.86);
+ for(const v of A.vac)if(!v.out)v.rot+=.005+v.spin*.05;
+ MU.birth=(MU.birth||0)*.995;
+ if(M.length){
+  // жгутик — за телом
+  {const fa=MU.flagA??Math.PI,fr=memR2(fa),fx=A.x+Math.cos(fa)*(fr-6),fy=A.y+Math.sin(fa)*(fr-6),FL=s*1.7,nx=-Math.sin(fa),ny=Math.cos(fa),P=[];
+   for(let k=0;k<=24;k++){const t=k/24,v=Math.sin(MU.flag.ph*2-t*7)*t*14;P.push([fx+Math.cos(fa)*FL*t+nx*v,fy+Math.sin(fa)*FL*t+ny*v])}
+   mk(P,{w:3.4,j:.8,seed:3})}
+  // иглы-аксоподии с шариками на концах
+  for(const x of MU.ax){const xa=x.a+(A.rot||0),r=memR2(xa),bx=A.x+Math.cos(xa)*(r-4),by=A.y+Math.sin(xa)*(r-4),L=s*.9*(x.len??1)+4,nx=-Math.sin(xa),ny=Math.cos(xa),P=[];
+   for(let k=0;k<=6;k++){const t=k/6,v=Math.sin(t*Math.PI)*Math.sin(A.t*40+k)*x.vib*4;P.push([bx+Math.cos(xa)*L*t+nx*v,by+Math.sin(xa)*L*t+ny*v])}
+   mk(P,{w:3,c:x.hold?GUM:MK,j:.7,seed:x.a*10});
+   if(L>8){const[tx,ty]=P[P.length-1];mc(tx,ty,5.2,{fill:x.hold||x.vib>.2?GUM:MK,w:2,seed:x.a});dot(tx-1.7,ty-1.7,1.5,'rgba(255,255,255,.85)')}}
+  // реснички-шипы (у рта их нет — там зубы)
+  {g.beginPath();M.forEach(([x,y,a],i)=>{if(Math.abs(angD(a,ma))<.45)return;const w=Math.sin(A.t*6-i*.55)*.35*(MU.cil||.3),L=7+(MU.cil||.3)*4+hs(i,11)*1.5;
+    g.moveTo(x-Math.cos(a)*2,y-Math.sin(a)*2);g.lineTo(x+Math.cos(a+w)*L,y+Math.sin(a+w)*L)});g.strokeStyle=MK;g.lineWidth=2.8;g.lineCap='round';g.stroke()}
+  // тело: заливка маркером, тень-полумесяц, блик, прожилки, крапинки
+  const BP=M.map(q=>[q[0],q[1]]);
+  mk(BP,{closed:true,c:null,fill:FLESH,tex:1,tx:A.x,ty:A.y,j:.5,seed:1});
+  g.save();mpath(BP,true);g.clip();
+  g.beginPath();g.rect(A.x-s*4,A.y-s*4,s*8,s*8);g.arc(A.x-s*.2,A.y-s*.24,s*1.12,0,TAU,true);g.fillStyle='rgba(232,140,95,.32)';g.fill();
+  g.beginPath();g.arc(A.x-s*.08,A.y-s*.1,s*.66,Math.PI*1.08,Math.PI*1.42);g.strokeStyle='rgba(255,255,255,.75)';g.lineWidth=4;g.lineCap='round';g.stroke();
+  for(const v of VEINS){const a=v.a+(A.rot||0),r=memR2(a),P=[];for(let k=0;k<=8;k++){const t=k/8,rr=r*(1-v.l*t),aa=a+Math.sin(t*9+v.a*3)*.08*t;P.push([A.x+Math.cos(aa)*rr,A.y+Math.sin(aa)*rr])}
+   mk(P,{c:VEIN,w:1.4,j:.5,streak:false,seed:v.a});const q=P[5];mk([q,[q[0]+Math.cos(a+2)*7,q[1]+Math.sin(a+2)*7]],{c:VEIN,w:1.1,j:.4,streak:false})}
+  g.fillStyle='rgba(70,32,63,.45)';
+  for(let i=0;i<A.parts.length;i+=2){const q=A.parts[i],a=q.a+A.t*.35*q.s+(A.irot||0),r=q.r*s*.95,x=A.x+A.ox*(1-q.r)*1.2+Math.cos(a)*r,y=A.y+A.oy*(1-q.r)*1.2+Math.sin(a)*r;
+   q.x=x;q.y=y;g.fillRect(x-.8,y-.8,1.6,1.6)}
+  g.restore();
+  mk(BP,{closed:true,w:3.8,j:.9,seed:2});
+  // бородавки с волосками и прыщик
+  for(const wt of WARTS){const a=wt.a+(A.rot||0),r=memR2(a),x=A.x+Math.cos(a)*(r-1),y=A.y+Math.sin(a)*(r-1),z=s*wt.s;
+   mc(x,y,z,{fill:'#f4b48c',w:2.2,seed:wt.a});if(wt.pimple){dot(x,y,z*.45,'#f6e27a');dot(x-z*.15,y-z*.15,z*.15,'#fff')}
+   else mk([[x+Math.cos(a)*z*.6,y+Math.sin(a)*z*.6],[x+Math.cos(a+wt.hair*.4)*(z+7),y+Math.sin(a+wt.hair*.4)*(z+7)],[x+Math.cos(a+wt.hair)*(z+11),y+Math.sin(a+wt.hair)*(z+11)]],{w:1.3,j:.3,streak:false})}
+  // запасы и вспышки сгорания
+  for(const b of A.burns){g.globalAlpha=Math.max(0,b.life);mc(b.x,b.y,3+(1-b.life)*9,{c:b.c,w:2,streak:false});g.globalAlpha=1}
+  for(const q of A.res){const x=A.x+q.rx,y=A.y+q.ry,col=RES[q.k][1];g.globalAlpha=Math.min(1,q.life*2);if(q.k==='диатомея'){g.beginPath();g.arc(x,y,2.6,0,TAU);g.strokeStyle=col;g.lineWidth=1.6;g.stroke()}else dot(x,y,2,col)}g.globalAlpha=1;
+  // пищеварительные вакуоли: пузырь, внутри обломки еды
+  for(const v of A.vac){if(v.out)continue;const[x,y]=vacPos(v),r=6+v.dig*9;
+   mc(x,y,r+3,{fill:'rgba(255,255,255,.55)',w:2,seed:v.id});
+   const n=1+Math.floor((1-v.dig)*4),col=TFOOD[v.kind]||PINKM;for(let i=0;i<n;i++){const a=v.rot+v.id+i*2.3,d=n>1?(1-v.dig)*r*.5:0;
+    mc(x+Math.cos(a)*d,y+Math.sin(a)*d,(r*.7)/Math.sqrt(n),{ry:(r*.38)/Math.sqrt(n),rot:a,fill:col,w:1.5,seed:v.id+i,streak:false})}
+   if(v.hit>.05){g.globalAlpha=v.hit;mc(x,y,r+5+(1-v.hit)*16,{c:MK2,w:1.5,streak:false});g.globalAlpha=1}}
+  // отработанные вакуоли — бурые комки
+  for(const v of A.vac)if(v.out&&v.s)mc(v.s.x,v.s.y,5.5,{ry:4.2,rot:v.id,fill:'#b07a4a',c:'#6b3f22',w:1.6,seed:v.id});
+  // сократительная вакуоль: голубые капли стекаются в пузырь
+  {const cx=cvo.x,cy=cvo.y,cR=3+A.cvf*10;for(let i=0;i<8;i++){const a=i/8*TAU+A.t*.2,ph=(A.t*.5+i*.37)%1,rr=cR+3+(1-ph)*18;dot(cx+Math.cos(a)*rr,cy+Math.sin(a)*rr,1.8,`rgba(79,151,227,${.3+ph*.6})`)}
+   mc(cx,cy,cR+1,{fill:`rgba(120,180,240,${.3+A.cvf*.4})`,c:WBLU,w:2,seed:40})}
+  // хлоропласты — зелёные бобы
+  for(const c of MU.chl){const[x,y]=avoidNuc(A.x+A.ox*.5+Math.cos(c.a+(A.irot||0))*c.r*s,A.y+A.oy*.5+Math.sin(c.a+(A.irot||0))*c.r*s*.9,1.7),ro=c.a*2;
+   mc(x,y,7.5,{ry:4,rot:ro,fill:TGRN,w:2,seed:c.r*20});mk([[x-Math.cos(ro)*4,y-Math.sin(ro)*4-1],[x+Math.cos(ro)*3,y+Math.sin(ro)*3-1]],{c:'rgba(255,255,255,.7)',w:1.4,j:.3,streak:false});
+   if(c.gl>.05){g.globalAlpha=c.gl;mc(x,y,9+(1-c.gl)*12,{c:TGRN,w:1.6,streak:false});g.globalAlpha=1}}
+  // ядро: кольцо с бусинами-нотами
+  {const pts=nucPts(),[,,nx,ny,nr]=pts[0];mc(nx,ny,nr*1.3,{fill:'#fff6e8',w:3+nucFlash*2,seed:50});
+   if(nucFlash>.05){g.globalAlpha=nucFlash;mc(nx,ny,nr*1.3+(1-nucFlash)*22,{c:GUM,w:2,streak:false});g.globalAlpha=1}
+   const n=pts.length,P=[];for(let i=0;i<n;i++){const p=pts[i],q=pts[(i+1)%n];let a0=p[5],a1=q[5];while(a1<=a0)a1+=TAU;for(let k=0;k<6;k++){const t=k/6,e=(1-Math.cos(Math.PI*t))/2,a=a0+(a1-a0)*t,r=p[6]+(q[6]-p[6])*e;P.push([p[2]+Math.cos(a)*r,p[3]+Math.sin(a)*r])}}
+   mk(P,{closed:true,w:2,j:.5,seed:51,streak:false});
+   pts.forEach(([x,y],i)=>{const p=A.pulse[i];mc(x,y,2.8+p*2.5,{fill:p>.3?GUM:'#fff6e8',w:1.8,seed:52+i,streak:false})})}
+  // микроядро — кружок с архивом нот
+  {const[, ,nx2,ny2,nr]=nucPts()[0],a2=ma+Math.PI*.75,mx=nx2+Math.cos(a2)*nr*1.75,my=ny2+Math.sin(a2)*nr*1.75;
+   mc(mx,my,8+MU.mic*2,{fill:'#fff6e8',c:MU.mic>.3?GUM:MK,w:2,seed:60});S.notes.forEach((d,i)=>{const a=i/S.notes.length*TAU+A.t*.3;dot(mx+Math.cos(a)*4.2,my+Math.sin(a)*4.2,1.2,(S.inh||[]).includes(d)?GUM:MK)});
+   if(MU.birth>.05){g.globalAlpha=MU.birth;mc(mx,my,11+(1-MU.birth)*30,{c:GUM,w:2,streak:false});g.globalAlpha=1}}
+  // порошица: сморщенная дырка и мешочек за ней
+  {const[x,y,ix,iy,a,sr]=procT(),sf=MU.sac||0,op=MU.proct||0;mc(ix,iy,sr*.85+1,{fill:`rgba(176,122,74,${.2+sf*.6})`,c:'#6b3f22',w:1.8,seed:70});
+   g.beginPath();for(let i=0;i<6;i++){const b=a+Math.PI+(i-2.5)*.3,l=5+op*3;g.moveTo(x+Math.cos(b)*1.5,y+Math.sin(b)*1.5);g.lineTo(x+Math.cos(b)*l,y+Math.sin(b)*l)}g.strokeStyle='#6b3f22';g.lineWidth=1.5;g.stroke();dot(x,y,1.8+op*3,'#5a2f18')}
+  for(const q of(A.pores||[])){const r=memR2(q.a),ex=A.x+Math.cos(q.a)*r,ey=A.y+Math.sin(q.a)*r;g.globalAlpha=q.life;mk([[q.x,q.y],[ex,ey]],{c:WBLU,w:2,j:.5,streak:false});mc(ex,ey,3+(1-q.life)*6,{c:WBLU,w:1.6,streak:false});g.globalAlpha=1}
+  // глазок у основания жгутика
+  {const fa=MU.flagA??Math.PI,fr=memR2(fa),nx=-Math.sin(fa),ny=Math.cos(fa),ex=A.x+Math.cos(fa)*(fr-11)+nx*7,ey=A.y+Math.sin(fa)*(fr-11)+ny*7;mc(ex,ey,4,{fill:TORG,w:1.4,seed:80,streak:false})}
+  // РОТ: впадина с кривыми зубами, язык и слюна
+  {const a=ma,r=memR2(a),ux=Math.cos(a),uy=Math.sin(a),vx=-uy,vy=ux,op=Math.min(1.3,MU.open||.3),D=s*(.56+.1*op),HW=s*(.2+.16*Math.min(1,op)),
+    Ex=A.x+ux*(r+1),Ey=A.y+uy*(r+1),Wp=(u,v)=>[Ex+ux*u+vx*v,Ey+uy*u+vy*v],cu=-D/2,ru=D/2;
+   const cav=ring(0,0,ru,HW).map(([u,v])=>Wp(u+cu,v));mk(cav,{closed:true,fill:'#6e1630',c:null,j:.5,seed:90});
+   g.save();mpath(cav,true);g.clip();mk(ring(0,0,ru*.55,HW*.45).map(([u,v])=>Wp(u+cu-ru*.25,v+HW*.25)),{closed:true,fill:PINKM,c:null,j:.4,seed:91});g.restore();
+   for(const sd of[1,-1]){const T=TEETH[sd>0?0:1],n=T.length;for(let i=0;i<n;i++){const t=T[i];if(t.gone)continue;const u=-D*.92+(i+.5)/n*D*.9,dv=HW*Math.sqrt(Math.max(0,1-((u-cu)/ru)**2)),bw=D/n*t.w*.62,tl=Math.max(4,dv*t.l*1.05);
+     mk([Wp(u-bw,sd*(dv+1)),Wp(u+bw,sd*(dv+1)),Wp(u+t.rot*bw*2,sd*(dv-tl))],{closed:true,fill:t.bad?'#e2c66a':TOOTH,w:1.6,j:.35,seed:100+i+sd*10,streak:false})}}
+   mk(cav,{closed:true,w:3.2,j:.7,seed:92});
+   // слюна свисает с нижней (по экрану) губы и иногда капает
+   const sd=(vy>0)?1:-1,[lx,ly]=Wp(-D*.25,sd*HW*.9),dl=9+8*(.5+.5*Math.sin(A.t*1.1))+op*8,sw=Math.sin(A.t*1.7)*3,P=[[lx,ly],[lx+sw*.5,ly+dl*.5],[lx+sw,ly+dl]];
+   mk(P,{c:MK,w:7.5,j:.4,seed:95,streak:false});mk(P,{c:SLIME,w:4.5,j:.4,seed:96,streak:false});mc(lx+sw,ly+dl,4.2,{fill:SLIME,w:1.8,seed:97,streak:false});dot(lx+sw-1.3,ly+dl-1.3,1.1,'rgba(255,255,255,.8)');
+   if(Math.random()<dt*.35)A.drops.push({x:lx+sw,y:ly+dl+3,vx:R(-.2,.2),vy:R(1.2,2),life:1,r:R(2,3.4),slime:1})}
+  // ГЛАЗА: разного размера, с прожилками; моргают невпопад, при испуге зрачки сжимаются, голодная — веки тяжелеют
+  for(const e of EYES){e.bt-=dt;if(e.bt<0){e.bl=1;e.bt=Math.random()<.2?.25:R(2,7)}e.bl*=.82;
+   const a=ma+e.da,rad=memR2(a)*e.rr,x=A.x+A.ox*.4+Math.cos(a)*rad,y=A.y+A.oy*.4+Math.sin(a)*rad,er=s*e.sz*(1+.05*Math.sin(A.t*3+e.da));
+   let la;if(MU.tgt)la=Math.atan2(MU.tgt.y-y,MU.tgt.x-x);else if(ptr.down)la=Math.atan2(ptr.y-y,ptr.x-x);else la=ma+Math.sin(A.t*.6+e.da)*.9;la+=e.lag*Math.sin(A.t*.4);
+   const pr=er*(.6-.3*A.flinch+.1*h),px=x+Math.cos(la)*er*.32,py=y+Math.sin(la)*er*.32;
+   mc(x,y,er,{fill:'#fffaf0',w:0,c:null,seed:110+e.da});
+   for(const[va,vl,vb]of e.vn){const P=[];for(let k=0;k<=4;k++){const t=k/4,rr=er*(1-vl*t);P.push([x+Math.cos(va+vb*t)*rr,y+Math.sin(va+vb*t)*rr])}mk(P,{c:VEIN,w:1,j:.3,streak:false,seed:va})}
+   mc(px,py,pr,{fill:MK,c:null,seed:120+e.da});dot(px-pr*.35,py-pr*.38,pr*.3,'#fff');dot(px+pr*.3,py+pr*.3,pr*.12,'rgba(255,255,255,.8)');
+   const lid=Math.min(1,Math.max(e.bl,h>.55?(h-.55)*(e.lag?1.6:1.1):0));
+   if(lid>.03){g.save();g.beginPath();g.arc(x,y,er+1,0,TAU);g.clip();const ly=y-er+2*er*lid;g.beginPath();g.rect(x-er-2,y-er-2,er*2+4,ly-(y-er)+2);g.fillStyle=FLESH;g.fill();g.restore();
+    const hw=Math.sqrt(Math.max(0,er*er-(ly-y)**2));mk([[x-hw,ly],[x,ly+1.5],[x+hw,ly]],{w:2.4,j:.3,seed:130,streak:false});
+    g.beginPath();for(const k of[-.5,0,.5]){g.moveTo(x+k*hw,ly+1);g.lineTo(x+k*hw*1.3,ly+5)}g.strokeStyle=MK;g.lineWidth=1.4;g.stroke()}
+   mc(x,y,er,{w:2.8,seed:140+e.da})}
+  // трихоцисты
+  for(const t of MU.tri){const bx=A.x+Math.cos(t.a)*t.r,by=A.y+Math.sin(t.a)*t.r;g.globalAlpha=Math.max(0,t.life);mk([[bx+Math.cos(t.a)*t.l*.3,by+Math.sin(t.a)*t.l*.3],[bx+Math.cos(t.a)*t.l,by+Math.sin(t.a)*t.l]],{w:2,j:.4,streak:false});g.globalAlpha=1}
+  for(const q of A.parts)if(q.hl>.05&&q.x)dot(q.x,q.y,1.5+q.hl*2,`rgba(217,69,95,${q.hl})`);
+ }
+ for(const p of prey)toonPrey(p);
+ for(const d of A.drops){g.globalAlpha=Math.max(0,Math.min(1,d.life));
+  if(d.slime)mc(d.x,d.y,d.r,{fill:SLIME,w:1.6,streak:false,seed:d.r*9});
+  else if(d.waste)mc(d.x,d.y,d.r+.8,{ry:(d.r+.8)*.75,rot:d.r*7,fill:'#9a6a3f',c:'#5a2f18',w:1.3,streak:false,seed:d.r*9});
+  else mc(d.x,d.y,d.r*(1.2-d.life*.2)+.5,{fill:'rgba(150,200,245,.6)',c:WBLU,w:1.5,streak:false,seed:d.r*9});g.globalAlpha=1}
+ for(const[x,y,a]of flash){g.globalAlpha=a;mc(x,y,7+(1-a)*14,{c:PINKM,w:2,streak:false});g.globalAlpha=1}
+}
+
+function toonInfo(dt){
+ histT+=dt;const h=hunger();if(histT>1.5||!HIST.length){histT=0;HIST.push(1-h);if(HIST.length>90)HIST.shift()}
+ g.save();g.fillStyle=MK;g.textAlign='left';
+ g.font='30px '+HF;const tt='STUDY № '+S.no;g.fillText(tt,16,36);const tw=g.measureText(tt).width;
+ g.font='14px '+HF;const sub='FOR ONE SELF-PLAYING AMOEBA';g.fillText(sub,16,53);const sw=g.measureText(sub).width;
+ g.font='15px '+HF;g.fillStyle=MK2;g.fillText(h<.3?'cantabile':h<.65?'moderato':'lento, pianissimo',16,70);g.fillStyle=MK;
+ // плашка справа
+ {const txt='ad libitum · tempo depends on hunger',room=W-12-(16+tw+18);let fs=13;g.font=fs+'px '+HF;while(fs>8&&g.measureText(txt).width+22>room){fs--;g.font=fs+'px '+HF}
+  const pw=g.measureText(txt).width+22,px=W-12-pw,ph=fs+13;mk(rrPts(px,10,pw,ph,ph/2),{closed:true,fill:TP,w:2.2,j:.8,seed:150,streak:false});mk(rrPts(px+3,13,pw-6,ph-6,ph/2-3),{closed:true,c:MK2,w:1,j:1,seed:151,streak:false});
+  g.fillStyle=MK;g.fillText(txt,px+11,10+ph/2+fs*.35);
+  const cx=16+Math.max(tw,sw)+24;if(cx+20<px||36>10+ph+8)toonCat(cx,30,12)}
+ // четыре окошка
+ const y0=80,ch=62,gap=6,av=W-24-gap*3,fr=[.3,.17,.28,.25];let xx=12;const bx=fr.map(f=>{const r=[xx,f*av];xx+=f*av+gap;return r});
+ const lab=(t,x,y,fs=13)=>{g.font=fs+'px '+HF;g.fillStyle=MK;g.fillText(t,x,y)};
+ bx.forEach(([x,w],i)=>wbox(x,y0,w,ch,14,160+i*7,'rgba(253,243,230,.92)'));
+ {const[x,w]=bx[0];lab('ENERGY',x+10,y0+21);g.font='22px '+HF;g.fillStyle=h>.6?GUM:MK;g.textAlign='right';g.fillText(Math.round((1-h)*100)+'%',x+w-10,y0+24);g.textAlign='left';
+  mk(rrPts(x+10,y0+34,w-20,13,6.5),{closed:true,fill:'#fff',w:2,j:.6,seed:170,streak:false});
+  if(1-h>.02)mk(rrPts(x+12.5,y0+36.5,(w-25)*(1-h),8,4),{closed:true,fill:PINKM,c:null,j:.5,seed:171})}
+ {const[x,w]=bx[1],r=Math.max(8,Math.min(ch*.3,(w-16)*.4)),cx=x+w-r-9,cy=y0+ch-r-9;lab('H₂O',x+9,y0+19);
+  mc(cx,cy,r,{fill:'#fff',w:2,seed:180,streak:false});g.beginPath();g.arc(cx,cy,r,-Math.PI/2,-Math.PI/2+A.cvf*TAU);g.strokeStyle=WBLU;g.lineWidth=5;g.lineCap='round';g.stroke();
+  g.font='14px '+HF;g.fillStyle=MK;g.textAlign='center';g.fillText(Math.round(A.cvf*100),cx,cy+5);g.textAlign='left'}
+ {const[x,w]=bx[2],n=S.notes.length;lab('GENOME · '+n+' · GEN '+(S.gen||1),x+10,y0+19,w<110?11:13);const P=S.notes.map((d,i)=>[x+14+i*(w-28)/Math.max(1,n-1),y0+ch*.66-Math.max(-4,Math.min(12,d))*1.3]);
+  mk(P,{w:2,j:.6,seed:190,streak:false});P.forEach(([px,py],i)=>{const p=A.pulse[i],last=i===n-1;mc(px,py,last?4.6:3.4,{fill:p>.3?GUM:(last||(S.inh||[]).includes(S.notes[i]))?MK:'#fff',w:1.8,seed:191+i,streak:false})})}
+ {const[x,w]=bx[3];lab('DIGESTION',x+10,y0+19,w<100?11:13);
+  if(!A.vac.length){const t=h>.5?'пусто · голодна':'пусто';let fs=24;g.font=fs+'px '+SF;while(fs>11&&g.measureText(t).width>w-20){fs--;g.font=fs+'px '+SF}g.fillStyle=MK;g.fillText(t,x+10,y0+46)}
+  else A.vac.slice(0,5).forEach((v,i)=>{const yy=y0+26+i*7;mk(rrPts(x+10,yy,w-20,5,2.5),{closed:true,fill:'#fff',c:MK2,w:1,j:.3,seed:200+i,streak:false});
+   if(v.dig>.03)mk(rrPts(x+10,yy,(w-20)*v.dig,5,2.5),{closed:true,fill:TFOOD[v.kind]||PINKM,c:null,j:.3,seed:210+i})})}
+ // строка показателей и легенда запасов
+ const age=Math.floor((Date.now()-S.born)/60000),bpm=Math.round(50-h*16);
+ {const t=`SIZE ${Math.round((62+(S.grow||0))*4)} µm · EATEN ${S.eaten} · AGE ${age<60?age+'′':Math.floor(age/60)+'h'+(age%60)+'′'} · ${bpm} BPM · STIR ${A.stir.toFixed(2)}`;
+  let fs=15;g.font=fs+'px '+HF;while(fs>9&&g.measureText(t).width>W-28){fs--;g.font=fs+'px '+HF}g.fillStyle=MK;g.fillText(t,14,y0+ch+22)}
+ {const c={'палочка':0,'жгутиконосец':0,'диатомея':0};for(const q of A.res)c[q.k]++;let lx=14;
+  [['палочка','белки'],['жгутиконосец','сахара'],['диатомея','жиры']].forEach(([k,nm],i)=>{mk(rrPts(lx,y0+ch+33,14,14,4),{closed:true,fill:RES[k][1],w:1.8,j:.4,seed:220+i,streak:false});
+   g.font='16px '+RF;g.fillStyle=MK;const t=nm+' '+c[k];g.fillText(t,lx+20,y0+ch+45);lx+=20+g.measureText(t).width+22})}
+ g.restore();
+}
+function setToon(on){TOON=on;try{localStorage.setItem(TK,on?'1':'0')}catch(_){}document.body.classList.toggle('toon',on);
+ const b=document.getElementById('toon');if(b)b.textContent=on?'партитура':'мульт';
+ const go=document.getElementById('go');if(go)go.textContent=on?'разбудить мутанта':'начать партитуру';
+ const m=document.querySelector('meta[name=theme-color]');if(m)m.content=on?TP:'#eeebe3';makePaper()}
+try{document.fonts&&['20px "Patrick Hand"','20px Neucha','20px Caveat'].forEach(f=>document.fonts.load(f))}catch(_){}
+document.getElementById('toon').onclick=()=>setToon(!TOON);
+setToon(TOON);
 let last=performance.now();
-function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;update(dt);mutUpdate(dt);draw();mutDraw();drawInfo(dt);requestAnimationFrame(loop)}requestAnimationFrame(loop);
+function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;update(dt);mutUpdate(dt);if(TOON){toonDraw(dt);toonInfo(dt)}else{draw();mutDraw();drawInfo(dt)}requestAnimationFrame(loop)}requestAnimationFrame(loop);
 
 document.getElementById('go').onclick=e=>{try{initAudio()}catch(_){}e.target.remove()};
 document.getElementById('feed').onclick=()=>{for(let i=0;i<3;i++)addPrey()};
@@ -762,7 +990,7 @@ function poke(x,y){
 
 // ---------- самообновление: сверяет версию с сайтом и перезагружается мимо кэша, если вышла новая ----------
 // APP_VER меняется при каждом изменении проекта
-const APP_VER='20261202221500';
+const APP_VER='20261202235000';
 {let last=0;
  async function check(){if(Date.now()-last<20000)return;last=Date.now();
   try{const r=await fetch('index.html?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;

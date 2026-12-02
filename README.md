@@ -13,6 +13,7 @@ Open `index.html` in a browser and press the start button. Sound needs one tap t
 - **Water.** The contractile vacuole slowly fills through its canals and pumps water out through the membrane.
 - **Needles.** Axopodia grab prey, retract with it and hand it to the cilia.
 - **Inheritance.** The micronucleus stores the melody; «новая» starts a new generation that inherits part of it with one mutated note.
+- **Cartoon mode.** The «мульт» button redraws the same living organism as an ugly hand-drawn creature in coloured markers: boiling wobbly outlines, hatched fills, mismatched bloodshot eyes that blink and follow food, crooked teeth, drool and warts. «партитура» switches back; the choice is remembered.
 - **Touch.** Drag the organism through the water (it keeps its momentum), or tap it to make it flinch and fire trichocysts.
 
 ## Sound
