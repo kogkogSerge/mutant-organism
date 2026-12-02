@@ -170,7 +170,11 @@ function balls(){A.volv=((A.volv||0)-(A.vol||0)*.025)*.9;A.vol=(A.vol||0)+A.volv
  const I=spr(SP.inr,A.x,A.y,.022,.9);let ox=I.x-A.x,oy=I.y-A.y;const ol=Math.hypot(ox,oy),mx=s*.35;if(ol>mx){ox*=mx/ol;oy*=mx/ol}A.ox=ox;A.oy=oy;
  return b}
 let B=[];
-let NB=[];const F=(x,y)=>{let f=0;for(const b of B)f+=b[2]*b[2]/((x-b[0])**2+(y-b[1])**2+1);for(const b of NB)f-=.85*b[2]*b[2]/((x-b[0])**2+(y-b[1])**2+1);return f};
+let NB=[];const Fraw=(x,y)=>{let f=0;for(const b of B)f+=b[2]*b[2]/((x-b[0])**2+(y-b[1])**2+1);for(const b of NB)f-=.85*b[2]*b[2]/((x-b[0])**2+(y-b[1])**2+1);return f};
+// поле с учётом «мягкости» формы: пространство вокруг тела растянуто по углам, поэтому
+// и нарисованная мембрана, и реснички, и иглы, и столкновения видят одну и ту же форму
+const softAt=a=>{const T=SOFT.tab,n=T.length,f=((a/TAU)%1+1)%1*n,i=Math.floor(f)%n,k=f-Math.floor(f);return T[i]*(1-k)+T[(i+1)%n]*k};
+const F=(x,y)=>{if(typeof SOFT==='undefined'||!SOFT.tab)return Fraw(x,y);const dx=x-A.x,dy=y-A.y;if(dx*dx+dy*dy<1)return Fraw(x,y);const k=softAt(Math.atan2(dy,dx));return Fraw(A.x+dx/k,A.y+dy/k)};
 
 // ---------- звук ----------
 let vortG,vortBP,ciliaG,ciliaLfo,ciliaLP,ac=null,out,rev,dl,HISS,pad=[],muted=false,noiseBuf,cvHiss,cvBP,memOsc,memG;
@@ -508,7 +512,7 @@ const SOFT={ph:[R(0,TAU),R(0,TAU),R(0,TAU)],dents:[],st:0,sa:0};
 function softness(a){const t=A.t,s=SOFT;let k=.06*(.6+.4*Math.sin(t*.13+s.ph[0]))*Math.sin(2*a+s.ph[0]+t*.21)
   +.042*(.6+.4*Math.sin(t*.17+s.ph[1]))*Math.sin(3*a+s.ph[1]-t*.16)+.022*Math.sin(5*a+s.ph[2]+t*.27)
   +.03*Math.sin(a+s.ph[2]*1.7+t*.09) // лёгкая «яйцевидность», медленно поворачивается
-  +.013*Math.sin(7*a-t*.75+s.ph[1])+.009*Math.sin(11*a+t*1.1+s.ph[0]); // мелкая рябь бежит по краю — контур переливается
+  +.012*Math.sin(7*a-t*.32+s.ph[1])+.007*Math.sin(11*a+t*.45+s.ph[0]); // мелкая рябь бежит по краю — контур переливается
  // вытягивается вдоль движения: потащили — стал длиннее и уже, отпустили — медленно округляется
  {let da=a-s.sa;k+=s.st*Math.cos(2*da)}
  for(const d of s.dents){let da=a-d.a;while(da>Math.PI)da-=TAU;while(da<-Math.PI)da+=TAU;k-=d.amp*Math.sin(Math.PI*d.life)*Math.exp(-((da/d.w)**2))}
@@ -519,7 +523,11 @@ function memb(){ // точки мембраны по кругу
  {const v=Math.hypot(A.dvx,A.dvy),tgt=Math.min(.32,v*.045);SOFT.st+=(tgt-SOFT.st)*(tgt>SOFT.st?.06:.015);
   if(v>.3){const va=Math.atan2(A.dvy,A.dvx);let d=va-SOFT.sa;while(d>Math.PI/2)d-=Math.PI;while(d<-Math.PI/2)d+=Math.PI;SOFT.sa+=d*.08}}
  for(const d of SOFT.dents)d.life+=d.sp;SOFT.dents=SOFT.dents.filter(d=>d.life<1);
- const out=[];for(let i=0;i<56;i++){const a=i/56*TAU;let r=S.size*.3;while(r<S.size*3&&F(A.x+Math.cos(a)*r,A.y+Math.sin(a)*r)>1)r+=2;r*=softness(a);out.push([A.x+Math.cos(a)*r,A.y+Math.sin(a)*r,a,r])}return out}
+ {const n=96;if(!SOFT.tab)SOFT.tab=Array.from({length:n},(_,i)=>softness(i/n*TAU));for(let i=0;i<n;i++)SOFT.tab[i]+=(softness(i/n*TAU)-SOFT.tab[i])*.08}
+ const out=[];for(let i=0;i<56;i++){const a=i/56*TAU,c=Math.cos(a),sn=Math.sin(a);let r=S.size*.3,fp=F(A.x+c*r,A.y+sn*r),f=fp;
+  while(r<S.size*3){f=F(A.x+c*(r+2),A.y+sn*(r+2));if(f<=1)break;fp=f;r+=2}
+  if(f<=1&&fp>f)r+=2*Math.min(1,(fp-1)/(fp-f));
+  out.push([A.x+c*r,A.y+sn*r,a,r])}return out}
 function mutUpdate(dt){
  if(!S.mut){if(ac)ciliaG.gain.setTargetAtTime(0,ac.currentTime,.3);return}
  MU.memb=memb();const sp=Math.hypot(A.mvx,A.mvy)+Math.hypot(A.dvx,A.dvy),h=hunger();
@@ -727,7 +735,7 @@ function poke(x,y){
 
 // ---------- самообновление: сверяет версию с сайтом и перезагружается мимо кэша, если вышла новая ----------
 // APP_VER меняется при каждом изменении проекта
-const APP_VER='20261202212000';
+const APP_VER='20261202212500';
 {let last=0;
  async function check(){if(Date.now()-last<20000)return;last=Date.now();
   try{const r=await fetch('index.html?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;
