@@ -170,7 +170,7 @@ spawnRes();
 const FOOD={'палочка':[74,53,144],'жгутиконосец':[52,118,92],'диатомея':[138,112,44]};
 const foodC=(k,a=1)=>{const c=FOOD[k]||[17,17,17];return`rgba(${c[0]},${c[1]},${c[2]},${a})`};
 const KIND={'палочка':{dig:1.5,act:1},'жгутиконосец':{dig:1,act:2.2},'диатомея':{dig:.55,act:.4}}; // скорость переваривания, подвижность
-function addPrey(x,y,kind){if(S.mut&&typeof MU!=='undefined'){MU.eye=1;crackle(2,.03)}const k0=kind||kinds[Math.floor(R(0,3))];prey.push({x:x??R(30,W-30),y:y??R(80,H-90),vx:R(-.3,.3),vy:R(-.3,.3),k:k0,deg:Math.floor(R(0,12)),ph:R(0,9),c:foodC(k0),rk:[8,10,12,16][Math.floor(R(0,4))],off:Math.floor(R(0,16))})}
+function addPrey(x,y,kind){if(S.mut&&typeof MU!=='undefined'){MU.eye=1;MU.want=1;crackle(2,.03)}const k0=kind||kinds[Math.floor(R(0,3))];prey.push({x:x??R(30,W-30),y:y??R(80,H-90),vx:R(-.3,.3),vy:R(-.3,.3),k:k0,deg:Math.floor(R(0,12)),ph:R(0,9),c:foodC(k0),rk:[8,10,12,16][Math.floor(R(0,4))],off:Math.floor(R(0,16))})}
 
 // поле метаболов: тело + блуждающие доли + ложноножки
 // пружина: всё внутри и вокруг тянется к цели с запаздыванием и перехлёстом — желе
@@ -371,7 +371,7 @@ function update(dt){
  else{A.x+=mx*.0035;A.y+=my*.0035;
   // плывёт по своим делам: курс медленно блуждает, скорость то растёт, то почти замирает; голодный плывёт бодрее — ищет еду
   A.hd=(A.hd??R(0,TAU))+R(-.012,.012)+Math.sin(A.t*.05)*.002;
-  if(typeof MU!=='undefined'&&MU.tgt&&MU.mouthA!==undefined){let dd=MU.mouthA-A.hd;while(dd>Math.PI)dd-=TAU;while(dd<-Math.PI)dd+=TAU;A.hd+=dd*.012}const sw=(.18+.22*Math.max(0,Math.sin(A.t*.06+1)))*(1+h*.5)*(.5+.5*(A.lv?A.lv.s:1))*(1-.4*Math.max(0,Math.min(1,((A.lv&&A.lv.F)??1)-1.2)))*(1+1.2*(S.over||0));
+  if(typeof MU!=='undefined'&&MU.tgt&&MU.mouthA!==undefined){let dd=MU.mouthA-A.hd;while(dd>Math.PI)dd-=TAU;while(dd<-Math.PI)dd+=TAU;A.hd+=dd*.012}const sw=(.18+.22*Math.max(0,Math.sin(A.t*.06+1)))*(1+h*.5)*(.5+.5*(A.lv?A.lv.s:1))*(1-.4*Math.max(0,Math.min(1,((A.lv&&A.lv.F)??1)-1.2)))*(1+1.2*(S.over||0))*(1+.8*(MU.want||0));
   // перебор энергии: мечется, дёргается, тело трясётся
   {const o=S.over||0;if(o>.02){A.hd+=R(-.25,.25)*o;if(Math.random()<dt*3*o){const a=R(0,TAU),k=R(1,2.5)*o;A.mvx+=Math.cos(a)*k;A.mvy+=Math.sin(a)*k;thud(.04,A.x,R(90,140))}kick(.9*o)}}
   A.x+=Math.cos(A.hd)*sw;A.y+=Math.sin(A.hd)*sw}
@@ -614,7 +614,7 @@ function mutUpdate(dt){
  if(cyc!==MU.flag.last){MU.flag.last=cyc;const fa=MU.flagA??Math.PI;if(!ptr.drag){const k=.12*(.4+.6*(A.lv?A.lv.s:1));A.mvx-=Math.cos(fa)*k;A.mvy-=Math.sin(fa)*k}
   if(cyc%2===0)nz1(.25,{type:'lowpass',f:220,q:6,vol:.09,pan:panX(A.x)})}
  // глазок поворачивает жгутик назад от ближайшей еды
- let tg=null,d=1e9;for(const p of prey){const dd=Math.hypot(p.x-A.x,p.y-A.y);if(dd<d){d=dd;tg=p}}if(d>S.size*6)tg=null;MU.tgt=tg;
+ let tg=null,d=1e9;for(const p of prey){const dd=Math.hypot(p.x-A.x,p.y-A.y);if(dd<d){d=dd;tg=p}}MU.want=prey.length?Math.max(.75,(MU.want||0)):(MU.want||0)*Math.pow(.25,dt);if(d>S.size*(6+30*(MU.want||0)))tg=null;MU.tgt=tg;MU.near=prey.length?prey.reduce((b,p)=>Math.hypot(p.x-A.x,p.y-A.y)<Math.hypot(b.x-A.x,b.y-A.y)?p:b):null;
  const want=tg?Math.atan2(A.y-tg.y,A.x-tg.x):(A.hd??0)+Math.PI+Math.sin(A.t*.21)*.55+Math.sin(A.t*.083+2)*.4;
  let da=want-(MU.flagA??Math.PI);while(da>Math.PI)da-=TAU;while(da<-Math.PI)da+=TAU;MU.flagA=(MU.flagA??Math.PI)+da*.008;MU.eye*=.95;
  A.rot=MU.flagA-Math.PI;A.irotv=((A.irotv||0)+(A.rot-(A.irot??A.rot))*.012)*.9;A.irot=(A.irot??A.rot)+A.irotv; // внутренности доворачиваются с запаздыванием
@@ -836,7 +836,7 @@ const WARTS=[{a:2.15,s:.085,hair:R(-1,1)},{a:4.55,s:.07,hair:R(-1,1)},{a:5.35,s:
 const VEINS=[{a:1.3,l:.4},{a:2.9,l:.5},{a:4.4,l:.35},{a:3.5,l:.3}];
 
 function toonEnv(){
- for(const c of E.cur){let k=0;for(let i=0;i<5;i++){const P=[];for(let x=c.x0;x<=c.x0+c.len;x+=8,k++){const y=c.y+i*4+Math.sin(x*.02+c.ph)*2,o=(c.d&&c.d[k])||{x:0,y:0};P.push([x+o.x,y+o.y])}
+ if(false)for(const c of E.cur){let k=0;for(let i=0;i<5;i++){const P=[];for(let x=c.x0;x<=c.x0+c.len;x+=8,k++){const y=c.y+i*4+Math.sin(x*.02+c.ph)*2,o=(c.d&&c.d[k])||{x:0,y:0};P.push([x+o.x,y+o.y])}
   mk(P,{c:'rgba(104,58,150,.75)',w:2,j:.7,seed:i*3+1,streak:false})}}
  for(const a of E.alg){if(!a.pts.length)continue;mk(a.pts,{w:3,j:.6,seed:7,c:a.hit>.1?GUM:MK});a.pts.forEach(([x,y],i)=>{if(i%3===1){dot(x,y,3.6,a.hit>.1?GUM:MK);dot(x-1.1,y-1.1,1,'rgba(255,255,255,.7)')}})}
  for(const q of E.sand){const z=q.s+3;mk(rrPts(q.x-z/2,q.y-z/2,z,z,2.6),{closed:true,fill:'rgba(255,255,255,.75)',c:MK2,w:1.8,j:.5,streak:false,seed:q.s});
@@ -1016,17 +1016,17 @@ function toonDraw(dt){
   // ГЛАЗА: разного размера, с прожилками; моргают невпопад, при испуге зрачки сжимаются, голодная — веки тяжелеют
   for(const e of EYES){e.bt-=dt;if(e.bt<0){e.bl=1;e.bt=Math.random()<.2?.25:R(2,7)}e.bl*=.82;
    // глаза медленно плавают по телу: то к краю, то к середине, то вдоль бока (каждый в своём ритме)
-   e.ph=e.ph??R(0,99);const er=s*e.sz*(1+.05*Math.sin(A.t*3+e.da)),sd0=Math.sign(e.da),
+   e.ph=e.ph??R(0,99);const wnt=MU.want||0,er=s*e.sz*(1+.05*Math.sin(A.t*3+e.da))*(1+.22*wnt),sd0=Math.sign(e.da),
     da=e.da+sd0*(.28*Math.sin(A.t*.26+e.ph)+.16*Math.sin(A.t*.11+e.ph*2.3)),a=ma+da,
     rr=Math.max(.34,Math.min((toonR(a)-er-4)/toonR(a),e.rr+.16*Math.sin(A.t*.2+e.ph*1.7)+.1*Math.sin(A.t*.07+e.ph))),
     rad=toonR(a)*rr,x=A.x+A.ox*.4+Math.cos(a)*rad,y=A.y+A.oy*.4+Math.sin(a)*rad;
-   let la;if(MU.tgt)la=Math.atan2(MU.tgt.y-y,MU.tgt.x-x);else if(ptr.down)la=Math.atan2(ptr.y-y,ptr.x-x);else la=ma+Math.sin(A.t*.6+e.da)*.9;la+=e.lag*Math.sin(A.t*.4);
-   const pr=er*(.6-.3*A.flinch+.1*h)*(1+.45*TSX.shi)*(1-.15*TSX.slo),px=x+Math.cos(la)*er*.32,py=y+Math.sin(la)*er*.32;
+   let la;const fo=MU.tgt||(wnt>.1?MU.near:null);if(fo)la=Math.atan2(fo.y-y,fo.x-x);else if(ptr.down)la=Math.atan2(ptr.y-y,ptr.x-x);else la=ma+Math.sin(A.t*.6+e.da)*.9;la+=e.lag*Math.sin(A.t*.4);
+   const pr=er*(.6-.3*A.flinch+.1*h)*(1+.45*TSX.shi)*(1-.15*TSX.slo)*(1+.25*wnt),px=x+Math.cos(la)*er*.32,py=y+Math.sin(la)*er*.32;
    if(TSX.thin>.1)mc(x,y,er*1.28,{fill:`rgba(120,60,70,${.3*TSX.thin})`,c:null,seed:111+e.da});
    mc(x,y,er,{fill:'#fffaf0',w:0,c:null,seed:110+e.da});
    for(const[va,vl,vb]of e.vn){const P=[];for(let k=0;k<=4;k++){const t=k/4,rr=er*(1-vl*t);P.push([x+Math.cos(va+vb*t)*rr,y+Math.sin(va+vb*t)*rr])}mk(P,{c:VEIN,w:1,j:.3,streak:false,seed:va})}
    mc(px,py,pr,{fill:MK,c:null,seed:120+e.da});dot(px-pr*.35,py-pr*.38,pr*.3,'#fff');dot(px+pr*.3,py+pr*.3,pr*.12,'rgba(255,255,255,.8)');
-   const lid=Math.min(1,Math.max(e.bl,h>.55?(h-.55)*(e.lag?1.6:1.1):0,TSX.slo*.5));
+   const lid=Math.min(1,Math.max(e.bl,(h>.55?(h-.55)*(e.lag?1.6:1.1):0)*(1-.9*wnt),TSX.slo*.5*(1-.9*wnt)));
    if(lid>.03){g.save();g.beginPath();g.arc(x,y,er+1,0,TAU);g.clip();const ly=y-er+2*er*lid;g.beginPath();g.rect(x-er-2,y-er-2,er*2+4,ly-(y-er)+2);g.fillStyle=FLESH;g.fill();g.restore();
     const hw=Math.sqrt(Math.max(0,er*er-(ly-y)**2));mk([[x-hw,ly],[x,ly+1.5],[x+hw,ly]],{w:2.4,j:.3,seed:130,streak:false});
     g.beginPath();for(const k of[-.5,0,.5]){g.moveTo(x+k*hw,ly+1);g.lineTo(x+k*hw*1.3,ly+5)}g.strokeStyle=MK;g.lineWidth=1.4;g.stroke()}
@@ -1135,7 +1135,7 @@ function poke(x,y){
 
 // ---------- самообновление: сверяет версию с сайтом и перезагружается мимо кэша, если вышла новая ----------
 // APP_VER меняется при каждом изменении проекта
-const APP_VER='20261203038000';
+const APP_VER='20261203039000';
 {let last=0;
  async function check(){if(Date.now()-last<20000)return;last=Date.now();
   try{const r=await fetch('index.html?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;
