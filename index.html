@@ -505,13 +505,14 @@ const MU={memb:[],flag:{ph:0,last:0},eye:0,mic:0,cv2:0,cv2b:0,chl:Array.from({le
 // мягкость формы: медленные плавные волны по контуру, неглубокие вмятины, которые появляются и уходят,
 // и лёгкие выпуклости у основания игл; всё в пределах нескольких процентов радиуса, чтобы форма не кривилась
 const SOFT={ph:[R(0,TAU),R(0,TAU),R(0,TAU)],dents:[]};
-function softness(a){const t=A.t,s=SOFT;let k=.032*(.6+.4*Math.sin(t*.13+s.ph[0]))*Math.sin(2*a+s.ph[0]+t*.21)
-  +.022*(.6+.4*Math.sin(t*.17+s.ph[1]))*Math.sin(3*a+s.ph[1]-t*.16)+.014*Math.sin(5*a+s.ph[2]+t*.27);
+function softness(a){const t=A.t,s=SOFT;let k=.06*(.6+.4*Math.sin(t*.13+s.ph[0]))*Math.sin(2*a+s.ph[0]+t*.21)
+  +.042*(.6+.4*Math.sin(t*.17+s.ph[1]))*Math.sin(3*a+s.ph[1]-t*.16)+.022*Math.sin(5*a+s.ph[2]+t*.27)
+  +.03*Math.sin(a+s.ph[2]*1.7+t*.09); // лёгкая «яйцевидность», медленно поворачивается
  for(const d of s.dents){let da=a-d.a;while(da>Math.PI)da-=TAU;while(da<-Math.PI)da+=TAU;k-=d.amp*Math.sin(Math.PI*d.life)*Math.exp(-((da/d.w)**2))}
- if(typeof MU!=='undefined'&&MU.ax)for(const x of MU.ax){let da=a-(x.a+(A.rot||0));while(da>Math.PI)da-=TAU;while(da<-Math.PI)da+=TAU;k+=.045*(x.len??1)*Math.exp(-((da/.2)**2))}
+ if(typeof MU!=='undefined'&&MU.ax)for(const x of MU.ax){let da=a-(x.a+(A.rot||0));while(da>Math.PI)da-=TAU;while(da<-Math.PI)da+=TAU;k+=.06*(x.len??1)*Math.exp(-((da/.2)**2))}
  return 1+k}
 function memb(){ // точки мембраны по кругу
- if(Math.random()<.004&&SOFT.dents.length<2)SOFT.dents.push({a:R(0,TAU),amp:R(.04,.075),w:R(.3,.5),life:0,sp:R(.003,.006)});
+ if(Math.random()<.007&&SOFT.dents.length<3)SOFT.dents.push({a:R(0,TAU),amp:R(.07,.12),w:R(.3,.5),life:0,sp:R(.003,.006)});
  for(const d of SOFT.dents)d.life+=d.sp;SOFT.dents=SOFT.dents.filter(d=>d.life<1);
  const out=[];for(let i=0;i<56;i++){const a=i/56*TAU;let r=S.size*.3;while(r<S.size*3&&F(A.x+Math.cos(a)*r,A.y+Math.sin(a)*r)>1)r+=2;r*=softness(a);out.push([A.x+Math.cos(a)*r,A.y+Math.sin(a)*r,a,r])}return out}
 function mutUpdate(dt){
@@ -721,7 +722,7 @@ function poke(x,y){
 
 // ---------- самообновление: сверяет версию с сайтом и перезагружается мимо кэша, если вышла новая ----------
 // APP_VER меняется при каждом изменении проекта
-const APP_VER='20261202211000';
+const APP_VER='20261202211500';
 {let last=0;
  async function check(){if(Date.now()-last<20000)return;last=Date.now();
   try{const r=await fetch('index.html?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;
