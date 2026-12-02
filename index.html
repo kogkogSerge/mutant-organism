@@ -283,7 +283,10 @@ function update(dt){
  if(ptr.drag){A.mvx=(A.mvx+(ptr.x+ptr.ox-A.x)*.018)*.9;A.mvy=(A.mvy+(ptr.y+ptr.oy-A.y)*.018)*.9}else{A.mvx*=.988;A.mvy*=.988} // вязкая вода: долго скользит
  A.x+=A.mvx;A.y+=A.mvy;
  if(ptr.drag){}
- else{A.x+=mx*.0035+(W/2-A.x)*.0004;A.y+=my*.0035+(H/2-A.y)*.0004}
+ else{A.x+=mx*.0035;A.y+=my*.0035;
+  // медленно возвращается к середине свободного поля (между шапкой и кнопками); рядом с центром — свободно гуляет
+  const cx=W/2,cy=(H+90)/2,dx=cx-A.x,dy=cy-A.y,d=Math.hypot(dx,dy),dz=Math.min(W,H)*.08;
+  if(d>dz){const k=.003*(d-dz)/d;A.x+=dx*k;A.y+=dy*k}}
  A.dvx+=((A.x-px)-A.dvx)*.15;A.dvy+=((A.y-py)-A.dvy)*.15;
  A.stir+=(Math.min(1,Math.hypot(A.dvx,A.dvy)/8)-A.stir)*.08;A.flinch*=.97;A.volv=(A.volv||0)+((A.cvf||0)+(typeof MU!=='undefined'?MU.cv2||0:0))*.00006;
  for(const d of A.drops){d.x+=d.vx;d.y+=d.vy;d.vx*=.97;d.vy*=.97;d.life-=.008}A.drops=A.drops.filter(d=>d.life>0);if(A.pores){for(const q of A.pores)q.life-=.03;A.pores=A.pores.filter(q=>q.life>0)}
