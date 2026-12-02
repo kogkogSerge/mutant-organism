@@ -149,20 +149,20 @@ function kick(m){const all=[SP.c,SP.inr,SP.cv,...SP.w,...SP.m];A.pods.forEach(p=
 function bodyPush(ang,amt,wd=.7){for(const o of [...SP.m,...SP.w]){if(o.x===undefined)continue;const a=Math.atan2(o.y-A.y,o.x-A.x);let da=a-ang;while(da>Math.PI)da-=TAU;while(da<-Math.PI)da+=TAU;
  const w=Math.exp(-((da/wd)**2));o.vx+=Math.cos(a)*amt*w;o.vy+=Math.sin(a)*amt*w}}
 function bodyVol(d){A.volv=(A.volv||0)+d}
-function balls(){A.volv=((A.volv||0)-(A.vol||0)*.025)*.9;A.vol=(A.vol||0)+A.volv;
+function balls(){A.volv=((A.volv||0)-(A.vol||0)*.006)*.86;A.vol=(A.vol||0)+A.volv;
  const s=S.size*(1+.035*(A.br||0))*(1-.14*A.flinch)*(1+A.vol);
  const c=spr(SP.c,A.x,A.y,.06,.85),b=[[c.x,c.y,s*.72]];
  for(let i=0;i<5;i++){const a=i/5*TAU+A.t*.4+Math.sin(A.t+i)*.6+(A.rot||0),r=s*(.35+.12*Math.sin(A.t*1.3+i*2));
   const o=spr(SP.w[i],A.x+Math.cos(a)*r,A.y+Math.sin(a)*r,.012+i*.004,.92);b.push([o.x,o.y,s*.34])}
  // поверхностное кольцо: самая мягкая часть, рябит от любого толчка
  for(let i=0;i<12;i++){const a=i/12*TAU+A.t*.1,r=s*.62*(1+.06*Math.sin(A.t*2+i*1.7));const o=spr(SP.m[i],A.x+Math.cos(a)*r,A.y+Math.sin(a)*r,.014,.94);b.push([o.x,o.y,s*.2])} // разная упругость долей
- for(const p of A.pods){const L=s*.45+p.len;p.sa=p.sa||{};p.sb=p.sb||{};
+ for(const p of A.pods){p.fd=(p.fd??0)+((p.dead?0:1)-(p.fd??0))*.025;const L=s*.45+p.len;p.sa=p.sa||{};p.sb=p.sb||{};
   const t=spr(p.sa,A.x+Math.cos(p.a)*L,A.y+Math.sin(p.a)*L,.03,.86),m=spr(p.sb,A.x+Math.cos(p.a)*L*.6,A.y+Math.sin(p.a)*L*.6,.05,.85);
   // ложноножка — непрерывная цепочка шаров по изогнутой линии от тела до кончика:
   // шаги между шарами меньше их радиуса, поэтому выступ тянется и гнётся, но не отрывается
   const x0=A.x+Math.cos(p.a)*s*.3,y0=A.y+Math.sin(p.a)*s*.3,r0=s*.27,r1=s*(.14+.18*Math.min(1,p.len/(s*.8)));
   const ln=Math.hypot(m.x-x0,m.y-y0)+Math.hypot(t.x-m.x,t.y-m.y),n=Math.min(18,Math.max(2,Math.ceil(ln/(r1*1.1))));
-  for(let i=1;i<=n;i++){const u=i/n,v=1-u;b.push([v*v*x0+2*v*u*m.x+u*u*t.x,v*v*y0+2*v*u*m.y+u*u*t.y,r0+(r1-r0)*u])}}
+  for(let i=1;i<=n;i++){const u=i/n,v=1-u;b.push([v*v*x0+2*v*u*m.x+u*u*t.x,v*v*y0+2*v*u*m.y+u*u*t.y,(r0+(r1-r0)*u)*p.fd])}}
  // ротовая впадина: «минус-шар» продавливает мембрану внутрь, края воронки — сама мембрана
  NB=[];if(typeof MU!=='undefined'&&MU.mouthA!==undefined){const ma=MU.mouthA,R0=(MU.mR||s)*1.02,op=MU.open||.3;
   NB.push([A.x+Math.cos(ma)*R0,A.y+Math.sin(ma)*R0,s*(.34+.12*op)*(1+.04*Math.sin(A.t*2.3))])}
@@ -307,17 +307,17 @@ function update(dt){
  const h=hunger();A.t+=dt*(.5+(1-h)*.4);
  let tgt=null,d=1e9;for(const p of prey){const dd=Math.hypot(p.x-A.x,p.y-A.y);if(dd<d){d=dd;tgt=p}}
  if(tgt&&d<S.size*4.5){const a=Math.atan2(tgt.y-A.y,tgt.x-A.x);let p=A.pods.find(p=>p.food===tgt);
-  if(!p&&A.pods.length<3){p={a,len:0,tl:0,food:tgt};A.pods.push(p)}
+  if(!p&&A.pods.filter(q=>!q.dead).length<3){p={a,len:0,tl:0,food:tgt};A.pods.push(p)}
   if(p){let da=a-p.a;while(da>Math.PI)da-=TAU;while(da<-Math.PI)da+=TAU;p.a+=da*.05;p.tl=Math.min(S.size*1.4,Math.max(0,d-S.size*.5))}}
- if(Math.random()<.004&&A.pods.length<3)A.pods.push({a:R(0,TAU),len:0,tl:R(10,S.size*.6),wander:1});
+ if(Math.random()<.004&&A.pods.filter(q=>!q.dead).length<3)A.pods.push({a:R(0,TAU),len:0,tl:R(10,S.size*.6),wander:1});
  for(const p of A.pods){p.len+=(p.tl-p.len)*.025;if(p.wander){p.wander-=.004;if(p.wander<.3)p.tl=0}
   if(p.food&&!prey.includes(p.food)){p.food=null;p.tl=0;p.wander=.2}
   if(ac&&p.v===undefined)p.v=podVoice();
   if(p.v){const t=ac.currentTime,k=Math.min(1,p.len/(S.size*1.2)),tx=A.x+Math.cos(p.a)*(S.size+p.len);
    const mv=Math.min(1,Math.abs(p.len-(p.pl??p.len))*1.5);p.pl=p.len;
    p.v.gn.gain.setTargetAtTime(muted?0:.07*mv,t,.08);p.v.p.pan.setTargetAtTime(panX(tx),t,.2);p.amp=k}}
- A.pods.filter(p=>p.tl===0&&p.len<1).forEach(podKill);
- A.pods=A.pods.filter(p=>!(p.tl===0&&p.len<1));
+ for(const p of A.pods)if(!p.dead&&p.tl===0&&p.len<1){podKill(p);p.dead=1}
+ A.pods=A.pods.filter(p=>!(p.dead&&(p.fd??0)<.02));
  let mx=0,my=0;for(const p of A.pods){mx+=Math.cos(p.a)*p.len;my+=Math.sin(p.a)*p.len}
  const px=A.x,py=A.y;
  if(ptr.drag){A.mvx=(A.mvx+(ptr.x+ptr.ox-A.x)*.018)*.9;A.mvy=(A.mvy+(ptr.y+ptr.oy-A.y)*.018)*.9}else{A.mvx*=.988;A.mvy*=.988} // вязкая вода: долго скользит
@@ -582,7 +582,7 @@ function expel(x,y){if(x===undefined)return;const a=Math.atan2(y-A.y,x-A.x);body
 // порошица: постоянная пора у заднего конца, рядом со жгутиком; сюда приплывают пустые вакуоли
 function procT(){const a=(MU.flagA??Math.PI)+.5,r=memR2(a),sr=6+(MU.sac||0)*9;return[A.x+Math.cos(a)*r,A.y+Math.sin(a)*r,A.x+Math.cos(a)*(r-sr-7),A.y+Math.sin(a)*(r-sr-7),a,sr]} // + мешочек за порошицей
 const WASTE=[];
-function defecate(){const [x,y,,,a]=procT(),f=Math.max(.35,MU.sac||0);MU.sac=0;MU.proct=1;bodyPush(a,-6*f,.6);bodyVol(-.016*f);A.mvx-=Math.cos(a)*1.8*f;A.mvy-=Math.sin(a)*1.8*f;setTimeout(()=>bodyPush(a,3*f,.9),250);
+function defecate(){const [x,y,,,a]=procT(),f=Math.max(.35,MU.sac||0);MU.sac=0;MU.proct=1;bodyPush(a,-3.5*f,.6);bodyVol(-.016*f);A.mvx-=Math.cos(a)*1.8*f;A.mvy-=Math.sin(a)*1.8*f;setTimeout(()=>bodyPush(a,1.8*f,.9),250);
  for(let i=0;i<Math.round(14*f);i++){const aa=a+R(-.25,.25),sp=R(1.6,3.2);A.drops.push({x,y,vx:Math.cos(aa)*sp,vy:Math.sin(aa)*sp,life:1,r:R(1,4.2),waste:1})}
  thud(.18*f+.05,x,75);rustle(.7,.06*f,x,300,100);
  // бурый след остаётся на бумаге
@@ -735,7 +735,7 @@ function poke(x,y){
 
 // ---------- самообновление: сверяет версию с сайтом и перезагружается мимо кэша, если вышла новая ----------
 // APP_VER меняется при каждом изменении проекта
-const APP_VER='20261202213500';
+const APP_VER='20261202214000';
 {let last=0;
  async function check(){if(Date.now()-last<20000)return;last=Date.now();
   try{const r=await fetch('index.html?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;
