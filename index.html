@@ -725,10 +725,10 @@ function bigPum(){if(!ac||muted)return;const t=ac.currentTime,f=freq(Math.floor(
  p.pan.value=panX(A.x);o.connect(e);e.connect(p);p.connect(out);o.start(t);o.stop(t+.32)}
 // «чап»: влажный короткий чмок — щелчок шума и низкий шлепок, сухо, каждый раз чуть по-разному
 function chap(){if(!ac||muted)return;const t=ac.currentTime,pan=panX(A.x);
- nz1(.045,{type:'bandpass',f:R(1100,1900),q:2.2,vol:.05,pan,att:.002,wet:false});
- nz1(.03,{type:'highpass',f:R(3000,4200),q:.7,vol:.015,pan,at:.012,wet:false});
+ nz1(.05,{type:'bandpass',f:R(1100,1900),q:2.2,vol:.11,pan,att:.002,wet:false});
+ nz1(.03,{type:'highpass',f:R(3000,4200),q:.7,vol:.035,pan,at:.012,wet:false});
  const o=ac.createOscillator(),e=ac.createGain(),p=ac.createStereoPanner(),f0=R(170,230);o.type='sine';o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f0*.45,t+.05);
- e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(.06,t+.003);e.gain.exponentialRampToValueAtTime(.0001,t+.07);p.pan.value=pan;o.connect(e);e.connect(p);p.connect(out);o.start(t);o.stop(t+.08)}
+ e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(.12,t+.003);e.gain.exponentialRampToValueAtTime(.0001,t+.07);p.pan.value=pan;o.connect(e);e.connect(p);p.connect(out);o.start(t);o.stop(t+.08)}
 // деление: дочка (снимок организма) уплывает и тает, а мы ведём вторую половинку — новое поколение с унаследованной мелодией
 function divide(){MU.splitT=0;const a=(MU.mouthA??0)+(Math.random()<.5?1:-1)*Math.PI/2;
  try{const r=S.size*2.4,c=document.createElement('canvas');c.width=c.height=Math.round(r*2*D);{const cg=c.getContext('2d');cg.drawImage(cv,(A.x-r)*D,(A.y-r)*D,r*2*D,r*2*D,0,0,c.width,c.height);const h=c.width/2,gr=cg.createRadialGradient(h,h,h*.55,h,h,h);gr.addColorStop(0,'rgba(0,0,0,1)');gr.addColorStop(1,'rgba(0,0,0,0)');cg.globalCompositeOperation='destination-in';cg.fillStyle=gr;cg.fillRect(0,0,c.width,c.height)}
@@ -903,7 +903,7 @@ function toonEnv(){
   if(q.hit>.05){g.globalAlpha=q.hit;mc(q.x,q.y,z+(1-q.hit)*10,{c:PINKM,w:1.8,streak:false});g.globalAlpha=1}}
  for(const b of E.bub){const r=b.pop?b.r+(1-b.life)*8:b.r+1;g.globalAlpha=Math.max(0,b.life);mc(b.x,b.y,r,{fill:b.pop?null:'rgba(255,255,255,.7)',c:'#6a3a8a',w:2,streak:false,seed:b.ph|0});if(!b.pop)dot(b.x-r*.35,b.y-r*.35,r*.25,'#fff');g.globalAlpha=1}
 }
-function toonPrey(p,soft){const col=TFOOD[p.k],oc=soft?TFOODD[p.k]:MK;g.save();g.translate(p.x,p.y);
+function toonPrey(p){const col=TFOOD[p.k],oc=TFOODD[p.k];g.save();g.translate(p.x,p.y);
  if(p.k==='палочка'){g.rotate(p.ph*.15);mk(rrPts(-8,-3.8,16,7.6,3.8),{closed:true,fill:col,c:oc,w:2,j:.6,seed:p.deg});dot(3,-1,1.4,oc);dot(5.4,-1,1.1,oc)}
  else if(p.k==='жгутиконосец'){g.rotate(Math.atan2(p.vy,p.vx)||0);const T=[];for(let i=0;i<=8;i++)T.push([5+i*1.9,Math.sin(p.ph*4+i*.8)*2.8*(i/8)]);mk(T,{c:oc,w:2,j:.4,seed:p.deg+1,streak:false});
   mc(0,0,6.5,{ry:4.6,fill:col,c:oc,w:2,seed:p.deg});dot(-2.6,-1,1.7,'#fff');dot(-2.4,-.9,.9,oc)}
@@ -1260,7 +1260,7 @@ function poke(x,y){
 
 // ---------- самообновление: сверяет версию с сайтом и перезагружается мимо кэша, если вышла новая ----------
 // APP_VER меняется при каждом изменении проекта
-const APP_VER='20261203091000';
+const APP_VER='20261203092000';
 {let last=0;
  async function check(){if(Date.now()-last<20000)return;last=Date.now();
   try{const r=await fetch('index.html?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;
