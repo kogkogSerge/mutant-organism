@@ -1126,17 +1126,17 @@ function toonDraw(dt){
   // ГЛАЗА: разного размера, с прожилками; моргают невпопад, при испуге зрачки сжимаются, голодная — веки тяжелеют
   for(const e of EYES){e.bt-=dt;if(e.bt<0){e.bl=1;e.bt=Math.random()<.2?.25:R(2,7)}e.bl*=.82;
    // глаза медленно плавают по телу: то к краю, то к середине, то вдоль бока (каждый в своём ритме)
-   e.ph=e.ph??R(0,99);const wnt=MU.want||0,er=s*e.sz*(1+.05*Math.sin(A.t*3+e.da))*(1+.22*wnt)*(1+.3*(S.over||0)),sd0=Math.sign(e.da),
+   e.ph=e.ph??R(0,99);const wnt=MU.want||0,strg=Math.max(0,Math.min(1,(energy()-.12)/.35))*(1-.75*TSX.slo),wE=wnt*strg,er=s*e.sz*(1+.05*Math.sin(A.t*3+e.da))*(1+.22*wE)*(1+.3*(S.over||0)),sd0=Math.sign(e.da),
     da=e.da+sd0*(.28*Math.sin(A.t*.26+e.ph)+.16*Math.sin(A.t*.11+e.ph*2.3)),a=ma+da,
     rr=Math.max(.34,Math.min((toonR(a)-er-4)/toonR(a),e.rr+.16*Math.sin(A.t*.2+e.ph*1.7)+.1*Math.sin(A.t*.07+e.ph))),
     rad=toonR(a)*rr,x=A.x+A.ox*.4+Math.cos(a)*rad,y=A.y+A.oy*.4+Math.sin(a)*rad;
    let la;const fo=MU.tgt||(wnt>.1?MU.near:null);if(fo)la=Math.atan2(fo.y-y,fo.x-x);else if(ptr.down){const[wx,wy]=toW(ptr.x,ptr.y);la=Math.atan2(wy-y,wx-x)}else la=ma+Math.sin(A.t*.6+e.da)*.9;la+=e.lag*Math.sin(A.t*.4);
-   const pr=er*(.6-.3*A.flinch+.1*h)*(1+.45*TSX.shi)*(1-.15*TSX.slo)*(1+.25*wnt)*(1+.3*(S.over||0)),px=x+Math.cos(la)*er*.32,py=y+Math.sin(la)*er*.32;
+   const pr=er*(.6-.3*A.flinch+.1*h)*(1+.45*TSX.shi)*(1-.15*TSX.slo)*(1+.25*wE)*(1+.3*(S.over||0)),px=x+Math.cos(la)*er*.32,py=y+Math.sin(la)*er*.32;
    if(TSX.thin>.1)mc(x,y,er*1.28,{fill:`rgba(120,60,70,${.3*TSX.thin})`,c:null,seed:111+e.da});
    mc(x,y,er,{fill:'#fffaf0',w:0,c:null,seed:110+e.da});
    for(const[va,vl,vb]of e.vn){const P=[];for(let k=0;k<=4;k++){const t=k/4,rr=er*(1-vl*t);P.push([x+Math.cos(va+vb*t)*rr,y+Math.sin(va+vb*t)*rr])}mk(P,{c:VEIN,w:1,j:.3,streak:false,seed:va})}
    mc(px,py,pr,{fill:MK,c:null,seed:120+e.da});dot(px-pr*.35,py-pr*.38,pr*.3,'#fff');dot(px+pr*.3,py+pr*.3,pr*.12,'rgba(255,255,255,.8)');
-   const lid=Math.min(1,Math.max(e.bl,(h>.55?(h-.55)*(e.lag?1.6:1.1):0)*(1-.9*wnt),TSX.slo*.5*(1-.9*wnt)));
+   const lid=Math.min(1,Math.max(e.bl,(h>.55?(h-.55)*(e.lag?1.6:1.1):0)*(1-.9*wE),TSX.slo*.5*(1-.9*wE),(1-strg)*.5*wnt)); // нет сил — глаза полуприкрыты, зрачки всё равно ползут к еде
    if(lid>.03){g.save();g.beginPath();g.arc(x,y,er+1,0,TAU);g.clip();const ly=y-er+2*er*lid;g.beginPath();g.rect(x-er-2,y-er-2,er*2+4,ly-(y-er)+2);g.fillStyle=FLESH;g.fill();g.restore();
     const hw=Math.sqrt(Math.max(0,er*er-(ly-y)**2));mk([[x-hw,ly],[x,ly+1.5],[x+hw,ly]],{w:2.4,j:.3,seed:130,streak:false});
     g.beginPath();for(const k of[-.5,0,.5]){g.moveTo(x+k*hw,ly+1);g.lineTo(x+k*hw*1.3,ly+5)}g.strokeStyle=MK;g.lineWidth=1.4;g.stroke()}
@@ -1300,7 +1300,7 @@ function poke(x,y){
 
 // ---------- самообновление: сверяет версию с сайтом и перезагружается мимо кэша, если вышла новая ----------
 // APP_VER меняется при каждом изменении проекта
-const APP_VER='20261203099000';
+const APP_VER='20261203100000';
 {let last=0;
  async function check(){if(Date.now()-last<20000)return;last=Date.now();
   try{const r=await fetch('index.html?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;
