@@ -368,6 +368,12 @@ function update(dt){
   pick('жгутиконосец',.9+h,'flag');pick('палочка',.7+h*.5,'nuc');if(h>.45)pick('диатомея',.3+h*.6,'flag')}
  for(const b of A.burns)b.life-=dt*1.8;A.burns=A.burns.filter(b=>b.life>0); // жиры — долгий запас; голод тратит быстрее
  if(A.res.length>90)A.res.splice(0,A.res.length-90);A.res=A.res.filter(q=>q.life>0);nucFlash*=.95;
+ // голодный организм медленно забывает мелодию: при сильном голоде примерно по ноте в 3 минуты, при среднем — реже;
+ // меньше трёх нот не бывает; сытость понемногу снимает накопленное «забывание»
+ if(h>.5){S.forget=(S.forget||0)+dt*(h-.5)*2/180;
+  if(S.forget>=1){S.forget=0;if(S.notes.length>3){const i=Math.floor(R(1,S.notes.length)),d=S.notes[i];S.notes.splice(i,1);nucStep%=S.notes.length;nucFlash=1;
+   tone(freq(d-5),{vol:.035,len:4,bright:.1,att:.4,pan:panX(A.x)});save()}}}
+ else if(S.forget)S.forget=Math.max(0,S.forget-dt/600);
  if(typeof MU!=='undefined'&&Math.random()<dt*.15){const c=MU.chl[Math.floor(R(0,MU.chl.length))];if(c){const an=c.a+(A.irot||0),r=c.r*S.size;A.res.push({rx:Math.cos(an)*r,ry:Math.sin(an)*r,vx:R(-.3,.3),vy:R(-.3,.3),k:'жгутиконосец',life:.7})}} // хлоропласты добавляют сахар
  for(const v of A.vac){v.hit*=.94;v.spin*=.96;vacStep(v)}
  A.cvf+=dt*.08;A.cva+=dt*.1;if(A.cvf>=1){A.cvf=0;A.burst=1;expel(SP.cv.x,SP.cv.y);thud(.16,A.x,60);rustle(.6,.045,A.x,500,260)}
@@ -705,7 +711,7 @@ function poke(x,y){
 
 // ---------- самообновление: сверяет версию с сайтом и перезагружается мимо кэша, если вышла новая ----------
 // APP_VER меняется при каждом изменении проекта
-const APP_VER='20261202210000';
+const APP_VER='20261202210500';
 {let last=0;
  async function check(){if(Date.now()-last<20000)return;last=Date.now();
   try{const r=await fetch('index.html?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;
