@@ -32,6 +32,8 @@ body.toon button:nth-child(2n){border-radius:18px 225px 18px 255px/255px 18px 22
 body.toon #go{font-size:24px;padding:12px 28px}
 body.toon #go::before{background:#f39aab;border-radius:50%;border:2px solid #46203f}
 body.toon button:focus-visible{outline:2px dashed #d9455f}
+button.fd.on{background:color-mix(in srgb,var(--c) 30%,#eeebe3);box-shadow:inset 0 2px 5px rgba(0,0,0,.25);transform:translateY(1px)}
+body.toon button.fd.on{background:color-mix(in srgb,var(--c) 35%,#fdf3e6);box-shadow:inset 0 0 0 3px color-mix(in srgb,var(--c) 35%,#fdf3e6),inset 0 0 0 4.5px rgba(70,32,63,.35),inset 0 3px 6px rgba(70,32,63,.3)}
 button.fd::before{content:'';display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c);border:1.5px solid currentColor;margin-right:7px;vertical-align:-1px}
 body.toon button.fd{padding:6px 14px}
 </style></head><body>
@@ -1016,12 +1018,12 @@ function toonDraw(dt){
   // ГЛАЗА: разного размера, с прожилками; моргают невпопад, при испуге зрачки сжимаются, голодная — веки тяжелеют
   for(const e of EYES){e.bt-=dt;if(e.bt<0){e.bl=1;e.bt=Math.random()<.2?.25:R(2,7)}e.bl*=.82;
    // глаза медленно плавают по телу: то к краю, то к середине, то вдоль бока (каждый в своём ритме)
-   e.ph=e.ph??R(0,99);const wnt=MU.want||0,er=s*e.sz*(1+.05*Math.sin(A.t*3+e.da))*(1+.22*wnt),sd0=Math.sign(e.da),
+   e.ph=e.ph??R(0,99);const wnt=MU.want||0,er=s*e.sz*(1+.05*Math.sin(A.t*3+e.da))*(1+.22*wnt)*(1+.3*(S.over||0)),sd0=Math.sign(e.da),
     da=e.da+sd0*(.28*Math.sin(A.t*.26+e.ph)+.16*Math.sin(A.t*.11+e.ph*2.3)),a=ma+da,
     rr=Math.max(.34,Math.min((toonR(a)-er-4)/toonR(a),e.rr+.16*Math.sin(A.t*.2+e.ph*1.7)+.1*Math.sin(A.t*.07+e.ph))),
     rad=toonR(a)*rr,x=A.x+A.ox*.4+Math.cos(a)*rad,y=A.y+A.oy*.4+Math.sin(a)*rad;
    let la;const fo=MU.tgt||(wnt>.1?MU.near:null);if(fo)la=Math.atan2(fo.y-y,fo.x-x);else if(ptr.down)la=Math.atan2(ptr.y-y,ptr.x-x);else la=ma+Math.sin(A.t*.6+e.da)*.9;la+=e.lag*Math.sin(A.t*.4);
-   const pr=er*(.6-.3*A.flinch+.1*h)*(1+.45*TSX.shi)*(1-.15*TSX.slo)*(1+.25*wnt),px=x+Math.cos(la)*er*.32,py=y+Math.sin(la)*er*.32;
+   const pr=er*(.6-.3*A.flinch+.1*h)*(1+.45*TSX.shi)*(1-.15*TSX.slo)*(1+.25*wnt)*(1+.3*(S.over||0)),px=x+Math.cos(la)*er*.32,py=y+Math.sin(la)*er*.32;
    if(TSX.thin>.1)mc(x,y,er*1.28,{fill:`rgba(120,60,70,${.3*TSX.thin})`,c:null,seed:111+e.da});
    mc(x,y,er,{fill:'#fffaf0',w:0,c:null,seed:110+e.da});
    for(const[va,vl,vb]of e.vn){const P=[];for(let k=0;k<=4;k++){const t=k/4,rr=er*(1-vl*t);P.push([x+Math.cos(va+vb*t)*rr,y+Math.sin(va+vb*t)*rr])}mk(P,{c:VEIN,w:1,j:.3,streak:false,seed:va})}
@@ -1100,7 +1102,11 @@ function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;update(dt);mutUpdat
 // звук включается от первого касания экрана или любой кнопки (браузеры не дают играть звук без жеста)
 {const wake=()=>{if(!ac){try{initAudio()}catch(_){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{})};['pointerdown','keydown','touchstart'].forEach(ev=>addEventListener(ev,wake,{capture:true,passive:true}))}
 // кормить чем нужно: палочки дают белки, жгутиконосцы — сахар, диатомеи — жиры
-[['feedP','палочка'],['feedS','жгутиконосец'],['feedF','диатомея']].forEach(([id,k])=>{document.getElementById(id).onclick=()=>{for(let i=0;i<2;i++)addPrey(undefined,undefined,k)}});
+// кнопки еды — переключатели: зажатые решают, что появится по тапу на пустом месте; ни одной или все три — случайная еда
+const FEED=new Set();
+[['feedP','палочка'],['feedS','жгутиконосец'],['feedF','диатомея']].forEach(([id,k])=>{const b=document.getElementById(id);b.setAttribute('aria-pressed','false');
+ b.onclick=()=>{FEED.has(k)?FEED.delete(k):FEED.add(k);const on=FEED.has(k);b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}});
+const feedKind=()=>{const a=[...FEED];return a.length&&a.length<3?a[Math.floor(R(0,a.length))]:undefined};
 document.getElementById('mute').onclick=e=>{muted=!muted;e.target.textContent=muted?'звук выкл':'звук'};
 document.getElementById('reset').onclick=()=>{S=fresh(S);MU.birth=1;
  S.inh.forEach((d,i)=>setTimeout(()=>{tone(freq(d-3),{vol:.07,len:3.5,bright:.25,att:.15,pan:panX(A.x)});MU.mic=1},400+i*700)); // микроядро «вспоминает» унаследованные ноты
@@ -1110,7 +1116,7 @@ cv.addEventListener('pointerdown',e=>{ptr.down=1;ptr.drag=0;ptr.sx=ptr.x=e.clien
  ptr.ox=A.x-e.clientX;ptr.oy=A.y-e.clientY;try{cv.setPointerCapture(e.pointerId)}catch(_){}});
 cv.addEventListener('pointermove',e=>{if(!ptr.down)return;const now=performance.now(),dtp=Math.max(8,now-(ptr.t||now-16));ptr.vx=(ptr.vx||0)*.6+(e.clientX-ptr.x)/dtp*16*.4;ptr.vy=(ptr.vy||0)*.6+(e.clientY-ptr.y)/dtp*16*.4;ptr.t=now;ptr.x=e.clientX;ptr.y=e.clientY;
  if(ptr.inside&&!ptr.drag&&Math.hypot(ptr.x-ptr.sx,ptr.y-ptr.sy)>6){ptr.drag=1;A.pods.forEach(p=>{if(!p.food)p.tl=0})}});
-const up=e=>{if(!ptr.down)return;ptr.down=0;if(ptr.drag){const k=.55,mx=8;A.mvx=Math.max(-mx,Math.min(mx,A.mvx*.5+(ptr.vx||0)*k));A.mvy=Math.max(-mx,Math.min(mx,A.mvy*.5+(ptr.vy||0)*k))}ptr.vx=ptr.vy=0;if(!ptr.drag){if(ptr.inside)poke(ptr.x,ptr.y);else addPrey(ptr.x,ptr.y)}ptr.drag=0};
+const up=e=>{if(!ptr.down)return;ptr.down=0;if(ptr.drag){const k=.55,mx=8;A.mvx=Math.max(-mx,Math.min(mx,A.mvx*.5+(ptr.vx||0)*k));A.mvy=Math.max(-mx,Math.min(mx,A.mvy*.5+(ptr.vy||0)*k))}ptr.vx=ptr.vy=0;if(!ptr.drag){if(ptr.inside)poke(ptr.x,ptr.y);else addPrey(ptr.x,ptr.y,feedKind())}ptr.drag=0};
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 // прикосновение: амёба вздрагивает, втягивает ложноножки и что-то выталкивает
 function poke(x,y){
@@ -1135,7 +1141,7 @@ function poke(x,y){
 
 // ---------- самообновление: сверяет версию с сайтом и перезагружается мимо кэша, если вышла новая ----------
 // APP_VER меняется при каждом изменении проекта
-const APP_VER='20261203039000';
+const APP_VER='20261203040000';
 {let last=0;
  async function check(){if(Date.now()-last<20000)return;last=Date.now();
   try{const r=await fetch('index.html?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;
