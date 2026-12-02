@@ -510,9 +510,9 @@ const MU={memb:[],flag:{ph:0,last:0},eye:0,mic:0,cv2:0,cv2b:0,chl:Array.from({le
 // и лёгкие выпуклости у основания игл; всё в пределах нескольких процентов радиуса, чтобы форма не кривилась
 const SOFT={ph:[R(0,TAU),R(0,TAU),R(0,TAU)],dents:[],st:0,sa:0};
 function softness(a){const t=A.t,s=SOFT;let k=.06*(.6+.4*Math.sin(t*.13+s.ph[0]))*Math.sin(2*a+s.ph[0]+t*.21)
-  +.042*(.6+.4*Math.sin(t*.17+s.ph[1]))*Math.sin(3*a+s.ph[1]-t*.16)+.022*Math.sin(5*a+s.ph[2]+t*.27)
+  +.042*(.6+.4*Math.sin(t*.17+s.ph[1]))*Math.sin(3*a+s.ph[1]-t*.16)+.016*Math.sin(5*a+s.ph[2]+t*.2)
   +.03*Math.sin(a+s.ph[2]*1.7+t*.09) // лёгкая «яйцевидность», медленно поворачивается
-  +.012*Math.sin(7*a-t*.32+s.ph[1])+.007*Math.sin(11*a+t*.45+s.ph[0]); // мелкая рябь бежит по краю — контур переливается
+  +.006*Math.sin(7*a-t*.32+s.ph[1]); // мелкая рябь бежит по краю — контур переливается
  // вытягивается вдоль движения: потащили — стал длиннее и уже, отпустили — медленно округляется
  {let da=a-s.sa;k+=s.st*Math.cos(2*da)}
  for(const d of s.dents){let da=a-d.a;while(da>Math.PI)da-=TAU;while(da<-Math.PI)da+=TAU;k-=d.amp*Math.sin(Math.PI*d.life)*Math.exp(-((da/d.w)**2))}
@@ -735,7 +735,7 @@ function poke(x,y){
 
 // ---------- самообновление: сверяет версию с сайтом и перезагружается мимо кэша, если вышла новая ----------
 // APP_VER меняется при каждом изменении проекта
-const APP_VER='20261202212500';
+const APP_VER='20261202213000';
 {let last=0;
  async function check(){if(Date.now()-last<20000)return;last=Date.now();
   try{const r=await fetch('index.html?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;
