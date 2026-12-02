@@ -434,7 +434,7 @@ function update(dt){
  else if(S.forget)S.forget=Math.max(0,S.forget-dt/600);
  if(typeof MU!=='undefined'&&Math.random()<dt*.15){const c=MU.chl[Math.floor(R(0,MU.chl.length))];if(c){const an=c.a+(A.irot||0),r=c.r*S.size;A.res.push({rx:Math.cos(an)*r,ry:Math.sin(an)*r,vx:R(-.3,.3),vy:R(-.3,.3),k:'жгутиконосец',life:.7,chl:1})}} // хлоропласты добавляют сахар
  for(const v of A.vac){v.hit*=.94;v.spin*=.96;vacStep(v)}
- A.cvf+=dt*.08;A.cva+=dt*.1;if(A.cvf>=1){A.cvf=0;A.burst=1;expel(SP.cv.x,SP.cv.y);thud(.16,A.x,60);rustle(.6,.045,A.x,500,260)}
+ A.cvf+=dt*(TOON?.035:.08);A.cva+=dt*.1;if(A.cvf>=1){A.cvf=0;A.burst=1;expel(SP.cv.x,SP.cv.y);thud(.16,A.x,60);rustle(.6,.045,A.x,500,260)}
  if(ac){const t=ac.currentTime;cvHiss.gain.setTargetAtTime(muted?0:.012*A.cvf*A.cvf,t,.2);cvBP.frequency.setTargetAtTime(300+A.cvf*1500,t,.2);
   A.br=.5+.5*Math.sin(A.t*.9);memOsc.frequency.setTargetAtTime(freq(S.size>85?-5:S.size>70?-3:0),t,2);memG.gain.setTargetAtTime(0,t,.6);
   // при движении звуки «перемешиваются»: плывёт эхо, тоны чуть расстраиваются
@@ -654,14 +654,12 @@ function gasSnd(burp){if(!ac||muted)return;const t=ac.currentTime,o=ac.createOsc
  e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(burp?.07:.06,t+.03);e.gain.setValueAtTime(burp?.07:.06,t+d*.6);e.gain.exponentialRampToValueAtTime(.0001,t+d);
  o.connect(f);f.connect(e);e.connect(p);p.connect(out);const w=ac.createGain();w.gain.value=.3;p.connect(w);w.connect(rev);o.start(t);lf.start(t);o.stop(t+d+.05);lf.stop(t+d+.05);
  nz1(d*.8,{type:'lowpass',f:burp?600:260,q:1,vol:.03,pan:panX(A.x)});setTimeout(()=>blup(A.x,.04),d*600)}
+function fart(){const pa=procT()[4],ma=MU.mouthA??pa+Math.PI;bodyVol(-.01);bodyPush(pa,-3,.6);MU.proct=1;gasSnd(false);
+ const inn=(MU.gas||[]).filter(q=>!q.go),n=inn.length;inn.forEach(q=>q.go=2);
+ const k=1+n*.15;A.mvx+=Math.cos(ma)*k;A.mvy+=Math.sin(ma)*k} // реактивный рывок вперёд
 function expel(x,y){if(x===undefined)return;
  // мульт: вода выходит пузырями — то через рот (отрыжка), то через попу (пук)
- if(TOON&&TBc){const burp=Math.random()<.5,ea=burp?MU.mouthA:procT()[4],[ex,ey]=burp?TBc.Wp(TBc.Lt+TBc.lipR*.6,0):shapePt(ea);
-  bodyVol(-.008);bodyPush(ea,-2.5,.5);A.pores=A.pores||[];A.pores.push({x,y,a:ea,life:1,gas:burp?1:2});
-  if(burp)MU.burp=1;else MU.proct=1;gasSnd(burp);
-  const inn=(MU.gas||[]).filter(q=>!q.go);inn.forEach(q=>q.go=burp?1:2);
-  if(!inn.length)for(let i=0;i<4;i++){const aa=ea+R(-.4,.4),v=R(1.4,3.2);A.drops.push({x:ex,y:ey,vx:Math.cos(aa)*v,vy:Math.sin(aa)*v,life:1,r:R(2.5,6),bub:1})}
-  return}const a=Math.atan2(y-A.y,x-A.x);bodyVol(-.008);bodyPush(a,-2.5,.5);A.pores=A.pores||[];A.pores.push({x,y,a,life:1});
+ if(TOON&&TBc){if(!(MU.urge>0))MU.urge=.7;return}const a=Math.atan2(y-A.y,x-A.x);bodyVol(-.008);bodyPush(a,-2.5,.5);A.pores=A.pores||[];A.pores.push({x,y,a,life:1});
  for(let i=0;i<12;i++){const aa=a+R(-.18,.18),v=R(3.2,5.2);A.drops.push({x,y,vx:Math.cos(aa)*v,vy:Math.sin(aa)*v,life:1,r:R(1.5,3.5),water:1})}}
 // порошица: постоянная пора у заднего конца, рядом со жгутиком; сюда приплывают пустые вакуоли
 function procT(){const a=(MU.flagA??Math.PI)+.5,r=memR2(a),sr=6+(MU.sac||0)*9;return[A.x+Math.cos(a)*r,A.y+Math.sin(a)*r,A.x+Math.cos(a)*(r-sr-7),A.y+Math.sin(a)*(r-sr-7),a,sr]} // + мешочек за порошицей
@@ -837,7 +835,7 @@ let TSX={ma:0,pa:Math.PI,lp:0,shut:0,op:.3,wl:.4,sp:.17};
 const TFOODD={'палочка':'#8a68d8','жгутиконосец':'#62a845','диатомея':'#d49a2a'};
 
 function shapePt(a){const T=TSX,s=S.size;let r=memR2(a),t=0;
- const db=angD(a,T.pa),ch=s*.16*(1+.06*Math.sin(A.t*2.2));r+=ch*(Math.exp(-(((db-T.sp)/.2)**2))+Math.exp(-(((db+T.sp)/.2)**2)));r-=s*.2*Math.max(0,1-Math.abs(db)/.11)**1.5;
+ const db=angD(a,T.pa),ch=s*.16*(1+.06*Math.sin(A.t*2.2)+Math.min(.7,(T.gas||0)*.06)+(MU.urge>0?.08*Math.sin(A.t*70):0));r+=ch*(Math.exp(-(((db-T.sp)/.2)**2))+Math.exp(-(((db+T.sp)/.2)**2)));r-=s*.2*Math.max(0,1-Math.abs(db)/.11)**1.5;
  return[A.x+Math.cos(a)*r-Math.sin(a)*t,A.y+Math.sin(a)*r+Math.cos(a)*t]}
 // РОТ-КАРМАН: контур мембраны заворачивает внутрь мешочком (как на схеме). Верх и низ схлопываются — остаётся шов;
 // губы-валики вытягиваются вперёд к еде; по краю губ — круглые белые зубы, внутри тёмная задняя стенка
@@ -845,6 +843,8 @@ function shapePt(a){const T=TSX,s=S.size;let r=memR2(a),t=0;
 function lipPath(T,sd){const c=T.Wp(T.Lt,sd*T.vL),P=[shapePt(MU.mouthA+sd*(T.w0+.06))];
  for(const q of(sd<0?T.LO:T.UP.slice().reverse())){const dx=q[0]-c[0],dy=q[1]-c[1],d=Math.hypot(dx,dy)||1;P.push([q[0]+dx/d*5,q[1]+dy/d*5])}
  P.push(T.Wp(T.Lt-T.lipR*.2,0));return P}
+function sacGeom(TB){const s=S.size,[,,,,a,sr]=procT(),[hx,hy]=shapePt(a),n=(MU.gas||[]).filter(q=>!q.go).length,ur=MU.urge>0?Math.sin(A.t*80)*1.5:0,
+ R0=(sr*.95+2)*(1+n*.17)+ur,d=Math.hypot(hx-A.x,hy-A.y)-s*.1-R0;return{x:A.x+Math.cos(a)*d,y:A.y+Math.sin(a)*d,R:R0,n}}
 function toonBody(){const T=TSX,s=S.size,ma=T.ma,R0=(MU.mR||s)*.97,ux=Math.cos(ma),uy=Math.sin(ma),vx=-uy,vy=ux,Ex=A.x+ux*R0,Ey=A.y+uy*R0,Wp=(u,v)=>[Ex+ux*u+vx*v,Ey+uy*u+vy*v];
  const op=T.op,hO=Math.max(.5,s*(.09+.17*Math.min(1,op))*(1-T.shut)),lipR=s*(.2+.04*T.lp),Lt=s*(.02+.38*T.lp),vL=hO+lipR,depth=s*(.36+.1*Math.min(1,op)),th0=1.05,
   ru=(Lt+depth)/(1+Math.cos(th0)),cu=ru-depth,rv=hO/Math.sin(th0),w0=Math.asin(Math.min(.95,(vL+lipR*1.4)/R0))+.12,N=120,BP=[];
@@ -876,7 +876,7 @@ function toonDraw(dt){
   MU.lip=(MU.lip||0)+(lt-(MU.lip||0))*(lt>(MU.lip||0)?.16:.08);
   MU.burp=(MU.burp||0)*.93;if(MU.burp>.1){sh*=.2;lt=Math.max(lt,.3)}
   const op=Math.min(1.3,(MU.open||.3)+(MU.burp||0)*.9),HWs=s*(.17+.14*Math.min(1,op))*(1-sh*.95);
-  TSX={ma,pa:procT()[4],lp:MU.lip,shut:sh,op,wl:(HWs+s*.07)/Math.max(20,MU.mR||s),sp:.2+.12*(MU.proct||0)}}
+  TSX={ma,pa:procT()[4],lp:MU.lip,shut:sh,op,wl:(HWs+s*.07)/Math.max(20,MU.mR||s),sp:.2+.12*(MU.proct||0)+Math.min(.08,((MU.gas||[]).filter(q=>!q.go).length)*.006),gas:(MU.gas||[]).filter(q=>!q.go).length}}
  // те же внутренние пружины, что двигает обычный рисунок (сократительная вакуоль, повороты вакуолей)
  const cr=s*.55,cvo=spr(SP.cv,...avoidNuc(A.x+A.ox*.6+Math.cos(A.cva+(A.irot||0))*cr,A.y+A.oy*.6+Math.sin(A.cva+(A.irot||0))*cr,1.9),.035,.86);
  for(const v of A.vac)if(!v.out)v.rot+=.005+v.spin*.05;
@@ -937,17 +937,17 @@ function toonDraw(dt){
    if(v.hit>.05){g.globalAlpha=v.hit;mc(x,y,r+5+(1-v.hit)*16,{c:MK2,w:1.5,streak:false});g.globalAlpha=1}}
   // отработанные вакуоли — бурые комки
   for(const v of A.vac)if(v.out&&v.s)mc(v.s.x,v.s.y,5.5,{ry:4.2,rot:v.id,fill:'#b07a4a',c:'#6b3f22',w:1.6,seed:v.id});
-  // вода копится пузырями прямо в теле: плавают внутри; когда их много — разом вылетают через рот или попу
-  {MU.gas=MU.gas||[];const want=Math.floor(A.cvf*12),inside=MU.gas.filter(q=>!q.go);
-   if(inside.length<want){const a=R(0,TAU),d=R(.15,.6)*memR2(a);MU.gas.push({rx:Math.cos(a)*d,ry:Math.sin(a)*d,vx:0,vy:0,r:0,R:R(3,6.5),ph:R(0,9)})}
-   const ex=k=>k===1?TB.Wp(TB.Lt*.4,0):shapePt(TSX.pa);
+  // вода копится пузырями в мешке у попы: мешок набухает, ягодицы раздуваются; когда полный — дрожит, и пук толкает его вперёд
+  {MU.gas=MU.gas||[];const G=sacGeom(TB),want=Math.floor(A.cvf*12),inside=MU.gas.filter(q=>!q.go);
+   if(inside.length<want){const a=R(0,TAU),d=R(0,.6)*G.R;MU.gas.push({rx:G.x-A.x+Math.cos(a)*d,ry:G.y-A.y+Math.sin(a)*d,vx:0,vy:0,r:0,R:R(3,5.5),ph:R(0,9)})}
+   const[hx,hy]=shapePt(TSX.pa);
    for(const q of[...MU.gas]){q.r+=(q.R-q.r)*.05;q.ph+=dt;
-    if(q.go){const[tx,ty]=ex(q.go),x=A.x+q.rx,y=A.y+q.ry,dx=tx-x,dy=ty-y,d=Math.hypot(dx,dy);q.rx+=dx*.12+dx/(d||1)*1.5;q.ry+=dy*.12+dy/(d||1)*1.5;
-     if(d<7){MU.gas.splice(MU.gas.indexOf(q),1);const ea=q.go===1?TSX.ma:TSX.pa,aa=ea+R(-.4,.4),v=R(1.4,3);A.drops.push({x:tx,y:ty,vx:Math.cos(aa)*v,vy:Math.sin(aa)*v,life:1,r:q.r,bub:1});if(Math.random()<.5)blup(tx,.03)}continue}
-    q.vx=(q.vx+R(-.08,.08)+Math.sin(q.ph*.7)*.02)*.94;q.vy=(q.vy+R(-.08,.08)-.01)*.94;q.rx+=q.vx+A.dvx*-.05;q.ry+=q.vy+A.dvy*-.05;
-    const a=Math.atan2(q.ry,q.rx),d=Math.hypot(q.rx,q.ry),lim=memR2(a)*.78-q.r;if(d>lim){q.rx*=lim/d;q.ry*=lim/d;q.vx*=-.3;q.vy*=-.3}
-    const[nx,ny,nr]=nucC(),ox=A.x+q.rx-nx,oy=A.y+q.ry-ny,od=Math.hypot(ox,oy)||1;if(od<nr*1.4+q.r){q.rx+=ox/od*.8;q.ry+=oy/od*.8}}
-   for(const q of MU.gas){const x=A.x+q.rx,y=A.y+q.ry;mc(x,y,q.r,{fill:'rgba(255,255,255,.6)',c:'rgba(79,151,227,.85)',w:1.5,streak:false,seed:q.R*7});dot(x-q.r*.35,y-q.r*.35,q.r*.22,'#fff')}}
+    if(q.go){const x=A.x+q.rx,y=A.y+q.ry,dx=hx-x,dy=hy-y,d=Math.hypot(dx,dy);q.rx+=dx*.25+dx/(d||1)*2;q.ry+=dy*.25+dy/(d||1)*2;
+     if(d<6){MU.gas.splice(MU.gas.indexOf(q),1);const aa=TSX.pa+R(-.45,.45),v=R(1.6,3.4);A.drops.push({x:hx,y:hy,vx:Math.cos(aa)*v,vy:Math.sin(aa)*v,life:1,r:q.r*1.1,bub:1})}continue}
+    q.vx=(q.vx+R(-.06,.06))*.9;q.vy=(q.vy+R(-.06,.06))*.9;const cx=G.x-A.x,cy=G.y-A.y;q.rx+=q.vx+(cx-q.rx)*.01;q.ry+=q.vy+(cy-q.ry)*.01;
+    const ox=q.rx-cx,oy=q.ry-cy,od=Math.hypot(ox,oy),lim=Math.max(1,G.R-q.r-1);if(od>lim){q.rx=cx+ox/od*lim;q.ry=cy+oy/od*lim;q.vx*=-.4;q.vy*=-.4}}
+   // позыв: перед пуком попа дрожит, потом — выброс и рывок вперёд
+   if(MU.urge>0){MU.urge-=dt;if(MU.urge<=0){MU.urge=0;fart()}}}
   // ядро: кольцо с бусинами-нотами
   {const pts=nucPts(),[,,nx,ny,nr]=pts[0];mc(nx,ny,nr*1.3,{fill:'#fff6e8',w:3+nucFlash*2,seed:50});
    if(nucFlash>.05){g.globalAlpha=nucFlash;mc(nx,ny,nr*1.3+(1-nucFlash)*22,{c:GUM,w:2,streak:false});g.globalAlpha=1}
@@ -955,10 +955,11 @@ function toonDraw(dt){
    mk(P,{closed:true,w:2,j:.5,seed:51,streak:false});
    pts.forEach(([x,y],i)=>{const p=A.pulse[i];mc(x,y,2.8+p*2.5,{fill:p>.3?GUM:'#fff6e8',w:1.8,seed:52+i,streak:false})})}
   // ПОПА: сама мембрана образует две ягодицы со щелью; чуть выше — мешок, где копятся бурые комки
-  {const[,,,,a,sr]=procT(),sf=MU.sac||0,op=MU.proct||0,[hx,hy]=shapePt(a),ux=Math.cos(a),uy=Math.sin(a),sd2=Math.hypot(hx-A.x,hy-A.y)-s*.12-sr*.95-2,ix=A.x+ux*sd2,iy=A.y+uy*sd2;
-   mk([[hx,hy],[hx-ux*s*.08,hy-uy*s*.08],[ix+ux*(sr*.95+2),iy+uy*(sr*.95+2)]],{w:2.6,j:.4,seed:73,streak:false});
-   mc(ix,iy,sr*.95+2,{fill:`rgba(176,122,74,${.35+sf*.45})`,c:'#6b3f22',w:2,seed:70,streak:false});
-   for(let i=0,n=Math.round(sf*9);i<n;i++){const an=i*2.399+A.t*.2,rr=Math.sqrt((i+.5)/9)*sr*.75;dot(ix+Math.cos(an)*rr,iy+Math.sin(an)*rr,2,'#7a4a26')}
+  {const[,,,,a,sr]=procT(),sf=MU.sac||0,op=MU.proct||0,[hx,hy]=shapePt(a),ux=Math.cos(a),uy=Math.sin(a),G=sacGeom(TB),ix=G.x,iy=G.y,RR=G.R;
+   mk([[hx,hy],[hx-ux*s*.08,hy-uy*s*.08],[ix+ux*RR,iy+uy*RR]],{w:2.6,j:.4,seed:73,streak:false});
+   mc(ix,iy,RR,{fill:`rgba(176,122,74,${.3+sf*.4})`,c:'#6b3f22',w:2,seed:70,streak:false});
+   for(let i=0,n=Math.round(sf*9);i<n;i++){const an=i*2.399+A.t*.2,rr=Math.sqrt((i+.5)/9)*RR*.7;dot(ix+Math.cos(an)*rr,iy+Math.sin(an)*rr,2,'#7a4a26')}
+   for(const q of(MU.gas||[])){const x=A.x+q.rx,y=A.y+q.ry;mc(x,y,q.r,{fill:'rgba(255,255,255,.65)',c:'rgba(79,151,227,.85)',w:1.4,streak:false,seed:q.R*7});dot(x-q.r*.35,y-q.r*.35,q.r*.22,'#fff')}
    if(op>.05)dot(hx-ux*2,hy-uy*2,op*4,'#4e2a14');
    if(sf>.45){g.globalAlpha=Math.min(1,(sf-.45)*2.5)*.8;for(const k of[-1,0,1]){const ba=a+k*.3,P=[];for(let j=0;j<=6;j++){const d=Math.hypot(hx-A.x,hy-A.y)+s*.2+j*4+((A.t*8)%4),w2=Math.sin(j*1.3-A.t*4)*3;P.push([A.x+Math.cos(ba)*d-Math.sin(ba)*w2,A.y+Math.sin(ba)*d+Math.cos(ba)*w2])}
     mk(P,{c:'#7fae3a',w:2,j:.4,seed:74+k,streak:false})}g.globalAlpha=1}}
@@ -1075,7 +1076,7 @@ function poke(x,y){
 
 // ---------- самообновление: сверяет версию с сайтом и перезагружается мимо кэша, если вышла новая ----------
 // APP_VER меняется при каждом изменении проекта
-const APP_VER='20261203029000';
+const APP_VER='20261203030000';
 {let last=0;
  async function check(){if(Date.now()-last<20000)return;last=Date.now();
   try{const r=await fetch('index.html?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;
