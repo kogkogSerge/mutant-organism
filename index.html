@@ -365,7 +365,7 @@ function camFollow(){const ck=swimOn()?.045:.025,cx=W/2,cy=(H+90)/2,dx=(cx-A.x)*
  const mv=o=>{if(o&&o.x!==undefined){o.x+=dx;o.y+=dy}};
  A.x+=dx;A.y+=dy;CAM.x+=dx;CAM.y+=dy;
  [SP.c,SP.inr,SP.cv,...SP.w,...SP.m].forEach(mv);A.pods.forEach(p=>{mv(p.sa);mv(p.sb)});A.vac.forEach(v=>mv(v.s));
- prey.forEach(mv);A.burns.forEach(mv);(A.pores||[]).forEach(mv);A.drops.forEach(mv);E.sand.forEach(mv);E.bub.forEach(mv);
+ if(typeof MU!=='undefined'&&MU.dau)mv(MU.dau);prey.forEach(mv);A.burns.forEach(mv);(A.pores||[]).forEach(mv);A.drops.forEach(mv);E.sand.forEach(mv);E.bub.forEach(mv);
  for(const f of flash){f[0]+=dx;f[1]+=dy}
  for(const c of E.cur){c.x0+=dx;c.y+=dy;if(c.x0>W+20)c.x0-=W+c.len+40;if(c.x0+c.len<-20)c.x0+=W+c.len+40;if(c.y<-30)c.y+=H+60;if(c.y>H+30)c.y-=H+60}
  for(const a of E.alg){a.x+=dx;a.y+=dy;let sx=0,sy=0;const m=a.len+30,[x0,y0,x1,y1]=VB();if(a.x<x0-m)sx=x1-x0+2*m;if(a.x>x1+m)sx=-(x1-x0+2*m);if(a.y<y0-m)sy=y1-y0+2*m;if(a.y>y1+m)sy=-(y1-y0+2*m);a.x+=sx;a.y+=sy;
@@ -406,6 +406,10 @@ function update(dt){
   {const o=S.over||0;if(o>.02){A.hd+=R(-.25,.25)*o;if(Math.random()<dt*3*o){const a=R(0,TAU),k=R(1,2.5)*o;A.mvx+=Math.cos(a)*k;A.mvy+=Math.sin(a)*k;thud(.04,A.x,R(90,140))}kick(.9*o)}}
   A.x+=Math.cos(A.hd)*sw;A.y+=Math.sin(A.hd)*sw}
  A.dvx+=((A.x-px)-A.dvx)*.15;A.dvy+=((A.y-py)-A.dvy)*.15;
+ // деление: пока он в балансе (вещества и энергия в норме), шкала растёт (~2,5 мин); без баланса медленно сползает
+ {const E=energy(),ok=SND.bal>.55&&E>.4&&E<1.05;if(!(MU.splitT>0))S.div=Math.max(0,Math.min(1,(S.div||0)+dt*(ok?1/150:-1/400)));
+  if(S.div>=1&&!(MU.splitT>0))MU.splitT=1.6;if(MU.splitT>0){MU.splitT-=dt;if(MU.splitT<=0)divide()}
+  if(MU.dau){const d=MU.dau;d.x+=d.vx;d.y+=d.vy;d.vx*=.985;d.vy*=.985;d.rot+=d.vr;d.life-=dt/7;if(d.life<=0)MU.dau=null}}
  S.over=Math.max(0,(S.over||0)-dt/45); // перебор проходит меньше чем за минуту
  // движение тратит энергию: плывёт и гребёт быстро — тает до двух раз быстрее
  S.fed=Math.max(Date.now()-HUNG,S.fed)-dt*1000*Math.min(1,Math.hypot(A.mvx,A.mvy)/2.5);
@@ -725,6 +729,13 @@ function chap(){if(!ac||muted)return;const t=ac.currentTime,pan=panX(A.x);
  nz1(.03,{type:'highpass',f:R(3000,4200),q:.7,vol:.015,pan,at:.012,wet:false});
  const o=ac.createOscillator(),e=ac.createGain(),p=ac.createStereoPanner(),f0=R(170,230);o.type='sine';o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f0*.45,t+.05);
  e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(.06,t+.003);e.gain.exponentialRampToValueAtTime(.0001,t+.07);p.pan.value=pan;o.connect(e);e.connect(p);p.connect(out);o.start(t);o.stop(t+.08)}
+// деление: дочка (снимок организма) уплывает и тает, а мы ведём вторую половинку — новое поколение с унаследованной мелодией
+function divide(){MU.splitT=0;const a=(MU.mouthA??0)+(Math.random()<.5?1:-1)*Math.PI/2;
+ try{const r=S.size*2.4,c=document.createElement('canvas');c.width=c.height=Math.round(r*2*D);{const cg=c.getContext('2d');cg.drawImage(cv,(A.x-r)*D,(A.y-r)*D,r*2*D,r*2*D,0,0,c.width,c.height);const h=c.width/2,gr=cg.createRadialGradient(h,h,h*.55,h,h,h);gr.addColorStop(0,'rgba(0,0,0,1)');gr.addColorStop(1,'rgba(0,0,0,0)');cg.globalCompositeOperation='destination-in';cg.fillStyle=gr;cg.fillRect(0,0,c.width,c.height)}
+  MU.dau={img:c,x:A.x,y:A.y,r,vx:Math.cos(a)*2.2,vy:Math.sin(a)*2.2,life:1,rot:0,vr:R(-.004,.004)}}catch(_){}
+ const par=S;S=fresh(par);S.div=0;S.fed=par.fed;S.over=0;S.rv=par.rv?par.rv.map(v=>Math.round(v/2)):undefined;S.eaten=0;
+ A.res=A.res.filter((_,i)=>i%2===0);if(MU.gas)MU.gas.length=0;MU.big=null;MU.birth=1;A.mvx-=Math.cos(a)*2;A.mvy-=Math.sin(a)*2;bodyVol(-.15);kick(3);save();
+ thud(.16,A.x,70);(S.inh||[]).forEach((d,i)=>setTimeout(()=>tone(freq(d),{vol:.06,len:3,bright:.45,att:.04,dub:.3,pan:panX(A.x)}),150+i*130))}
 function fart(){const pa=procT()[4],ma=MU.mouthA??pa+Math.PI,sac=(MU.gas||[]).filter(q=>!q.go&&q.inSac),big=MU.big&&!MU.big.go&&MU.big.vol>0;
  let doF=sac.length>0,doB=big;if(doF&&doB){const r=Math.random();if(r<.35)doB=false;else if(r<.6)doF=false} // бывает и то и другое сразу
  if(!doF&&!doB){doF=true}
@@ -911,6 +922,7 @@ const TFOODD={'палочка':'#8a68d8','жгутиконосец':'#62a845','�
 function shapePt(a){const T=TSX,s=S.size;let r=memR2(a),t=0;
  const db=angD(a,T.pa),ch=s*.16*(1+.06*Math.sin(A.t*2.2)+Math.min(.7,(T.gas||0)*.06)+(MU.urge>0?.08*Math.sin(A.t*70):0));r+=ch*(Math.exp(-(((db-T.sp)/.2)**2))+Math.exp(-(((db+T.sp)/.2)**2)));r-=s*.2*Math.max(0,1-Math.abs(db)/.11)**1.5;
  r+=s*.018*(T.shi||0)*Math.sin(a*9+A.t*45)+s*.07*(T.phi||0)*Math.max(0,Math.sin(7*a+1))**3;
+ if(T.dv>0){const d=T.dv;r=r*(1+.22*d*Math.cos(a-T.ma)**2)-s*.42*d*(Math.exp(-((angD(a,T.ma+Math.PI/2)/.32)**2))+Math.exp(-((angD(a,T.ma-Math.PI/2)/.32)**2)))}
  r=r*(1-.34*(T.thin||0)*Math.sin(a-T.ma)**2)*(1+.22*(T.fk||0))+s*(T.fk||0)*(.09*Math.sin(3*a+1.3+A.t*.05)+.06*Math.sin(5*a+.4)+.3*Math.max(0,Math.cos(a-Math.PI/2))**3);
  return[A.x+Math.cos(a)*r-Math.sin(a)*t,A.y+Math.sin(a)*r+Math.cos(a)*t]}
 const toonR=a=>{const q=shapePt(a);return Math.hypot(q[0]-A.x,q[1]-A.y)};
@@ -961,7 +973,8 @@ function toonDraw(dt){
   const VT={plo:pLo,phi:pHi,slo:sLo,shi:sHi,thin:Math.max(0,Math.min(1,(.6-FF)/.55)),fk:Math.max(0,Math.min(1,(FF-1.25)/.9))},VS=MU.vis||(MU.vis={...VT});
   for(const k in VT){const e=x=>x*x*(3-2*x);VS[k]+=(VT[k]-VS[k])*Math.min(1,dt*.15)} // ~7 с на переход
   const sm=x=>x*x*(3-2*x);
-  TSX={plo:sm(VS.plo),phi:sm(VS.phi),slo:sm(VS.slo),shi:sm(VS.shi),thin:sm(VS.thin),fk:sm(VS.fk),ma,pa:procT()[4],lp:MU.lip,shut:sh,op,wl:(HWs+s*.07)/Math.max(20,MU.mR||s),sp:.2+.12*(MU.proct||0)+Math.min(.08,((MU.gas||[]).filter(q=>!q.go).length)*.006),gas:(MU.gas||[]).filter(q=>!q.go).length}}
+  const dv=Math.max(0,Math.min(1,((S.div||0)-.6)/.4))*.55+(MU.splitT>0?(1.6-MU.splitT)/1.6*.45:0);
+  TSX={dv,plo:sm(VS.plo),phi:sm(VS.phi),slo:sm(VS.slo),shi:sm(VS.shi),thin:sm(VS.thin),fk:sm(VS.fk),ma,pa:procT()[4],lp:MU.lip,shut:sh,op,wl:(HWs+s*.07)/Math.max(20,MU.mR||s),sp:.2+.12*(MU.proct||0)+Math.min(.08,((MU.gas||[]).filter(q=>!q.go).length)*.006),gas:(MU.gas||[]).filter(q=>!q.go).length}}
  // те же внутренние пружины, что двигает обычный рисунок (сократительная вакуоль, повороты вакуолей)
  const cr=s*.55,cvo=spr(SP.cv,...avoidNuc(A.x+A.ox*.6+Math.cos(A.cva+(A.irot||0))*cr,A.y+A.oy*.6+Math.sin(A.cva+(A.irot||0))*cr,1.9),.035,.86);
  for(const v of A.vac)if(!v.out)v.rot+=.005+v.spin*.05;
@@ -1063,6 +1076,8 @@ function toonDraw(dt){
    if(MU.big&&MU.big.vol>0){const B=MU.big,br=Math.sqrt(B.vol)*1.05*(1+.04*Math.sin(A.t*3));mc(B.x,B.y,br,{fill:'rgba(255,255,255,.6)',c:'rgba(79,151,227,.85)',w:1.8,streak:false,seed:77});dot(B.x-br*.35,B.y-br*.38,br*.22,'#fff');dot(B.x+br*.3,B.y+br*.25,br*.08,'rgba(255,255,255,.8)')}
    // позыв: перед пуком попа дрожит, потом — выброс и рывок вперёд
    if(MU.urge>0){MU.urge-=dt;if(MU.urge<=0){MU.urge=0;fart()}}}
+  if(TSX.dv>.15){const[nx0,ny0,nr0]=nucC(),ux=Math.cos(TSX.ma),uy=Math.sin(TSX.ma),R2=toonR(TSX.ma)*.42,x2=A.x+ux*R2,y2=A.y+uy*R2;g.globalAlpha=Math.min(1,(TSX.dv-.15)*2);
+   mc(x2,y2,nr0*1.2*Math.min(1,TSX.dv*1.5),{fill:'#f1e9ff',c:'#7d4fe0',w:3,seed:55,streak:false});g.globalAlpha=1}
   // ядро: кольцо с бусинами-нотами
   {const pts=nucPts(),[,,nx,ny,nr]=pts[0];MU.nucGlow=(MU.nucGlow||0)*Math.pow(.2,dt);const ng=MU.nucGlow,vc=mixC(mixC('#aaa3b2','#7d4fe0',1-TSX.plo),'#c9a8ff',ng*.8);
    mc(nx,ny,nr*1.3,{fill:mixC(mixC('#fff6e8','#d6cfc6',TSX.plo),'#efe4ff',ng*.6),c:vc,w:(3.6+nucFlash*1.5+ng*2)*(1-.3*TSX.plo),seed:50,streak:false});
@@ -1134,11 +1149,13 @@ function toonInfo(dt){JM=1;
  bx.forEach(([x,w],i)=>wbox(x,y0,w,ch,14,160+i*7,'rgba(253,243,230,.92)'));
  {const[x,w]=bx[0],E=energy(),bad=E<.4||E>1.02;lab('ENERGY',x+10,y0+21);g.font='22px '+HF;g.fillStyle=bad?GUM:MK;g.textAlign='right';g.fillText(Math.round(E*100)+'%',x+w-10,y0+24);g.textAlign='left';
   normBar(x+10,y0+34,w-20,13,E/1.5,.4/1.5,1/1.5,bad?GUM:PINKM,170)}
- {const[x,w]=bx[1],n=S.notes.length;lab('GENOME · '+n+' · GEN '+(S.gen||1),x+10,y0+19,w<110?11:13);const P=S.notes.map((d,i)=>[x+14+i*(w-28)/Math.max(1,n-1),y0+ch*.66-Math.max(-4,Math.min(12,d))*1.3]);
-  mk(P,{w:2,j:.6,seed:190,streak:false});P.forEach(([px,py],i)=>{const p=A.pulse[i],last=i===n-1;mc(px,py,last?4.6:3.4,{fill:p>.3?GUM:(last||(S.inh||[]).includes(S.notes[i]))?MK:'#fff',w:1.8,seed:191+i,streak:false})})}
+ // окошко деления: прогресс к делению (вместо генома)
+ {const[x,w]=bx[1],dv=S.div||0,sp=MU.splitT>0;lab('ДЕЛЕНИЕ',x+10,y0+21);g.font='22px '+HF;g.fillStyle=sp?GUM:MK;g.textAlign='right';g.fillText(sp?'делится!':Math.round(dv*100)+'%',x+w-10,y0+24);g.textAlign='left';
+  mk(rrPts(x+10,y0+34,w-20,13,6.5),{closed:true,fill:'#fff',w:2,j:.5,seed:240,streak:false});if(dv>.02)mk(rrPts(x+12,y0+36.5,Math.max(8,(w-24)*dv),8,4),{closed:true,fill:sp?GUM:'#b48be8',c:null,j:.4,seed:241});
+  g.font='11px '+HF;g.fillStyle=MK2;g.fillText(SND.bal>.55&&energy()>.4&&energy()<1.05?'растёт — он в балансе':'стоит — нет баланса',x+10,y0+ch-6)}
  // строка показателей и легенда запасов
  const age=Math.floor((Date.now()-S.born)/60000),bpm=Math.round(50-h*16);
- {const t=`SIZE ${Math.round((62+(S.grow||0))*4)} µm · EATEN ${S.eaten} · AGE ${age<60?age+'′':Math.floor(age/60)+'h'+(age%60)+'′'} · ${bpm} BPM · STIR ${A.stir.toFixed(2)}`;
+ {const t=`GEN ${S.gen||1} · ${S.notes.length} NOTES · SIZE ${Math.round((62+(S.grow||0))*4)} µm · EATEN ${S.eaten} · AGE ${age<60?age+'′':Math.floor(age/60)+'h'+(age%60)+'′'} · ${bpm} BPM · STIR ${A.stir.toFixed(2)}`;
   let fs=15;g.font=fs+'px '+HF;while(fs>9&&g.measureText(t).width>W-28){fs--;g.font=fs+'px '+HF}g.fillStyle=MK;g.fillText(t,14,y0+ch+22)}
  // запасы: шкала 0..2.4, посередине зона нормы; вышел из нормы — шкала красная, подпись «мало»/«много»
  {const L=A.lv||{},cw=(W-24-16)/3;[['палочка','белки',L.P],['жгутиконосец','сахар',L.S],['диатомея','жиры',L.F]].forEach(([k,nm,v],i)=>{v=v??1;const x=12+i*(cw+8),y=y0+ch+30,lo=v<.55,hi=v>1.3;
@@ -1155,7 +1172,9 @@ try{document.fonts&&['20px "Patrick Hand"','20px Neucha','20px Caveat'].forEach(
 document.getElementById('toon').onclick=()=>setToon(!TOON);
 setToon(TOON);
 let last=performance.now();
-function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;update(dt);mutUpdate(dt);if(TOON){toonDraw(dt);if(swimOn()){swimHints();swimJoy()}toonInfo(dt)}else{draw();mutDraw();drawInfo(dt)}requestAnimationFrame(loop)}requestAnimationFrame(loop);
+function drawDauPre(){}
+function drawDau(){const d=MU.dau;if(!d)return;g.save();g.globalAlpha=Math.max(0,Math.min(1,d.life*1.4));g.translate(d.x,d.y);g.rotate(d.rot);const k=.75+.25*d.life;g.drawImage(d.img,-d.r*k,-d.r*k,d.r*2*k,d.r*2*k);g.restore()}
+function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;update(dt);mutUpdate(dt);drawDauPre();if(TOON){toonDraw(dt);if(swimOn()){swimHints();swimJoy()}drawDau();toonInfo(dt)}else{draw();mutDraw();drawDau();drawInfo(dt)}requestAnimationFrame(loop)}requestAnimationFrame(loop);
 
 // звук включается от первого касания экрана или любой кнопки (браузеры не дают играть звук без жеста)
 {const wake=()=>{if(!ac){try{initAudio()}catch(_){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{})};['pointerdown','keydown','touchstart'].forEach(ev=>addEventListener(ev,wake,{capture:true,passive:true}))}
@@ -1241,7 +1260,7 @@ function poke(x,y){
 
 // ---------- самообновление: сверяет версию с сайтом и перезагружается мимо кэша, если вышла новая ----------
 // APP_VER меняется при каждом изменении проекта
-const APP_VER='20261203082000';
+const APP_VER='20261203091000';
 {let last=0;
  async function check(){if(Date.now()-last<20000)return;last=Date.now();
   try{const r=await fetch('index.html?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;
