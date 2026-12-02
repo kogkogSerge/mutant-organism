@@ -961,9 +961,14 @@ function toonDraw(dt){
  // губы: тянутся к близкой добыче и пока глотает, потом медленно втягиваются
  {let lt=0;if(MU.tgt){const d=Math.hypot(MU.tgt.x-A.x,MU.tgt.y-A.y)-s;lt=Math.max(0,Math.min(1,1-(d-s*.5)/(s*2.6)))}if(prey.some(p=>p.gulp!==undefined))lt=Math.max(lt,.85);
   // ням-ням: проглотил — рот несколько раз захлопывается
-  for(const p of prey)if(p.gulp!==undefined&&!p.chw){p.chw=1;MU.chewD=.8/(1+.9*sugar()[1]);MU.chew=MU.chewD;MU.chewN=0}
-  let sh=0;if(MU.chew>0){MU.chew-=dt;const ph=((MU.chewD||1)-MU.chew)/(MU.chewD||1)*6*TAU,n=Math.floor((ph+Math.PI)/TAU);sh=(.5+.5*Math.cos(ph))*Math.min(1,MU.chew*3);lt*=.4;
-   if(n>MU.chewN){MU.chewN=n;chap();bodyPush(ma,-1.4,.6)}}
+  // ням-ням: на каждую бактерию — случайно 3, 4 или 5 «чопов»; если еда идёт подряд, жуёт без остановки, пока не съест всё
+  {const cd=.14/(1+.9*sugar()[1]);for(const p of prey)if(p.gulp!==undefined&&!p.chw){p.chw=1;const k=3+Math.floor(R(0,3));
+    if(MU.chew>0)MU.chewTot+=k;else{MU.chewTot=k;MU.chewE=0;MU.chewN=0;MU.chew=1}}
+   if(MU.chew>0&&MU.chewE+dt>=MU.chewTot*cd&&prey.some(p=>p.gulp!==undefined||p.slide!==undefined))MU.chewTot+=1; // ещё есть что жевать
+   MU.chewCd=cd}
+  let sh=0;if(MU.chew>0){MU.chewE+=dt;const cd=MU.chewCd,ph=MU.chewE/cd*TAU,n=Math.floor((ph+Math.PI)/TAU);
+   if(MU.chewE>=MU.chewTot*cd)MU.chew=0;else{sh=.5+.5*Math.cos(ph);lt*=.4}
+   if(n>MU.chewN&&n<=MU.chewTot){MU.chewN=n;chap();bodyPush(ma,-1.4,.6)}}
   MU.lip=(MU.lip||0)+(lt-(MU.lip||0))*(lt>(MU.lip||0)?.16:.08);
   MU.burp=(MU.burp||0)*.93;if(MU.burp>.1){sh*=.2;lt=Math.max(lt,.3)}
   const op=Math.min(1.3,(MU.open||.3)+(MU.burp||0)*.9),HWs=s*(.17+.14*Math.min(1,op))*(1-sh*.95);
@@ -1273,7 +1278,7 @@ function poke(x,y){
 
 // ---------- самообновление: сверяет версию с сайтом и перезагружается мимо кэша, если вышла новая ----------
 // APP_VER меняется при каждом изменении проекта
-const APP_VER='20261203095000';
+const APP_VER='20261203096000';
 {let last=0;
  async function check(){if(Date.now()-last<20000)return;last=Date.now();
   try{const r=await fetch('index.html?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;
