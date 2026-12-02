@@ -457,7 +457,7 @@ function draw(){
  [[.3,'rgba(17,17,17,.12)',.6],[.45,'rgba(17,17,17,.2)',.6],[.65,'rgba(17,17,17,.32)',.7],[1,INK,1.1+(A.br||0)*.7],[1.5,'rgba(17,17,17,.45)',.6],[2.4,'rgba(17,17,17,.3)',.6]]
   .forEach(([l,c,w])=>iso(l,c,w,x0,y0,x1,y1,6));
  // поток частиц цитоплазмы
- g.strokeStyle='rgba(17,17,17,.55)';g.lineWidth=.7;g.beginPath();
+ g.strokeStyle='rgba(17,17,17,.45)';g.lineWidth=.7;g.beginPath();
  for(const q of A.parts){const a=q.a+A.t*.35*q.s+(A.irot||0),r=q.r*s*.95,x=A.x+A.ox*(1-q.r)*1.2+Math.cos(a)*r+nz(q.a*90,q.r*90,A.t)*6,y=A.y+A.oy*(1-q.r)*1.2+Math.sin(a)*r;
   if(F(x,y)<1.05)continue;{const [nx,ny,nr]=nucC();if(Math.hypot(x-nx,y-ny)<nr*1.6)continue}const fa=a+Math.PI/2+nz(x,y,A.t)*.6;q.x=x;q.y=y;g.moveTo(x,y);g.lineTo(x+Math.cos(fa)*3,y+Math.sin(fa)*3)}g.stroke();
  // зёрна, которые сейчас звучат
@@ -753,7 +753,7 @@ function poke(x,y){
 
 // ---------- самообновление: сверяет версию с сайтом и перезагружается мимо кэша, если вышла новая ----------
 // APP_VER меняется при каждом изменении проекта
-const APP_VER='20261202220000';
+const APP_VER='20261202220500';
 {let last=0;
  async function check(){if(Date.now()-last<20000)return;last=Date.now();
   try{const r=await fetch('index.html?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;
