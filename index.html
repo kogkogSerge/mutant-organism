@@ -575,7 +575,7 @@ function softness(a){const t=A.t,s=SOFT;let k=.06*(.6+.4*Math.sin(t*.13+s.ph[0])
  // вытягивается вдоль движения: потащили — стал длиннее и уже, отпустили — медленно округляется
  {let da=a-s.sa;k+=s.st*Math.cos(2*da)}
  for(const d of s.dents){let da=a-d.a;while(da>Math.PI)da-=TAU;while(da<-Math.PI)da+=TAU;k-=d.amp*Math.sin(Math.PI*d.life)*Math.exp(-((da/d.w)**2))}
- if(typeof MU!=='undefined'&&MU.ax)for(const x of MU.ax){let da=a-(x.a+(A.rot||0));while(da>Math.PI)da-=TAU;while(da<-Math.PI)da+=TAU;k+=.04*(x.len??1)*Math.exp(-((da/.42)**2))}
+ if(typeof MU!=='undefined'&&MU.ax)for(const x of MU.ax){let da=a-(x.a+(A.rot||0)+(x.sw||0));while(da>Math.PI)da-=TAU;while(da<-Math.PI)da+=TAU;k+=.04*(x.len??1)*Math.exp(-((da/.42)**2))}
  return 1+k}
 function memb(){ // точки мембраны по кругу
  if(Math.random()<.007&&SOFT.dents.length<3)SOFT.dents.push({a:R(0,TAU),amp:R(.07,.12),w:R(.3,.5),life:0,sp:R(.003,.006)});
@@ -616,7 +616,13 @@ function mutUpdate(dt){
  for(const c of MU.chl){c.a+=dt*.25*c.s;c.gl*=.96}
  // аксоподии (от солнечника): к иглам прилипает добыча, игла звенит как струна
  // аксоподии (от солнечника): добыча прилипает намертво, игла вспыхивает и втягивается вместе с ней, потом отрастает
- for(const x of MU.ax){const xa=x.a+(A.rot||0);x.vib*=.95;x.cd-=dt;x.len=x.len??1;const r=memR2(xa),bx=A.x+Math.cos(xa)*r,by=A.y+Math.sin(xa)*r,L=S.size*.9;
+ // гребля иглами: волна бежит по кругу; резкий гребок назад толкает тело вперёд (к рту), медленный возврат — игла изогнута
+ {const ma0=MU.mouthA??((MU.flagA??Math.PI)+Math.PI),en=.45+.55*(A.lv?A.lv.s:1);MU.row=(MU.row||0)+dt*(2.6+(1-h)*1.2)*en;
+  MU.ax.forEach((x,i)=>{const sg=Math.sign(angD(x.a+(A.rot||0),ma0))||1,u=(((MU.row+i*1.05)/TAU)%1+1)%1,pw=u<.35,e=pw?u/.35:(u-.35)/.65,sm=e*e*(3-2*e),ss=pw?-1+2*sm:1-2*sm;
+   x.sw=sg*.3*ss*(x.hold?.2:1)*(x.len??1);x.bend=pw?0:Math.sin(e*Math.PI)*sg*(x.len??1);
+   if(pw&&!x.hold&&!ptr.drag&&(x.len??1)>.6){const k=.09*dt*en;A.mvx+=Math.cos(ma0)*k;A.mvy+=Math.sin(ma0)*k}
+   if(pw!==x.pw){x.pw=pw;if(pw&&Math.random()<.5)nz1(.18,{type:'lowpass',f:R(300,500),q:.8,vol:.012,pan:panX(A.x)})}})}
+ for(const x of MU.ax){const xa=x.a+(A.rot||0)+(x.sw||0);x.vib*=.95;x.cd-=dt;x.len=x.len??1;const r=memR2(xa),bx=A.x+Math.cos(xa)*r,by=A.y+Math.sin(xa)*r,L=S.size*.9;
   if(x.hold){const p=x.hold;if(!prey.includes(p)){x.hold=null}else{
     x.len+=(0-x.len)*Math.min(1,dt*.9); // сразу быстро, к концу замедляетсяx.cr=(x.cr||0)+dt;if(x.cr>.45){x.cr=0;crackle(1,.02,p.x,.02)} // поскрипывает, втягиваясь
     const d=Math.min(p.st,x.len)*L,tx=bx+Math.cos(xa)*d,ty=by+Math.sin(xa)*d;p.x+=(tx-p.x)*.25;p.y+=(ty-p.y)*.25;
@@ -663,8 +669,8 @@ function mutDraw(){ if(!S.mut||!MU.memb.length)return;
  g.strokeStyle='rgba(17,17,17,.55)';g.lineWidth=.7;g.beginPath();
  MU.memb.forEach(([x,y,a],i)=>{const w=Math.sin(A.t*14-i*.55)*.7,L=5+MU.cil*6;g.moveTo(x,y);g.lineTo(x+Math.cos(a+w)*L,y+Math.sin(a+w)*L)});g.stroke();
  // аксоподии
- for(const x of MU.ax){const xa=x.a+(A.rot||0);const r=memR2(xa),bx=A.x+Math.cos(xa)*r,by=A.y+Math.sin(xa)*r,L=s*.9*(x.len??1),nx=-Math.sin(xa),ny=Math.cos(xa),fl=x.flash||0;
-  g.beginPath();for(let k=0;k<=10;k++){const t=k/10,v=Math.sin(t*Math.PI)*Math.sin(A.t*40+k)*x.vib*4;g.lineTo(bx+Math.cos(xa)*L*t+nx*v,by+Math.sin(xa)*L*t+ny*v)}
+ for(const x of MU.ax){const xa=x.a+(A.rot||0)+(x.sw||0);const r=memR2(xa),bx=A.x+Math.cos(xa)*r,by=A.y+Math.sin(xa)*r,L=s*.9*(x.len??1),nx=-Math.sin(xa),ny=Math.cos(xa),fl=x.flash||0;
+  g.beginPath();for(let k=0;k<=10;k++){const t=k/10,v=Math.sin(t*Math.PI)*Math.sin(A.t*40+k)*x.vib*4+(x.bend||0)*t*t*s*.16;g.lineTo(bx+Math.cos(xa)*L*t+nx*v,by+Math.sin(xa)*L*t+ny*v)}
   g.strokeStyle=x.hold?`rgba(216,49,43,${.5+fl*.5})`:`rgba(17,17,17,${.5+x.vib*.5})`;g.lineWidth=x.hold?1.2:.8;g.stroke();
   for(let k=0;k<3;k++){const t=((A.t*(x.hold?-.4:.15)+k/3+3)%1);g.beginPath();g.arc(bx+Math.cos(xa)*L*t,by+Math.sin(xa)*L*t,1.4,0,TAU);g.fillStyle=x.hold?RED:INK;g.fill()}
   if(L>3){g.beginPath();g.arc(bx+Math.cos(xa)*L,by+Math.sin(xa)*L,2,0,TAU);g.fillStyle=x.hold||x.vib>.2?RED:INK;g.fill()}
@@ -863,8 +869,8 @@ function toonDraw(dt){
    for(let k=0;k<=24;k++){const t=k/24,v=Math.sin(MU.flag.ph*2-t*7)*t*14;P.push([fx+Math.cos(fa)*FL*t+nx*v,fy+Math.sin(fa)*FL*t+ny*v])}
    mk(P,{w:3.4,j:.8,seed:3})}
   // иглы-аксоподии с шариками на концах
-  for(const x of MU.ax){const xa=x.a+(A.rot||0),r=memR2(xa),bx=A.x+Math.cos(xa)*(r-4),by=A.y+Math.sin(xa)*(r-4),L=s*.9*(x.len??1)+4,nx=-Math.sin(xa),ny=Math.cos(xa),P=[];
-   for(let k=0;k<=6;k++){const t=k/6,v=Math.sin(t*Math.PI)*Math.sin(A.t*40+k)*x.vib*4;P.push([bx+Math.cos(xa)*L*t+nx*v,by+Math.sin(xa)*L*t+ny*v])}
+  for(const x of MU.ax){const xa=x.a+(A.rot||0)+(x.sw||0),r=memR2(xa),bx=A.x+Math.cos(xa)*(r-4),by=A.y+Math.sin(xa)*(r-4),L=s*.9*(x.len??1)+4,nx=-Math.sin(xa),ny=Math.cos(xa),P=[];
+   for(let k=0;k<=6;k++){const t=k/6,v=Math.sin(t*Math.PI)*Math.sin(A.t*40+k)*x.vib*4+(x.bend||0)*t*t*s*.16;P.push([bx+Math.cos(xa)*L*t+nx*v,by+Math.sin(xa)*L*t+ny*v])}
    mk(P,{w:3,c:x.hold?GUM:MK,j:.7,seed:x.a*10});
    if(L>8){const[tx,ty]=P[P.length-1];mc(tx,ty,5.2,{fill:x.hold||x.vib>.2?GUM:MK,w:2,seed:x.a});dot(tx-1.7,ty-1.7,1.5,'rgba(255,255,255,.85)')}}
   const TB=toonBody();TBc=TB;
@@ -1040,7 +1046,7 @@ function poke(x,y){
 
 // ---------- самообновление: сверяет версию с сайтом и перезагружается мимо кэша, если вышла новая ----------
 // APP_VER меняется при каждом изменении проекта
-const APP_VER='20261203020000';
+const APP_VER='20261203021000';
 {let last=0;
  async function check(){if(Date.now()-last<20000)return;last=Date.now();
   try{const r=await fetch('index.html?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;
