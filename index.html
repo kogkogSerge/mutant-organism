@@ -63,9 +63,13 @@ function makePaper(){
  pg.strokeStyle='rgba(17,17,17,.07)';pg.lineWidth=1;
  for(let x=24;x<W;x+=24)for(let y=24;y<H;y+=24)if(Math.random()<.18)pg.strokeRect(x,y,8,8);
  pg.font='italic 15px "Instrument Serif",serif';pg.fillStyle=INK;
- pg.fillText('STUDY № '+S.no,18,30);pg.font='9px Inter,sans-serif';pg.fillStyle='rgba(17,17,17,.6)';
- pg.fillText('FOR ONE SELF-PLAYING AMOEBA',18,44);pg.fillText('ad libitum · tempo depends on hunger',W-200,30);
+ // шапка теперь рисуется поверх в draw(), чтобы стоять на месте, пока бумага едет
 }
+// камера: мир сдвигается так, чтобы организм оставался в середине; CAM — сколько мир уже проехал.
+// бумага — плитка размером с экран, поэтому пометки на ней — в «бумажных» координатах
+const CAM={x:0,y:0};const PX=x=>((x-CAM.x)%W+W)%W,PY=y=>((y-CAM.y)%H+H)%H;
+function header(){g.font='italic 15px "Instrument Serif",serif';g.fillStyle=INK;g.fillText('STUDY № '+S.no,18,30);g.font='9px Inter,sans-serif';g.fillStyle='rgba(17,17,17,.6)';
+ g.fillText('FOR ONE SELF-PLAYING AMOEBA',18,44);g.fillText('ad libitum · tempo depends on hunger',W-200,30)}
 function rs(){D=devicePixelRatio||1;W=innerWidth;H=innerHeight;cv.width=W*D;cv.height=H*D;g.setTransform(D,0,0,D,0,0);makePaper()}
 rs();addEventListener('resize',rs);
 
@@ -84,7 +88,7 @@ function push(x,y,k){const dx=x-A.x,dy=y-A.y,d=Math.hypot(dx,dy)||1,R0=S.size*1.
 function envUpdate(dt){
  E.cd-=dt;
  // течения медленно дрейфуют и огибают амёбу
- for(const c of E.cur){c.ph+=dt*c.v*2;c.y+=c.dy;if(c.y<80||c.y>H-100)c.dy*=-1}
+ for(const c of E.cur){c.ph+=dt*c.v*2;c.y+=c.dy;if(Math.random()<.002)c.dy=R(-.04,.04)}
  // амёбу и добычу течение немного сносит
  if(!ptr.drag){A.x+=curAt(A.y)*.4;}
  for(const p of prey)p.vx+=curAt(p.y)*.02;
@@ -92,7 +96,7 @@ function envUpdate(dt){
  for(const q of E.sand){q.vx+=R(-.02,.02)+curAt(q.y)*.015;q.vy+=R(-.02,.02);
   const f=F(q.x,q.y);if(f>.5){const [px,py]=push(q.x,q.y,.5);q.vx+=px;q.vy+=py;
    q.cd-=dt;if(f>.85&&q.cd<=0&&E.cd<=0){q.cd=1.5;E.cd=.25;knock(300,.03,q.x);q.hit=1}}
-  q.vx*=.97;q.vy*=.97;q.x+=q.vx;q.y+=q.vy;if(q.x<-10)q.x=W+10;if(q.x>W+10)q.x=-10;q.y=Math.max(70,Math.min(H-80,q.y));q.hit=(q.hit||0)*.93}
+  q.vx*=.97;q.vy*=.97;q.x+=q.vx;q.y+=q.vy;if(q.x<-10)q.x=W+10;if(q.x>W+10)q.x=-10;if(q.y<-10)q.y=H+10;if(q.y>H+10)q.y=-10;q.hit=(q.hit||0)*.93}
  // водоросли качаются; амёба проходит сквозь, раздвигая их
  // водоросли — мягкие нити (верле): качаются, течение их несёт, амёба раздвигает
  for(const a of E.alg){a.ph+=dt*.8;const N=24,seg=a.len/N;let touch=0;
@@ -303,7 +307,19 @@ function avoidNuc(x,y,m=1.75){const [nx,ny,nr]=nucC(),dx=x-nx,dy=y-ny,d=Math.hyp
 function nucPts(){const n=S.notes.length,[nx,ny,nr]=nucC();
  return S.notes.map((d,i)=>{const a=i/n*TAU-Math.PI/2+A.t*.12,rr=nr*(.6+(((d%5)+5)%5)*.1);return[nx+Math.cos(a)*rr,ny+Math.sin(a)*rr,nx,ny,nr]})}
 let stamp=0;
+// камера плавно догоняет организм: сдвигаем на одну и ту же величину всё — его самого, его «желе», еду и среду
+function camFollow(){const cx=W/2,cy=(H+90)/2,dx=(cx-A.x)*.025,dy=(cy-A.y)*.025;if(Math.abs(dx)+Math.abs(dy)<.001)return;
+ const mv=o=>{if(o&&o.x!==undefined){o.x+=dx;o.y+=dy}};
+ A.x+=dx;A.y+=dy;CAM.x+=dx;CAM.y+=dy;
+ [SP.c,SP.inr,SP.cv,...SP.w,...SP.m].forEach(mv);A.pods.forEach(p=>{mv(p.sa);mv(p.sb)});A.vac.forEach(v=>mv(v.s));
+ prey.forEach(mv);A.burns.forEach(mv);(A.pores||[]).forEach(mv);A.drops.forEach(mv);E.sand.forEach(mv);E.bub.forEach(mv);
+ for(const f of flash){f[0]+=dx;f[1]+=dy}
+ for(const c of E.cur){c.x0+=dx;c.y+=dy;if(c.x0>W+20)c.x0-=W+c.len+40;if(c.x0+c.len<-20)c.x0+=W+c.len+40;if(c.y<-30)c.y+=H+60;if(c.y>H+30)c.y-=H+60}
+ for(const a of E.alg){a.x+=dx;a.y+=dy;let sx=0,sy=0;const m=a.len+30;if(a.x<-m)sx=W+2*m;if(a.x>W+m)sx=-(W+2*m);if(a.y<-m)sy=H+2*m;if(a.y>H+m)sy=-(H+2*m);a.x+=sx;a.y+=sy;
+  if(a.p)for(const q of a.p){q[0]+=dx+sx;q[1]+=dy+sy;q[2]+=dx+sx;q[3]+=dy+sy}}
+}
 function update(dt){
+ if(!ptr.drag)camFollow();
  const h=hunger();A.t+=dt*(.5+(1-h)*.4);
  let tgt=null,d=1e9;for(const p of prey){const dd=Math.hypot(p.x-A.x,p.y-A.y);if(dd<d){d=dd;tgt=p}}
  if(tgt&&d<S.size*4.5){const a=Math.atan2(tgt.y-A.y,tgt.x-A.x);let p=A.pods.find(p=>p.food===tgt);
@@ -324,9 +340,9 @@ function update(dt){
  A.x+=A.mvx;A.y+=A.mvy;
  if(ptr.drag){}
  else{A.x+=mx*.0035;A.y+=my*.0035;
-  // медленно возвращается к середине свободного поля (между шапкой и кнопками); рядом с центром — свободно гуляет
-  const cx=W/2,cy=(H+90)/2,dx=cx-A.x,dy=cy-A.y,d=Math.hypot(dx,dy),dz=Math.min(W,H)*.08;
-  if(d>dz){const k=.003*(d-dz)/d;A.x+=dx*k;A.y+=dy*k}}
+  // плывёт по своим делам: курс медленно блуждает, скорость то растёт, то почти замирает; голодный плывёт бодрее — ищет еду
+  A.hd=(A.hd??R(0,TAU))+R(-.012,.012)+Math.sin(A.t*.05)*.002;const sw=(.18+.22*Math.max(0,Math.sin(A.t*.06+1)))*(1+h*.5);
+  A.x+=Math.cos(A.hd)*sw;A.y+=Math.sin(A.hd)*sw}
  A.dvx+=((A.x-px)-A.dvx)*.15;A.dvy+=((A.y-py)-A.dvy)*.15;
  A.stir+=(Math.min(1,Math.hypot(A.dvx,A.dvy)/8)-A.stir)*.08;A.flinch*=.97;A.volv=(A.volv||0)+((A.cvf||0)+(typeof MU!=='undefined'?MU.cv2||0:0))*.00006;
  for(const d of A.drops){d.x+=d.vx;d.y+=d.vy;d.vx*=.97;d.vy*=.97;d.life-=.008}A.drops=A.drops.filter(d=>d.life>0);if(A.pores){for(const q of A.pores)q.life-=.03;A.pores=A.pores.filter(q=>q.life>0)}
@@ -352,7 +368,7 @@ function update(dt){
   // водоворот ресничек у рта затягивает добычу по спирали
   const m=mouth(),mx=p.x-m.ox,my=p.y-m.oy,md=Math.hypot(mx,my)||1,VR=S.size*2.2;
   if(md<VR){const k=1-md/VR;p.vx+=(-mx/md*.05-my/md*.07)*k;p.vy+=(-my/md*.05+mx/md*.07)*k;MU.vort=Math.max(MU.vort,k)}
-  p.vx*=.97;p.vy*=.97;p.x=Math.max(15,Math.min(W-15,p.x+p.vx));p.y=Math.max(70,Math.min(H-80,p.y+p.vy));
+  p.vx*=.97;p.vy*=.97;p.x+=p.vx;p.y+=p.vy;{const M=30;if(p.x<-M)p.x+=W+2*M;if(p.x>W+M)p.x-=W+2*M;if(p.y<-M)p.y+=H+2*M;if(p.y>H+M)p.y-=H+2*M}
   if(md<12){p.gulp=0;bodyPush(MU.mouthA,3,.5);thud(.12,p.x,140);rustle(.5,.04,p.x,600,150);continue}
   if(F(p.x,p.y)>.95){p.carry=Math.atan2(p.y-A.y,p.x-A.x);p.vx=p.vy=0;knock(700,.03,p.x)} // коснулась тела — подхвачена ресничками
  }
@@ -391,7 +407,7 @@ function update(dt){
  for(const q of A.parts)if(q.hl)q.hl*=.92;
  A.burst*=.96;for(let i=0;i<A.pulse.length;i++)A.pulse[i]*=.94;flash.forEach(f=>f[2]*=.93);flash=flash.filter(f=>f[2]>.05);
  // партитура растёт: след организма остаётся на бумаге
- stamp+=dt;if(stamp>.6){stamp=0;pg.fillStyle='rgba(17,17,17,.12)';pg.beginPath();pg.arc(A.x+R(-3,3),A.y+R(-3,3),1,0,TAU);pg.fill()}
+ stamp+=dt;if(stamp>.6){stamp=0;pg.fillStyle='rgba(17,17,17,.12)';pg.beginPath();pg.arc(PX(A.x)+R(-3,3),PY(A.y)+R(-3,3),1,0,TAU);pg.fill()}
  if(ac){pad.forEach(p=>p.gain.setTargetAtTime(muted?0:.8*(1-h*.5),ac.currentTime,1));HISS.gain.setTargetAtTime(muted?0:1,ac.currentTime,.5)}
  envUpdate(dt);clock(dt);
 }
@@ -402,8 +418,8 @@ function engulf(p){
  S.fed=Date.now();S.eaten++;S.grow=(S.grow||0)+1;
  S.notes.splice(Math.floor(R(1,S.notes.length+1)),0,p.deg);if(S.notes.length>9)S.notes.splice(1,1);save();
  // пометка на партитуре
- pg.strokeStyle=INK;pg.lineWidth=.8;pg.beginPath();pg.moveTo(p.x-4,p.y-4);pg.lineTo(p.x+4,p.y+4);pg.moveTo(p.x+4,p.y-4);pg.lineTo(p.x-4,p.y+4);pg.stroke();
- pg.font='9px Inter,sans-serif';pg.fillStyle='rgba(17,17,17,.6)';pg.fillText(String(S.eaten).padStart(2,'0'),p.x+6,p.y-5);
+ {const qx=PX(p.x),qy=PY(p.y);pg.strokeStyle=INK;pg.lineWidth=.8;pg.beginPath();pg.moveTo(qx-4,qy-4);pg.lineTo(qx+4,qy+4);pg.moveTo(qx+4,qy-4);pg.lineTo(qx-4,qy+4);pg.stroke();
+ pg.font='9px Inter,sans-serif';pg.fillStyle='rgba(17,17,17,.6)';pg.fillText(String(S.eaten).padStart(2,'0'),qx+6,qy-5)}
  tone(freq(p.deg),{vol:.08,len:4,bright:.3,att:.4,pan:panX(p.x)});
 }
 
@@ -433,7 +449,8 @@ function iso(level,style,w,x0,y0,x1,y1,cs){
 }
 function tiny(t,x,y,a=.65){g.font='9px Inter,sans-serif';g.fillStyle=`rgba(17,17,17,${a})`;g.fillText(t,x,y)}
 function draw(){
- g.drawImage(paper,0,0,W,H);envDraw();
+ {const ox=((CAM.x%W)+W)%W,oy=((CAM.y%H)+H)%H;g.drawImage(paper,ox-W,oy-H,W,H);g.drawImage(paper,ox,oy-H,W,H);g.drawImage(paper,ox-W,oy,W,H);g.drawImage(paper,ox,oy,W,H)}
+ header();envDraw();
  const s=S.size,ext=s*2.9,x0=A.x-ext,y0=A.y-ext,x1=A.x+ext,y1=A.y+ext;
  // изолинии поля: ореол → мембрана → внутренние слои
  [[.3,'rgba(17,17,17,.12)',.6],[.45,'rgba(17,17,17,.2)',.6],[.65,'rgba(17,17,17,.32)',.7],[1,INK,1.1+(A.br||0)*.7],[1.5,'rgba(17,17,17,.45)',.6],[2.4,'rgba(17,17,17,.3)',.6]]
@@ -586,7 +603,7 @@ function defecate(){const [x,y,,,a]=procT(),f=Math.max(.35,MU.sac||0);MU.sac=0;M
  for(let i=0;i<Math.round(14*f);i++){const aa=a+R(-.25,.25),sp=R(1.6,3.2);A.drops.push({x,y,vx:Math.cos(aa)*sp,vy:Math.sin(aa)*sp,life:1,r:R(1,4.2),waste:1})}
  thud(.18*f+.05,x,75);rustle(.7,.06*f,x,300,100);
  // бурый след остаётся на бумаге
- setTimeout(()=>{pg.fillStyle='rgba(122,82,48,.55)';for(let i=0;i<10;i++){const r=R(4,26),aa=a+R(-.35,.35);pg.beginPath();pg.arc(x+Math.cos(aa)*r,y+Math.sin(aa)*r,R(.8,2),0,TAU);pg.fill()}},500)}
+ const qx=PX(x),qy=PY(y);setTimeout(()=>{pg.fillStyle='rgba(122,82,48,.55)';for(let i=0;i<10;i++){const r=R(4,26),aa=a+R(-.35,.35);pg.beginPath();pg.arc(qx+Math.cos(aa)*r,qy+Math.sin(aa)*r,R(.8,2),0,TAU);pg.fill()}},500)}
 function mutBeat(){ if(!S.mut)return;
  if(beat%4===0&&Math.random()<.7){tone(freq(S.notes[nucStep]-3),{vol:.04,dub:.2,len:5,bright:.15,att:.6,pan:panX(A.x)});MU.mic=1}
  if(beat%8===3){const c=MU.chl[Math.floor(R(0,MU.chl.length))];c.gl=1;tone(freq(5+[0,2,4][Math.floor(R(0,3))]),{vol:.022,dub:.2,len:6,bright:.35,att:1.5,pan:panX(A.x)})}
@@ -735,7 +752,7 @@ function poke(x,y){
 
 // ---------- самообновление: сверяет версию с сайтом и перезагружается мимо кэша, если вышла новая ----------
 // APP_VER меняется при каждом изменении проекта
-const APP_VER='20261202214000';
+const APP_VER='20261202215000';
 {let last=0;
  async function check(){if(Date.now()-last<20000)return;last=Date.now();
   try{const r=await fetch('index.html?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;
