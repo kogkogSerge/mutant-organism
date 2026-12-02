@@ -1,6 +1,12 @@
 <!DOCTYPE html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Study for one amoeba</title>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Study for one mutant</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#eeebe3">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Mutant">
 <style>
 /* VOICE: современная графическая партитура, тихо и плотно
    IDEA: живой организм как партитура, которую читает красная линия
@@ -11,6 +17,7 @@
 :root{color-scheme:light}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;background:#eeebe3;color:#111;font:400 13px/1.4 Inter,system-ui,sans-serif;overflow:hidden}
+[hidden]{display:none!important}
 canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
 .bar{position:fixed;left:0;right:0;bottom:max(12px,env(safe-area-inset-bottom));display:flex;justify-content:center;flex-wrap:wrap;gap:8px;padding:0 10px}
 button{font:italic 16px 'Instrument Serif',serif;color:#111;background:#eeebe3;border:1px solid #111;border-radius:0;padding:8px 16px;min-height:44px;cursor:pointer}
@@ -20,7 +27,12 @@ button:focus-visible{outline:2px solid #d8312b;outline-offset:2px}
 </style></head><body>
 <canvas id="c"></canvas>
 <button id="go">начать партитуру</button>
-<div class="bar"><button id="feed">покормить</button><button id="mute">звук</button><button id="reset">новая</button></div>
+<div class="bar"><button id="feed">покормить</button><button id="mute">звук</button><button id="reset">новая</button><button id="inst" hidden>установить</button></div>
+<div id="ihelp" hidden style="position:fixed;inset:0;z-index:5;background:rgba(238,235,227,.96);display:flex;align-items:center;justify-content:center;padding:24px">
+ <div style="max-width:340px;font:16px/1.5 Inter,sans-serif;color:#111"><p style="font:italic 26px 'Instrument Serif',serif;margin:0 0 12px">Установить на телефон</p>
+ <p style="margin:0 0 10px"><b>iPhone (Safari):</b> нажмите «Поделиться» внизу экрана, затем «На экран „Домой“».</p>
+ <p style="margin:0 0 18px"><b>Android (Chrome):</b> меню ⋮ вверху справа, затем «Установить приложение» или «Добавить на главный экран».</p>
+ <button id="ihclose">понятно</button></div></div>
 <script>
 {
 const cv=document.getElementById('c'),g=cv.getContext('2d');let W,H,D;
@@ -652,4 +664,15 @@ function poke(x,y){
  }
 }
 }
+</script>
+<script>
+// приложение на телефоне: офлайн-кэш и кнопка установки
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+{const btn=document.getElementById('inst'),help=document.getElementById('ihelp');let dp=null;
+ const standalone=matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone;
+ if(!standalone)btn.hidden=false;
+ addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;btn.hidden=false});
+ btn.onclick=async()=>{if(dp){dp.prompt();try{await dp.userChoice}catch(_){}dp=null;btn.hidden=true}else help.hidden=false};
+ document.getElementById('ihclose').onclick=()=>{help.hidden=true};
+ addEventListener('appinstalled',()=>{btn.hidden=true})}
 </script></body></html>
