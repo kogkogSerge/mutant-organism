@@ -161,10 +161,10 @@ function balls(){A.volv=((A.volv||0)-(A.vol||0)*.006)*.86;A.vol=(A.vol||0)+A.vol
  // поверхностное кольцо: самая мягкая часть, рябит от любого толчка
  for(let i=0;i<12;i++){const a=i/12*TAU+A.t*.1,r=s*.62*(1+.06*Math.sin(A.t*2+i*1.7));const o=spr(SP.m[i],A.x+Math.cos(a)*r,A.y+Math.sin(a)*r,.014,.94);b.push([o.x,o.y,s*.2])} // разная упругость долей
  for(const p of A.pods){p.fd=(p.fd??0)+((p.dead?0:1)-(p.fd??0))*.025;const L=s*.45+p.len;p.sa=p.sa||{};p.sb=p.sb||{};
-  const t=spr(p.sa,A.x+Math.cos(p.a)*L,A.y+Math.sin(p.a)*L,.03,.86),m=spr(p.sb,A.x+Math.cos(p.a)*L*.6,A.y+Math.sin(p.a)*L*.6,.05,.85);
+  const t=spr(p.sa,A.x+Math.cos(p.a)*L,A.y+Math.sin(p.a)*L,.018,.88),m=spr(p.sb,A.x+Math.cos(p.a)*L*.6,A.y+Math.sin(p.a)*L*.6,.03,.87);
   // ложноножка — непрерывная цепочка шаров по изогнутой линии от тела до кончика:
   // шаги между шарами меньше их радиуса, поэтому выступ тянется и гнётся, но не отрывается
-  const x0=A.x+Math.cos(p.a)*s*.3,y0=A.y+Math.sin(p.a)*s*.3,r0=s*.27,r1=s*(.14+.18*Math.min(1,p.len/(s*.8)));
+  const x0=A.x+Math.cos(p.a)*s*.3,y0=A.y+Math.sin(p.a)*s*.3,r0=s*.32,r1=s*(.22+.14*Math.min(1,p.len/(s*.6)));
   const ln=Math.hypot(m.x-x0,m.y-y0)+Math.hypot(t.x-m.x,t.y-m.y),n=Math.min(18,Math.max(2,Math.ceil(ln/(r1*1.1))));
   for(let i=1;i<=n;i++){const u=i/n,v=1-u;b.push([v*v*x0+2*v*u*m.x+u*u*t.x,v*v*y0+2*v*u*m.y+u*u*t.y,(r0+(r1-r0)*u)*p.fd])}}
  // ротовая впадина: «минус-шар» продавливает мембрану внутрь, края воронки — сама мембрана
@@ -324,9 +324,9 @@ function update(dt){
  let tgt=null,d=1e9;for(const p of prey){const dd=Math.hypot(p.x-A.x,p.y-A.y);if(dd<d){d=dd;tgt=p}}
  if(tgt&&d<S.size*4.5){const a=Math.atan2(tgt.y-A.y,tgt.x-A.x);let p=A.pods.find(p=>p.food===tgt);
   if(!p&&A.pods.filter(q=>!q.dead).length<3){p={a,len:0,tl:0,food:tgt};A.pods.push(p)}
-  if(p){let da=a-p.a;while(da>Math.PI)da-=TAU;while(da<-Math.PI)da+=TAU;p.a+=da*.05;p.tl=Math.min(S.size*1.4,Math.max(0,d-S.size*.5))}}
- if(Math.random()<.004&&A.pods.filter(q=>!q.dead).length<3)A.pods.push({a:R(0,TAU),len:0,tl:R(10,S.size*.6),wander:1});
- for(const p of A.pods){p.len+=(p.tl-p.len)*.025;if(p.wander){p.wander-=.004;if(p.wander<.3)p.tl=0}
+  if(p){let da=a-p.a;while(da>Math.PI)da-=TAU;while(da<-Math.PI)da+=TAU;p.a+=da*.05;p.tl=Math.min(S.size*.75,Math.max(0,(d-S.size*.6)*.6))}}
+ if(Math.random()<.004&&A.pods.filter(q=>!q.dead).length<3)A.pods.push({a:R(0,TAU),len:0,tl:R(8,S.size*.35),wander:1});
+ for(const p of A.pods){p.len+=(p.tl-p.len)*.01;if(p.wander){p.wander-=.004;if(p.wander<.3)p.tl=0}
   if(p.food&&!prey.includes(p.food)){p.food=null;p.tl=0;p.wander=.2}
   if(ac&&p.v===undefined)p.v=podVoice();
   if(p.v){const t=ac.currentTime,k=Math.min(1,p.len/(S.size*1.2)),tx=A.x+Math.cos(p.a)*(S.size+p.len);
@@ -341,7 +341,8 @@ function update(dt){
  if(ptr.drag){}
  else{A.x+=mx*.0035;A.y+=my*.0035;
   // плывёт по своим делам: курс медленно блуждает, скорость то растёт, то почти замирает; голодный плывёт бодрее — ищет еду
-  A.hd=(A.hd??R(0,TAU))+R(-.012,.012)+Math.sin(A.t*.05)*.002;const sw=(.18+.22*Math.max(0,Math.sin(A.t*.06+1)))*(1+h*.5);
+  A.hd=(A.hd??R(0,TAU))+R(-.012,.012)+Math.sin(A.t*.05)*.002;
+  if(typeof MU!=='undefined'&&MU.tgt&&MU.mouthA!==undefined){let dd=MU.mouthA-A.hd;while(dd>Math.PI)dd-=TAU;while(dd<-Math.PI)dd+=TAU;A.hd+=dd*.012}const sw=(.18+.22*Math.max(0,Math.sin(A.t*.06+1)))*(1+h*.5);
   A.x+=Math.cos(A.hd)*sw;A.y+=Math.sin(A.hd)*sw}
  A.dvx+=((A.x-px)-A.dvx)*.15;A.dvy+=((A.y-py)-A.dvy)*.15;
  A.stir+=(Math.min(1,Math.hypot(A.dvx,A.dvy)/8)-A.stir)*.08;A.flinch*=.97;A.volv=(A.volv||0)+((A.cvf||0)+(typeof MU!=='undefined'?MU.cv2||0:0))*.00006;
@@ -556,8 +557,8 @@ function mutUpdate(dt){
  if(cyc!==MU.flag.last){MU.flag.last=cyc;const fa=MU.flagA??Math.PI;if(!ptr.drag){A.mvx-=Math.cos(fa)*.12;A.mvy-=Math.sin(fa)*.12}
   if(cyc%2===0)nz1(.25,{type:'lowpass',f:220,q:6,vol:.09,pan:panX(A.x)})}
  // глазок поворачивает жгутик назад от ближайшей еды
- let tg=null,d=1e9;for(const p of prey){const dd=Math.hypot(p.x-A.x,p.y-A.y);if(dd<d){d=dd;tg=p}}
- const want=tg?Math.atan2(A.y-tg.y,A.x-tg.x):(MU.flagA??Math.PI)+Math.sin(A.t*.3)*.01;
+ let tg=null,d=1e9;for(const p of prey){const dd=Math.hypot(p.x-A.x,p.y-A.y);if(dd<d){d=dd;tg=p}}if(d>S.size*6)tg=null;MU.tgt=tg;
+ const want=tg?Math.atan2(A.y-tg.y,A.x-tg.x):(A.hd??0)+Math.PI+Math.sin(A.t*.21)*.55+Math.sin(A.t*.083+2)*.4;
  let da=want-(MU.flagA??Math.PI);while(da>Math.PI)da-=TAU;while(da<-Math.PI)da+=TAU;MU.flagA=(MU.flagA??Math.PI)+da*.01;MU.eye*=.95;
  A.rot=MU.flagA-Math.PI;A.irotv=((A.irotv||0)+(A.rot-(A.irot??A.rot))*.012)*.9;A.irot=(A.irot??A.rot)+A.irotv; // внутренности доворачиваются с запаздыванием
  // рот (от туфельки) — напротив жгутика, смотрит на еду
@@ -752,7 +753,7 @@ function poke(x,y){
 
 // ---------- самообновление: сверяет версию с сайтом и перезагружается мимо кэша, если вышла новая ----------
 // APP_VER меняется при каждом изменении проекта
-const APP_VER='20261202215000';
+const APP_VER='20261202215500';
 {let last=0;
  async function check(){if(Date.now()-last<20000)return;last=Date.now();
   try{const r=await fetch('index.html?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;
