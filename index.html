@@ -76,6 +76,7 @@ function fresh(par){let notes=[0,2,4,7],gen=1,inh=[];
 let S;try{S=JSON.parse(localStorage.getItem(KEY))||fresh()}catch(_){S=fresh()}
 S.mut=true;if(S.grow===undefined){S.grow=Math.max(0,(S.size||62)-62)}S.size=62;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(_){}};save();
+const energy=()=>1-hunger()+(S.over||0)*.5; // 0..1.5, норма до 1
 const hunger=()=>Math.min(1,(Date.now()-S.fed)/(1000*60*20));
 
 // ---------- бумага: фон-партитура, растёт со временем ----------
@@ -370,9 +371,12 @@ function update(dt){
  else{A.x+=mx*.0035;A.y+=my*.0035;
   // плывёт по своим делам: курс медленно блуждает, скорость то растёт, то почти замирает; голодный плывёт бодрее — ищет еду
   A.hd=(A.hd??R(0,TAU))+R(-.012,.012)+Math.sin(A.t*.05)*.002;
-  if(typeof MU!=='undefined'&&MU.tgt&&MU.mouthA!==undefined){let dd=MU.mouthA-A.hd;while(dd>Math.PI)dd-=TAU;while(dd<-Math.PI)dd+=TAU;A.hd+=dd*.012}const sw=(.18+.22*Math.max(0,Math.sin(A.t*.06+1)))*(1+h*.5)*(.5+.5*(A.lv?A.lv.s:1))*(1-.4*Math.max(0,Math.min(1,((A.lv&&A.lv.F)??1)-1.2)));
+  if(typeof MU!=='undefined'&&MU.tgt&&MU.mouthA!==undefined){let dd=MU.mouthA-A.hd;while(dd>Math.PI)dd-=TAU;while(dd<-Math.PI)dd+=TAU;A.hd+=dd*.012}const sw=(.18+.22*Math.max(0,Math.sin(A.t*.06+1)))*(1+h*.5)*(.5+.5*(A.lv?A.lv.s:1))*(1-.4*Math.max(0,Math.min(1,((A.lv&&A.lv.F)??1)-1.2)))*(1+1.2*(S.over||0));
+  // перебор энергии: мечется, дёргается, тело трясётся
+  {const o=S.over||0;if(o>.02){A.hd+=R(-.25,.25)*o;if(Math.random()<dt*3*o){const a=R(0,TAU),k=R(1,2.5)*o;A.mvx+=Math.cos(a)*k;A.mvy+=Math.sin(a)*k;thud(.04,A.x,R(90,140))}kick(.9*o)}}
   A.x+=Math.cos(A.hd)*sw;A.y+=Math.sin(A.hd)*sw}
  A.dvx+=((A.x-px)-A.dvx)*.15;A.dvy+=((A.y-py)-A.dvy)*.15;
+ S.over=Math.max(0,(S.over||0)-dt/90); // перебор проходит примерно за полторы минуты
  A.stir+=(Math.min(1,Math.hypot(A.dvx,A.dvy)/8)-A.stir)*.08;A.flinch*=.97;A.volv=(A.volv||0)+((A.cvf||0)+(typeof MU!=='undefined'?MU.cv2||0:0))*.00006;
  for(const d of A.drops){d.x+=d.vx;d.y+=d.vy;d.vx*=.97;d.vy*=.97;d.life-=d.bub?.006:.008;if(d.bub){d.vy-=.01;d.vx+=R(-.04,.04)}}A.drops=A.drops.filter(d=>d.life>0);if(A.pores){for(const q of A.pores)q.life-=.03;A.pores=A.pores.filter(q=>q.life>0)}
  {const x0=S.size,x1=W-S.size,y0=200,y1=H-110;
@@ -464,6 +468,7 @@ function engulf(p){
  prey.splice(prey.indexOf(p),1);
  const a=Math.atan2(p.y-A.y,p.x-A.x),d=Math.min(1,Math.hypot(p.x-A.x,p.y-A.y)/S.size);
  A.vac.push({kind:p.k,a:a-(A.irot||0),d,td:R(.3,.6),dig:1,deg:p.deg,c:p.c,id:S.eaten+1,k:[3,5,7,6][Math.floor(R(0,4))],off:Math.floor(R(0,8)),hit:0,spin:0,rot:0});
+ if(hunger()<.15)S.over=Math.min(1,(S.over||0)+.25); // ел, будучи сытым — перебор энергии
  S.fed=Date.now();S.eaten++;S.grow=(S.grow||0)+1;
  S.notes.splice(Math.floor(R(1,S.notes.length+1)),0,p.deg);if(S.notes.length>9)S.notes.splice(1,1);save();
  // пометка на партитуре
@@ -628,7 +633,7 @@ function mutUpdate(dt){
  // аксоподии (от солнечника): к иглам прилипает добыча, игла звенит как струна
  // аксоподии (от солнечника): добыча прилипает намертво, игла вспыхивает и втягивается вместе с ней, потом отрастает
  // гребля иглами: волна бежит по кругу; резкий гребок назад толкает тело вперёд (к рту), медленный возврат — игла изогнута
- {const ma0=MU.mouthA??((MU.flagA??Math.PI)+Math.PI),en=.45+.55*(A.lv?A.lv.s:1);const[sLo,sHi]=sugar();MU.row=(MU.row||0)+dt*(2.6+(1-h)*1.2)*en*(1-.55*sLo+.8*sHi);
+ {const ma0=MU.mouthA??((MU.flagA??Math.PI)+Math.PI),en=.45+.55*(A.lv?A.lv.s:1);const[sLo,sHi]=sugar();MU.row=(MU.row||0)+dt*(2.6+(1-h)*1.2)*en*(1-.55*sLo+.8*sHi+1.2*(S.over||0));
   MU.ax.forEach((x,i)=>{const sg=Math.sign(angD(x.a+(A.rot||0),ma0))||1,u=(((MU.row+i*1.05)/TAU)%1+1)%1,pw=u<.35,e=pw?u/.35:(u-.35)/.65,sm=e*e*(3-2*e),ss=pw?-1+2*sm:1-2*sm;
    const xa0=x.a+(A.rot||0),bx0=A.x+Math.cos(xa0)*memR2(xa0),by0=A.y+Math.sin(xa0)*memR2(xa0),Lr=S.size*.9;let aim=null,ad=1e9;
    if(!x.hold)for(const p of prey){if(p.carry!==undefined||p.gulp!==undefined||p.st!==undefined||p.slide!==undefined)continue;const d=Math.hypot(p.x-bx0,p.y-by0),da2=angD(Math.atan2(p.y-by0,p.x-bx0),xa0);
@@ -1031,6 +1036,12 @@ function toonDraw(dt){
  for(const[x,y,a]of flash){g.globalAlpha=a;mc(x,y,7+(1-a)*14,{c:PINKM,w:2,streak:false});g.globalAlpha=1}
 }
 
+// шкала с зоной нормы: светло-зелёная полоса — норма, кружок — где он сейчас
+function normBar(x,y,w,h,v,n0,n1,col,seed){v=Math.max(0,Math.min(1,v));mk(rrPts(x,y,w,h,h/2),{closed:true,fill:'#fff',w:2,j:.5,seed,streak:false});
+ g.fillStyle='rgba(140,207,94,.35)';g.fillRect(x+w*n0,y+2,w*(n1-n0),h-4);
+ if(v>.02)mk(rrPts(x+2,y+2.5,Math.max(h-5,(w-4)*v),h-5,(h-5)/2),{closed:true,fill:col,c:null,j:.4,seed:seed+1});
+ for(const n of[n0,n1])mk([[x+w*n,y-3],[x+w*n,y+h+3]],{c:'#5fae3a',w:2.4,j:.3,seed:seed+3,streak:false});
+ mc(x+w*v,y+h/2,h*.55,{fill:'#fff',w:1.8,seed:seed+2,streak:false})}
 function toonInfo(dt){JM=1;
  histT+=dt;const h=hunger();if(histT>1.5||!HIST.length){histT=0;HIST.push(1-h);if(HIST.length>90)HIST.shift()}
  g.save();g.fillStyle=MK;g.textAlign='left';
@@ -1046,9 +1057,8 @@ function toonInfo(dt){JM=1;
  const y0=80,ch=62,gap=6,av=W-24-gap*3,fr=[.3,.17,.28,.25];let xx=12;const bx=fr.map(f=>{const r=[xx,f*av];xx+=f*av+gap;return r});
  const lab=(t,x,y,fs=13)=>{g.font=fs+'px '+HF;g.fillStyle=MK;g.fillText(t,x,y)};
  bx.forEach(([x,w],i)=>wbox(x,y0,w,ch,14,160+i*7,'rgba(253,243,230,.92)'));
- {const[x,w]=bx[0];lab('ENERGY',x+10,y0+21);g.font='22px '+HF;g.fillStyle=h>.6?GUM:MK;g.textAlign='right';g.fillText(Math.round((1-h)*100)+'%',x+w-10,y0+24);g.textAlign='left';
-  mk(rrPts(x+10,y0+34,w-20,13,6.5),{closed:true,fill:'#fff',w:2,j:.6,seed:170,streak:false});
-  if(1-h>.02)mk(rrPts(x+12.5,y0+36.5,(w-25)*(1-h),8,4),{closed:true,fill:PINKM,c:null,j:.5,seed:171})}
+ {const[x,w]=bx[0],E=energy(),bad=E<.4||E>1.02;lab('ENERGY',x+10,y0+21);g.font='22px '+HF;g.fillStyle=bad?GUM:MK;g.textAlign='right';g.fillText(Math.round(E*100)+'%',x+w-10,y0+24);g.textAlign='left';
+  normBar(x+10,y0+34,w-20,13,E/1.5,.4/1.5,1/1.5,bad?GUM:PINKM,170)}
  {const[x,w]=bx[1],r=Math.max(8,Math.min(ch*.3,(w-16)*.4)),cx=x+w-r-9,cy=y0+ch-r-9;lab('H₂O',x+9,y0+19);
   mc(cx,cy,r,{fill:'#fff',w:2,seed:180,streak:false});g.beginPath();g.arc(cx,cy,r,-Math.PI/2,-Math.PI/2+A.cvf*TAU);g.strokeStyle=WBLU;g.lineWidth=5;g.lineCap='round';g.stroke();
   g.font='14px '+HF;g.fillStyle=MK;g.textAlign='center';g.fillText(Math.round(A.cvf*100),cx,cy+5);g.textAlign='left'}
@@ -1062,9 +1072,11 @@ function toonInfo(dt){JM=1;
  const age=Math.floor((Date.now()-S.born)/60000),bpm=Math.round(50-h*16);
  {const t=`SIZE ${Math.round((62+(S.grow||0))*4)} µm · EATEN ${S.eaten} · AGE ${age<60?age+'′':Math.floor(age/60)+'h'+(age%60)+'′'} · ${bpm} BPM · STIR ${A.stir.toFixed(2)}`;
   let fs=15;g.font=fs+'px '+HF;while(fs>9&&g.measureText(t).width>W-28){fs--;g.font=fs+'px '+HF}g.fillStyle=MK;g.fillText(t,14,y0+ch+22)}
- {const c={'палочка':0,'жгутиконосец':0,'диатомея':0};for(const q of A.res)c[q.k]++;let lx=14;
-  [['палочка','белки'],['жгутиконосец','сахара'],['диатомея','жиры']].forEach(([k,nm],i)=>{mk(rrPts(lx,y0+ch+33,14,14,4),{closed:true,fill:RES[k][1],w:1.8,j:.4,seed:220+i,streak:false});
-   g.font='16px '+RF;g.fillStyle=MK;const t=nm+' '+c[k];g.fillText(t,lx+20,y0+ch+45);lx+=20+g.measureText(t).width+22})}
+ // запасы: шкала 0..2.4, посередине зона нормы; вышел из нормы — шкала красная, подпись «мало»/«много»
+ {const L=A.lv||{},cw=(W-24-16)/3;[['палочка','белки',L.P],['жгутиконосец','сахар',L.S],['диатомея','жиры',L.F]].forEach(([k,nm,v],i)=>{v=v??1;const x=12+i*(cw+8),y=y0+ch+30,lo=v<.55,hi=v>1.3;
+   dot(x+6,y+7,5,RES[k][1]);g.font='15px '+RF;g.fillStyle=MK;g.fillText(nm,x+15,y+12);const tw=g.measureText(nm).width+20;
+   normBar(x+tw,y+1,cw-tw,12,v/2.4,.55/2.4,1.3/2.4,lo||hi?GUM:RES[k][1],230+i*5);
+   if(lo||hi){g.font='12px '+HF;g.fillStyle=GUM;g.textAlign='right';g.fillText(lo?'мало':'много',x+cw,y+26);g.textAlign='left'}})}
  g.restore();
 }
 function setToon(on){TOON=on;TBc=null;try{localStorage.setItem(TK,on?'1':'0')}catch(_){}document.body.classList.toggle('toon',on);
@@ -1115,7 +1127,7 @@ function poke(x,y){
 
 // ---------- самообновление: сверяет версию с сайтом и перезагружается мимо кэша, если вышла новая ----------
 // APP_VER меняется при каждом изменении проекта
-const APP_VER='20261203036000';
+const APP_VER='20261203037000';
 {let last=0;
  async function check(){if(Date.now()-last<20000)return;last=Date.now();
   try{const r=await fetch('index.html?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;
