@@ -789,11 +789,11 @@ function toonEnv(){
   if(q.hit>.05){g.globalAlpha=q.hit;mc(q.x,q.y,z+(1-q.hit)*10,{c:PINKM,w:1.8,streak:false});g.globalAlpha=1}}
  for(const b of E.bub){const r=b.pop?b.r+(1-b.life)*8:b.r+1;g.globalAlpha=Math.max(0,b.life);mc(b.x,b.y,r,{fill:b.pop?null:'rgba(255,255,255,.7)',c:'#6a3a8a',w:2,streak:false,seed:b.ph|0});if(!b.pop)dot(b.x-r*.35,b.y-r*.35,r*.25,'#fff');g.globalAlpha=1}
 }
-function toonPrey(p){const col=TFOOD[p.k];g.save();g.translate(p.x,p.y);
- if(p.k==='палочка'){g.rotate(p.ph*.15);mk(rrPts(-8,-3.8,16,7.6,3.8),{closed:true,fill:col,w:2,j:.6,seed:p.deg});dot(3,-1,1.4,MK);dot(5.4,-1,1.1,MK)}
- else if(p.k==='жгутиконосец'){g.rotate(Math.atan2(p.vy,p.vx)||0);const T=[];for(let i=0;i<=8;i++)T.push([5+i*1.9,Math.sin(p.ph*4+i*.8)*2.8*(i/8)]);mk(T,{w:2,j:.4,seed:p.deg+1,streak:false});
-  mc(0,0,6.5,{ry:4.6,fill:col,w:2,seed:p.deg});dot(-2.6,-1,1.7,'#fff');dot(-2.4,-.9,.9,MK)}
- else{g.rotate(p.ph*.05+1);mc(0,0,10.5,{ry:4.6,fill:col,w:2,seed:p.deg});mk([[-7,0],[7,0]],{w:1.2,j:.3,streak:false});dot(-3.5,-1.8,1,MK);dot(3.5,1.8,1,MK)}
+function toonPrey(p,soft){const col=TFOOD[p.k],oc=soft?TFOODD[p.k]:MK;g.save();g.translate(p.x,p.y);
+ if(p.k==='палочка'){g.rotate(p.ph*.15);mk(rrPts(-8,-3.8,16,7.6,3.8),{closed:true,fill:col,c:oc,w:2,j:.6,seed:p.deg});dot(3,-1,1.4,oc);dot(5.4,-1,1.1,oc)}
+ else if(p.k==='жгутиконосец'){g.rotate(Math.atan2(p.vy,p.vx)||0);const T=[];for(let i=0;i<=8;i++)T.push([5+i*1.9,Math.sin(p.ph*4+i*.8)*2.8*(i/8)]);mk(T,{c:oc,w:2,j:.4,seed:p.deg+1,streak:false});
+  mc(0,0,6.5,{ry:4.6,fill:col,c:oc,w:2,seed:p.deg});dot(-2.6,-1,1.7,'#fff');dot(-2.4,-.9,.9,oc)}
+ else{g.rotate(p.ph*.05+1);mc(0,0,10.5,{ry:4.6,fill:col,c:oc,w:2,seed:p.deg});mk([[-7,0],[7,0]],{c:oc,w:1.2,j:.3,streak:false});dot(-3.5,-1.8,1,oc);dot(3.5,1.8,1,oc)}
  g.restore()}
 function toonCat(x,y,z){ // маленький котик-закорючка у заголовка
  for(const sd of[-1,1])mk([[x+sd*z*.85,y-z*.2],[x+sd*z*.7,y-z*1.15],[x+sd*z*.15,y-z*.65]],{closed:true,fill:TP,w:1.8,j:.4,seed:sd+30,streak:false});
@@ -872,6 +872,11 @@ function toonDraw(dt){
   // карман рта: тёмная задняя стенка, внизу язык
   {const PK=[TB.Wp(TB.Lt,-TB.hO),...TB.POCK,TB.Wp(TB.Lt,TB.hO)];if(TB.hO>1.5){mk(PK,{closed:true,fill:'#8a6580',c:null,j:.5,seed:90});
    g.save();mpath(PK,true);g.clip();mc(...TB.Wp(TB.cu-TB.ru*.55,-TB.rv*.25),TB.ru*.35,{ry:TB.rv*.5,rot:TSX.ma,fill:'rgba(243,154,171,.7)',c:null,seed:91});g.restore()}}
+  // проглатываемая еда идёт ПОД линией рта: в кармане и дальше в теле, уже с мягким цветным контуром;
+  // к концу глотка вокруг неё собирается пузырь — будущая пищеварительная вакуоль
+  {const gp=prey.filter(p=>p.gulp!==undefined);if(gp.length){const PK=[TB.Wp(TB.Lt,-TB.hO),...TB.POCK,TB.Wp(TB.Lt,TB.hO)];
+   for(const path of[BP,PK]){g.save();mpath(path,true);g.clip();for(const p of gp){toonPrey(p,1);const t=Math.min(1,p.gulp);
+    if(t>.45){g.globalAlpha=(t-.45)/.55;mc(p.x,p.y,9+(1-t)*8,{fill:'rgba(255,255,255,.35)',c:'rgba(150,110,140,.7)',w:1.8,streak:false,seed:7});g.globalAlpha=1}}g.restore()}}}
   mk(BP,{closed:true,w:3.8,j:.9,seed:2});
   // зубы — внутри кармана, там, где начинается тёмное: полукруглые, растут из стенок к середине
   if(TB.rv>3){const s2=S.size;for(const sd of[1,-1])for(let k=0;k<3;k++){const th=sd*(TB.th0+.18+k*.42),c=Math.cos(th),sn=Math.sin(th),pu=TB.cu+TB.ru*c,pv=TB.rv*sn;
@@ -913,7 +918,11 @@ function toonDraw(dt){
     mk(P,{c:'#7fae3a',w:2,j:.4,seed:74+k,streak:false})}g.globalAlpha=1}}
   // ГЛАЗА: разного размера, с прожилками; моргают невпопад, при испуге зрачки сжимаются, голодная — веки тяжелеют
   for(const e of EYES){e.bt-=dt;if(e.bt<0){e.bl=1;e.bt=Math.random()<.2?.25:R(2,7)}e.bl*=.82;
-   const a=ma+e.da,rad=memR2(a)*e.rr,x=A.x+A.ox*.4+Math.cos(a)*rad,y=A.y+A.oy*.4+Math.sin(a)*rad,er=s*e.sz*(1+.05*Math.sin(A.t*3+e.da));
+   // глаза медленно плавают по телу: то к краю, то к середине, то вдоль бока (каждый в своём ритме)
+   e.ph=e.ph??R(0,99);const er=s*e.sz*(1+.05*Math.sin(A.t*3+e.da)),sd0=Math.sign(e.da),
+    da=e.da+sd0*(.28*Math.sin(A.t*.26+e.ph)+.16*Math.sin(A.t*.11+e.ph*2.3)),a=ma+da,
+    rr=Math.max(.34,Math.min((memR2(a)-er-4)/memR2(a),e.rr+.16*Math.sin(A.t*.2+e.ph*1.7)+.1*Math.sin(A.t*.07+e.ph))),
+    rad=memR2(a)*rr,x=A.x+A.ox*.4+Math.cos(a)*rad,y=A.y+A.oy*.4+Math.sin(a)*rad;
    let la;if(MU.tgt)la=Math.atan2(MU.tgt.y-y,MU.tgt.x-x);else if(ptr.down)la=Math.atan2(ptr.y-y,ptr.x-x);else la=ma+Math.sin(A.t*.6+e.da)*.9;la+=e.lag*Math.sin(A.t*.4);
    const pr=er*(.6-.3*A.flinch+.1*h),px=x+Math.cos(la)*er*.32,py=y+Math.sin(la)*er*.32;
    mc(x,y,er,{fill:'#fffaf0',w:0,c:null,seed:110+e.da});
@@ -928,7 +937,7 @@ function toonDraw(dt){
   for(const t of MU.tri){const bx=A.x+Math.cos(t.a)*t.r,by=A.y+Math.sin(t.a)*t.r;g.globalAlpha=Math.max(0,t.life);mk([[bx+Math.cos(t.a)*t.l*.3,by+Math.sin(t.a)*t.l*.3],[bx+Math.cos(t.a)*t.l,by+Math.sin(t.a)*t.l]],{w:2,j:.4,streak:false});g.globalAlpha=1}
   for(const q of A.parts)if(q.hl>.05&&q.x)dot(q.x,q.y,1.5+q.hl*2,`rgba(217,69,95,${q.hl})`);
  }
- for(const p of prey)toonPrey(p);
+ for(const p of prey)if(p.gulp===undefined)toonPrey(p);
  for(const d of A.drops){g.globalAlpha=Math.max(0,Math.min(1,d.life));
   if(d.slime)mc(d.x,d.y,d.r,{fill:SLIME,w:1.6,streak:false,seed:d.r*9});
   else if(d.waste)mc(d.x,d.y,d.r+.8,{ry:(d.r+.8)*.75,rot:d.r*7,fill:'#9a6a3f',c:'#5a2f18',w:1.3,streak:false,seed:d.r*9});
@@ -1017,7 +1026,7 @@ function poke(x,y){
 
 // ---------- самообновление: сверяет версию с сайтом и перезагружается мимо кэша, если вышла новая ----------
 // APP_VER меняется при каждом изменении проекта
-const APP_VER='20261203011000';
+const APP_VER='20261203014000';
 {let last=0;
  async function check(){if(Date.now()-last<20000)return;last=Date.now();
   try{const r=await fetch('index.html?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;
