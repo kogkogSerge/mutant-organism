@@ -158,7 +158,11 @@ function balls(){A.volv=((A.volv||0)-(A.vol||0)*.025)*.9;A.vol=(A.vol||0)+A.volv
  for(let i=0;i<12;i++){const a=i/12*TAU+A.t*.1,r=s*.62*(1+.06*Math.sin(A.t*2+i*1.7));const o=spr(SP.m[i],A.x+Math.cos(a)*r,A.y+Math.sin(a)*r,.014,.94);b.push([o.x,o.y,s*.2])} // разная упругость долей
  for(const p of A.pods){const L=s*.45+p.len;p.sa=p.sa||{};p.sb=p.sb||{};
   const t=spr(p.sa,A.x+Math.cos(p.a)*L,A.y+Math.sin(p.a)*L,.03,.86),m=spr(p.sb,A.x+Math.cos(p.a)*L*.6,A.y+Math.sin(p.a)*L*.6,.05,.85);
-  b.push([t.x,t.y,s*(.12+.2*Math.min(1,p.len/(s*.8)))]);b.push([m.x,m.y,s*.22])}
+  // ложноножка — непрерывная цепочка шаров по изогнутой линии от тела до кончика:
+  // шаги между шарами меньше их радиуса, поэтому выступ тянется и гнётся, но не отрывается
+  const x0=A.x+Math.cos(p.a)*s*.3,y0=A.y+Math.sin(p.a)*s*.3,r0=s*.27,r1=s*(.14+.18*Math.min(1,p.len/(s*.8)));
+  const ln=Math.hypot(m.x-x0,m.y-y0)+Math.hypot(t.x-m.x,t.y-m.y),n=Math.min(18,Math.max(2,Math.ceil(ln/(r1*1.1))));
+  for(let i=1;i<=n;i++){const u=i/n,v=1-u;b.push([v*v*x0+2*v*u*m.x+u*u*t.x,v*v*y0+2*v*u*m.y+u*u*t.y,r0+(r1-r0)*u])}}
  // ротовая впадина: «минус-шар» продавливает мембрану внутрь, края воронки — сама мембрана
  NB=[];if(typeof MU!=='undefined'&&MU.mouthA!==undefined){const ma=MU.mouthA,R0=(MU.mR||s)*1.02,op=MU.open||.3;
   NB.push([A.x+Math.cos(ma)*R0,A.y+Math.sin(ma)*R0,s*(.34+.12*op)*(1+.04*Math.sin(A.t*2.3))])}
@@ -674,7 +678,7 @@ function poke(x,y){
 
 // ---------- самообновление: сверяет версию с сайтом и перезагружается мимо кэша, если вышла новая ----------
 // APP_VER меняется при каждом изменении проекта
-const APP_VER='20261202204500';
+const APP_VER='20261202205000';
 {let last=0;
  async function check(){if(Date.now()-last<20000)return;last=Date.now();
   try{const r=await fetch('index.html?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;
