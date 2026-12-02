@@ -88,7 +88,8 @@ let S;try{S=JSON.parse(localStorage.getItem(KEY))||fresh()}catch(_){S=fresh()}
 S.mut=true;if(S.grow===undefined){S.grow=Math.max(0,(S.size||62)-62)}S.size=62;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(_){}};save();
 const energy=()=>1-hunger()+(S.over||0)*.5; // 0..1.5, норма до 1
-const hunger=()=>Math.min(1,(Date.now()-S.fed)/(1000*60*20));
+const HUNG=180000; // энергия тает за 3 минуты
+const hunger=()=>Math.min(1,(Date.now()-S.fed)/HUNG);
 
 // ---------- бумага: фон-партитура, растёт со временем ----------
 function makePaper(){
@@ -405,7 +406,9 @@ function update(dt){
   {const o=S.over||0;if(o>.02){A.hd+=R(-.25,.25)*o;if(Math.random()<dt*3*o){const a=R(0,TAU),k=R(1,2.5)*o;A.mvx+=Math.cos(a)*k;A.mvy+=Math.sin(a)*k;thud(.04,A.x,R(90,140))}kick(.9*o)}}
   A.x+=Math.cos(A.hd)*sw;A.y+=Math.sin(A.hd)*sw}
  A.dvx+=((A.x-px)-A.dvx)*.15;A.dvy+=((A.y-py)-A.dvy)*.15;
- S.over=Math.max(0,(S.over||0)-dt/90); // перебор проходит примерно за полторы минуты
+ S.over=Math.max(0,(S.over||0)-dt/45); // перебор проходит меньше чем за минуту
+ // движение тратит энергию: плывёт и гребёт быстро — тает до двух раз быстрее
+ S.fed=Math.max(Date.now()-HUNG,S.fed)-dt*1000*Math.min(1,Math.hypot(A.mvx,A.mvy)/2.5);
  A.stir+=(Math.min(1,Math.hypot(A.dvx,A.dvy)/8)-A.stir)*.08;A.flinch*=.97;A.volv=(A.volv||0)+((A.cvf||0)+(typeof MU!=='undefined'?MU.cv2||0:0))*.00006;
  for(const d of A.drops){d.x+=d.vx;d.y+=d.vy;d.vx*=.97;d.vy*=.97;d.life-=d.bub?.006:.008;if(d.bub){d.vy-=.01;d.vx+=R(-.04,.04)}}A.drops=A.drops.filter(d=>d.life>0);if(A.pores){for(const q of A.pores)q.life-=.03;A.pores=A.pores.filter(q=>q.life>0)}
  if(!swimOn()){const x0=S.size,x1=W-S.size,y0=200,y1=H-110;
@@ -500,8 +503,8 @@ function engulf(p){
  prey.splice(prey.indexOf(p),1);
  const a=Math.atan2(p.y-A.y,p.x-A.x),d=Math.min(1,Math.hypot(p.x-A.x,p.y-A.y)/S.size);
  A.vac.push({kind:p.k,a:a-(A.irot||0),d,td:R(.3,.6),dig:1,deg:p.deg,c:p.c,id:S.eaten+1,k:[3,5,7,6][Math.floor(R(0,4))],off:Math.floor(R(0,8)),hit:0,spin:0,rot:0});
- if(hunger()<.15)S.over=Math.min(1,(S.over||0)+.25); // ел, будучи сытым — перебор энергии
- S.fed=Date.now();S.eaten++;S.grow=(S.grow||0)+1;
+ if(hunger()<.12)S.over=Math.min(1,(S.over||0)+.2); // ел, будучи сытым — перебор энергии
+ S.fed=Math.min(Date.now(),Math.max(S.fed,Date.now()-HUNG)+HUNG*.25); // одна бактерия — примерно четверть энергииS.eaten++;S.grow=(S.grow||0)+1;
  S.notes.splice(Math.floor(R(1,S.notes.length+1)),0,p.deg);if(S.notes.length>9)S.notes.splice(1,1);save();
  // пометка на партитуре
  if(!TOON||S.eaten%3===0){const qx=PX(p.x),qy=PY(p.y),z=TOON?3:4;pg.save();if(TOON)pg.globalAlpha=.22;pg.strokeStyle=TOON?MK:INK;pg.lineWidth=TOON?1.4:.8;pg.lineCap='round';pg.beginPath();pg.moveTo(qx-z,qy-z);pg.lineTo(qx+z,qy+z);pg.moveTo(qx+z,qy-z);pg.lineTo(qx-z,qy+z);pg.stroke();
@@ -661,7 +664,7 @@ function mutUpdate(dt){
  // микроядро (от туфельки): гармония к мелодии ядра
  MU.mic*=.94;
  // хлоропласты (от эвглены): фотосинтез замедляет голод, иногда вспыхивают
- S.fed=Math.min(Date.now(),S.fed+dt*1000*.35);
+ S.fed=Math.min(Date.now(),S.fed+dt*1000*.1);
  for(const c of MU.chl){c.a+=dt*.25*c.s;c.gl*=.96}
  // аксоподии (от солнечника): к иглам прилипает добыча, игла звенит как струна
  // аксоподии (от солнечника): добыча прилипает намертво, игла вспыхивает и втягивается вместе с ней, потом отрастает
@@ -1235,7 +1238,7 @@ function poke(x,y){
 
 // ---------- самообновление: сверяет версию с сайтом и перезагружается мимо кэша, если вышла новая ----------
 // APP_VER меняется при каждом изменении проекта
-const APP_VER='20261203080000';
+const APP_VER='20261203071000';
 {let last=0;
  async function check(){if(Date.now()-last<20000)return;last=Date.now();
   try{const r=await fetch('index.html?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;
