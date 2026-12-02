@@ -377,11 +377,19 @@ function update(dt){
    p.gulp+=dt*.45;const m=mouth(),t=Math.min(1,p.gulp);[p.x,p.y]=gullet(m,t);MU.gt=t;
    if(t>=1){delete p.gulp;engulf(p);bodyVol(.01);bodyPush(MU.mouthA,-2,.6)}else bodyPush(MU.mouthA,.15*Math.sin(t*12),.5);continue}
   if(p.st!==undefined)continue; // прилипла к игле
+  if(p.slide!==undefined){ // мульт: доехала по краю до губы — переезжает через губу внутрь рта
+   if(!TOON||!TBc){delete p.slide;p.gulp=0;continue}
+   const T=TBc;p.slide=Math.min(1,p.slide+dt*1.6);const t=p.slide,u=1-t,[x0,y0]=shapePt(MU.mouthA+p.sd*(T.w0+.04)),
+    P1=T.Wp(T.Lt+T.lipR*1.15,p.sd*(T.vL+T.lipR*.4)),P2=T.Wp(T.Lt+T.lipR*.1,p.sd*T.hO*.15),
+    bx=u*u*x0+2*u*t*P1[0]+t*t*P2[0],by=u*u*y0+2*u*t*P1[1]+t*t*P2[1];p.x+=(bx-p.x)*.35;p.y+=(by-p.y)*.35;
+   if(t>=1){delete p.slide;p.gulp=0;bodyPush(MU.mouthA,3,.5);thud(.12,p.x,140);rustle(.5,.04,p.x,600,150)}
+   continue}
   if(p.carry!==undefined){ // реснички несут по поверхности к рту
    const ma=MU.mouthA;let da=ma-p.carry;while(da>Math.PI)da-=TAU;while(da<-Math.PI)da+=TAU;
    const st=Math.sign(da)*Math.min(Math.abs(da),dt*(.15+.45*Math.min(1,Math.abs(da))));p.carry+=st;p.trav=(p.trav||0)+Math.abs(st);
    if(p.trav>.35){p.trav=0;p.step=(p.step||0)+1;crackle(2,.03,p.x,.08)}
-   const r=memR2(p.carry)+6,tx=A.x+Math.cos(p.carry)*r,ty=A.y+Math.sin(p.carry)*r;p.x+=(tx-p.x)*.18;p.y+=(ty-p.y)*.18;
+   const r=(TOON&&TBc?(()=>{const q=shapePt(p.carry);return Math.hypot(q[0]-A.x,q[1]-A.y)})():memR2(p.carry))+6,tx=A.x+Math.cos(p.carry)*r,ty=A.y+Math.sin(p.carry)*r;p.x+=(tx-p.x)*.18;p.y+=(ty-p.y)*.18;
+   if(TOON&&TBc&&Math.abs(da)<TBc.w0+.05){delete p.carry;p.slide=0;p.sd=Math.sign(-da)||1;crackle(2,.03,p.x,.05);continue}
    if(Math.abs(da)<.12){delete p.carry;p.gulp=0;bodyPush(MU.mouthA,3,.5);thud(.12,p.x,140);rustle(.5,.04,p.x,600,150)}
    continue}
   {const ac=(KIND[p.k]||{act:1}).act;p.vx+=R(-.03,.03)*ac;p.vy+=R(-.03,.03)*ac}const dd=Math.hypot(p.x-A.x,p.y-A.y);
@@ -391,7 +399,11 @@ function update(dt){
   if(md<VR){const k=1-md/VR;p.vx+=(-mx/md*.05-my/md*.07)*k;p.vy+=(-my/md*.05+mx/md*.07)*k;MU.vort=Math.max(MU.vort,k)}
   p.vx*=.97;p.vy*=.97;p.x+=p.vx;p.y+=p.vy;{const M=30;if(p.x<-M)p.x+=W+2*M;if(p.x>W+M)p.x-=W+2*M;if(p.y<-M)p.y+=H+2*M;if(p.y>H+M)p.y-=H+2*M}
   if(md<12){p.gulp=0;bodyPush(MU.mouthA,3,.5);thud(.12,p.x,140);rustle(.5,.04,p.x,600,150);continue}
-  if(F(p.x,p.y)>.95){p.carry=Math.atan2(p.y-A.y,p.x-A.x);p.vx=p.vy=0;knock(700,.03,p.x)} // коснулась тела — подхвачена ресничками
+  if(TOON&&TBc){ // мульт: столкновение с нарисованным контуром (с губами), а не с невидимым полем
+   const a=Math.atan2(p.y-A.y,p.x-A.x),dm=angD(a,MU.mouthA),d=Math.hypot(p.x-A.x,p.y-A.y);
+   if(Math.abs(dm)<TBc.w0){const f=TBc.Wp(TBc.Lt+TBc.lipR,0);if(d<Math.hypot(f[0]-A.x,f[1]-A.y)+5){p.slide=0;p.sd=Math.sign(dm)||1;p.vx=p.vy=0;knock(700,.03,p.x)}}
+   else{const q=shapePt(a);if(d<Math.hypot(q[0]-A.x,q[1]-A.y)+5){p.carry=a;p.vx=p.vy=0;knock(700,.03,p.x)}}}
+  else if(F(p.x,p.y)>.95){p.carry=Math.atan2(p.y-A.y,p.x-A.x);p.vx=p.vy=0;knock(700,.03,p.x)} // коснулась тела — подхвачена ресничками
  }
  for(const v of A.vac){v.a+=.003;v.d+=(v.td-v.d)*.01;v.dig=Math.max(0,v.dig-.0008*(2-h)*((KIND[v.kind]||{dig:1}).dig));
   if(Math.random()<.022&&v.dig>.1&&v.s){const an=R(0,TAU),sp=R(.5,1.1),r0=5+v.dig*9;A.res.push({rx:v.s.x-A.x+Math.cos(an)*r0,ry:v.s.y-A.y+Math.sin(an)*r0,vx:Math.cos(an)*sp,vy:Math.sin(an)*sp,k:v.kind||'палочка',life:1})} // разлетаются кругом
@@ -801,6 +813,7 @@ function toonCat(x,y,z){ // маленький котик-закорючка у 
  g.beginPath();for(const sd of[-1,1])for(const k of[-1,0,1]){g.moveTo(x+sd*z*.55,y+z*.2+k*z*.12);g.lineTo(x+sd*z*1.35,y+z*.15+k*z*.3)}g.strokeStyle=MK;g.lineWidth=1.1;g.stroke()}
 
 // форма мультяшного тела: мембрана + губы у рта (вытягиваются и смыкаются) + две ягодицы со щелью у порошицы
+let TBc=null;
 let TSX={ma:0,pa:Math.PI,lp:0,shut:0,op:.3,wl:.4,sp:.17};
 const TFOODD={'палочка':'#8a68d8','жгутиконосец':'#62a845','диатомея':'#d49a2a'};
 
@@ -820,7 +833,8 @@ function toonBody(){const T=TSX,s=S.size,ma=T.ma,R0=(MU.mR||s)*.97,ux=Math.cos(m
  const POCK=[];for(let k=1;k<18;k++){const th=-th0-k/18*(TAU-2*th0);POCK.push(Wp(cu+ru*Math.cos(th),rv*Math.sin(th)))}
  for(let k=0;k<=10;k++){const f=-Math.PI/2+k/10*Math.PI,rr=lipR*bump(k,4);UP.push(Wp(Lt+Math.cos(f)*rr,vL+Math.sin(f)*rr))}
  BP.push(...LO,...POCK,...UP,Wp(Lt*.35-lipR*.3,(vL+lipR)*1.04));
- return{BP,POCK,Wp,lipR,Lt,vL,hO,cu,ru,rv,w0,ux,uy,th0}}
+ const Lt0=s*.02,ru0=(Lt0+depth)/(1+Math.cos(th0)),cu0=ru0-depth;
+ return{BP,POCK,Wp,lipR,Lt,vL,hO,cu,ru,rv,w0,ux,uy,th0,ru0,cu0}}
 let ENVC=null,ENVG=null;
 function toonDraw(dt){
  BF=Math.floor(performance.now()/130)%3;
@@ -833,8 +847,8 @@ function toonDraw(dt){
  // губы: тянутся к близкой добыче и пока глотает, потом медленно втягиваются
  {let lt=0;if(MU.tgt){const d=Math.hypot(MU.tgt.x-A.x,MU.tgt.y-A.y)-s;lt=Math.max(0,Math.min(1,1-(d-s*.5)/(s*2.6)))}if(prey.some(p=>p.gulp!==undefined))lt=Math.max(lt,.85);
   // ням-ням: проглотил — рот несколько раз захлопывается
-  if(S.eaten!==MU.eatSeen){if(MU.eatSeen!==undefined){MU.chew=1.8;MU.chewN=0}MU.eatSeen=S.eaten}
-  let sh=0;if(MU.chew>0){MU.chew-=dt;const ph=(1.8-MU.chew)/1.8*4*TAU,n=Math.floor((ph+Math.PI)/TAU);sh=(.5+.5*Math.cos(ph))*Math.min(1,MU.chew*3);lt*=.4;
+  if(S.eaten!==MU.eatSeen){if(MU.eatSeen!==undefined){MU.chew=1.0;MU.chewN=0}MU.eatSeen=S.eaten}
+  let sh=0;if(MU.chew>0){MU.chew-=dt;const ph=(1.0-MU.chew)/1.0*4*TAU,n=Math.floor((ph+Math.PI)/TAU);sh=(.5+.5*Math.cos(ph))*Math.min(1,MU.chew*3);lt*=.4;
    if(n>MU.chewN){MU.chewN=n;knock(R(230,300),.06,A.x);crackle(2,.03,A.x,.05);bodyPush(ma,-1.4,.6)}}
   MU.lip=(MU.lip||0)+(lt-(MU.lip||0))*(lt>(MU.lip||0)?.05:.03);
   const op=Math.min(1.3,MU.open||.3),HWs=s*(.17+.14*Math.min(1,op))*(1-sh*.95);
@@ -853,7 +867,7 @@ function toonDraw(dt){
    for(let k=0;k<=6;k++){const t=k/6,v=Math.sin(t*Math.PI)*Math.sin(A.t*40+k)*x.vib*4;P.push([bx+Math.cos(xa)*L*t+nx*v,by+Math.sin(xa)*L*t+ny*v])}
    mk(P,{w:3,c:x.hold?GUM:MK,j:.7,seed:x.a*10});
    if(L>8){const[tx,ty]=P[P.length-1];mc(tx,ty,5.2,{fill:x.hold||x.vib>.2?GUM:MK,w:2,seed:x.a});dot(tx-1.7,ty-1.7,1.5,'rgba(255,255,255,.85)')}}
-  const TB=toonBody();
+  const TB=toonBody();TBc=TB;
   // реснички-шипы (у рта их нет — там зубы)
   {g.beginPath();for(let k=0;k<140;k+=3){const a=k/140*TAU;if(Math.abs(angD(a,TSX.ma))<TB.w0+.12||Math.abs(angD(a,TSX.pa))<.55)continue;const[x,y]=shapePt(a),w=Math.sin(A.t*6-k*.18)*.35*(MU.cil||.3),L2=7+(MU.cil||.3)*4+hs(k,11)*1.5;
     g.moveTo(x-Math.cos(a)*2,y-Math.sin(a)*2);g.lineTo(x+Math.cos(a+w)*L2,y+Math.sin(a+w)*L2)}g.strokeStyle=MK;g.lineWidth=2.8;g.lineCap='round';g.stroke()}
@@ -879,7 +893,7 @@ function toonDraw(dt){
     if(t>.45){g.globalAlpha=(t-.45)/.55;mc(p.x,p.y,9+(1-t)*8,{fill:'rgba(255,255,255,.35)',c:'rgba(150,110,140,.7)',w:1.8,streak:false,seed:7});g.globalAlpha=1}}g.restore()}}}
   mk(BP,{closed:true,w:3.8,j:.9,seed:2});
   // зубы — внутри кармана, там, где начинается тёмное: полукруглые, растут из стенок к середине
-  if(TB.rv>3){const s2=S.size;for(const sd of[1,-1])for(let k=0;k<3;k++){const th=sd*(TB.th0+.18+k*.42),c=Math.cos(th),sn=Math.sin(th),pu=TB.cu+TB.ru*c,pv=TB.rv*sn;
+  if(TB.rv>3){const s2=S.size;for(const sd of[1,-1])for(let k=0;k<3;k++){const th0k=TB.th0+.18+k*.42,uu=TB.cu0+TB.ru0*Math.cos(th0k),th=sd*Math.acos(Math.max(-1,Math.min(1,(uu-TB.cu)/TB.ru))),c=Math.cos(th),sn=Math.sin(th),pu=TB.cu+TB.ru*c,pv=TB.rv*sn;
    let nu=-c/TB.ru,nv=-sn/TB.rv;const nl=Math.hypot(nu,nv)||1;nu/=nl;nv/=nl;let tu=-TB.ru*sn,tv=TB.rv*c;const tl=Math.hypot(tu,tv)||1;tu/=tl;tv/=tl;
    const bw=Math.min(s2*.11,TB.rv*.9)*(1+.12*Math.sin(k*2.7+sd)),hh=Math.min(bw*.85,TB.rv*.75),P=[];
    for(let q=0;q<=8;q++){const f=Math.PI*q/8;P.push(TB.Wp(pu+tu*Math.cos(f)*bw/2+nu*Math.sin(f)*hh,pv+tv*Math.cos(f)*bw/2+nv*Math.sin(f)*hh))}
@@ -981,7 +995,7 @@ function toonInfo(dt){
    g.font='16px '+RF;g.fillStyle=MK;const t=nm+' '+c[k];g.fillText(t,lx+20,y0+ch+45);lx+=20+g.measureText(t).width+22})}
  g.restore();
 }
-function setToon(on){TOON=on;try{localStorage.setItem(TK,on?'1':'0')}catch(_){}document.body.classList.toggle('toon',on);
+function setToon(on){TOON=on;TBc=null;try{localStorage.setItem(TK,on?'1':'0')}catch(_){}document.body.classList.toggle('toon',on);
  const b=document.getElementById('toon');if(b)b.textContent=on?'партитура':'мульт';
  const go=document.getElementById('go');if(go)go.textContent=on?'разбудить мутанта':'начать партитуру';
  const m=document.querySelector('meta[name=theme-color]');if(m)m.content=on?TP:'#eeebe3';makePaper()}
@@ -1026,7 +1040,7 @@ function poke(x,y){
 
 // ---------- самообновление: сверяет версию с сайтом и перезагружается мимо кэша, если вышла новая ----------
 // APP_VER меняется при каждом изменении проекта
-const APP_VER='20261203014000';
+const APP_VER='20261203020000';
 {let last=0;
  async function check(){if(Date.now()-last<20000)return;last=Date.now();
   try{const r=await fetch('index.html?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;
