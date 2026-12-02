@@ -133,8 +133,11 @@ const RES={'палочка':['белки','#7d5bd0'],'жгутиконосец':
 const A={res:[],burns:[],x:W/2,y:H/2,t:0,mvx:0,mvy:0,ox:0,oy:0,dvx:0,dvy:0,flinch:0,stir:0,drops:[],pods:[],vac:[],nutr:[],cvf:0,cva:R(0,TAU),burst:0,pulse:new Array(12).fill(0),
  parts:Array.from({length:260},()=>({a:R(0,TAU),r:Math.sqrt(Math.random()),s:R(.5,1.5)}))};
 const prey=[],kinds=['палочка','жгутиконосец','диатомея'];
+// цвет еды — более плотный и холодный оттенок того вещества, на которое она потом распадается
+const FOOD={'палочка':[74,53,144],'жгутиконосец':[52,118,92],'диатомея':[138,112,44]};
+const foodC=(k,a=1)=>{const c=FOOD[k]||[17,17,17];return`rgba(${c[0]},${c[1]},${c[2]},${a})`};
 const KIND={'палочка':{dig:1.5,act:1},'жгутиконосец':{dig:1,act:2.2},'диатомея':{dig:.55,act:.4}}; // скорость переваривания, подвижность
-function addPrey(x,y){if(S.mut&&typeof MU!=='undefined'){MU.eye=1;crackle(2,.03)}prey.push({x:x??R(30,W-30),y:y??R(80,H-90),vx:R(-.3,.3),vy:R(-.3,.3),k:kinds[Math.floor(R(0,3))],deg:Math.floor(R(0,12)),ph:R(0,9),c:[RED,YEL,BLU][Math.floor(R(0,3))],rk:[8,10,12,16][Math.floor(R(0,4))],off:Math.floor(R(0,16))})}
+function addPrey(x,y){if(S.mut&&typeof MU!=='undefined'){MU.eye=1;crackle(2,.03)}const k0=kinds[Math.floor(R(0,3))];prey.push({x:x??R(30,W-30),y:y??R(80,H-90),vx:R(-.3,.3),vy:R(-.3,.3),k:k0,deg:Math.floor(R(0,12)),ph:R(0,9),c:foodC(k0),rk:[8,10,12,16][Math.floor(R(0,4))],off:Math.floor(R(0,16))})}
 
 // поле метаболов: тело + блуждающие доли + ложноножки
 // пружина: всё внутри и вокруг тянется к цели с запаздыванием и перехлёстом — желе
@@ -414,7 +417,7 @@ function draw(){
   v.rot+=.005+v.spin*.05;if(v.hit>.05){g.beginPath();g.arc(x,y,r+4+(1-v.hit)*20,0,TAU);g.strokeStyle=`rgba(17,17,17,${v.hit*.5})`;g.lineWidth=.8;g.stroke()}
   // внутри — силуэт съеденного, он трескается на куски и тает
   {const n=1+Math.floor((1-v.dig)*5),spread=(1-v.dig)*r*.55,al=.25+v.dig*.6;v.fr=v.fr||Array.from({length:6},()=>[R(0,TAU),R(.5,1),R(-1,1)]);
-   g.save();g.translate(x,y);g.rotate(v.rot+v.id);g.strokeStyle=`rgba(17,17,17,${al})`;g.fillStyle=`rgba(17,17,17,${al})`;
+   g.save();g.translate(x,y);g.rotate(v.rot+v.id);g.strokeStyle=foodC(v.kind,al);g.fillStyle=foodC(v.kind,al);
    for(let i=0;i<n;i++){const [fa,fd,fs]=v.fr[i],ox=n>1?Math.cos(fa)*spread*fd:0,oy=n>1?Math.sin(fa)*spread*fd:0,sc=(.55+.45*v.dig)/Math.sqrt(n),t0=i/n,t1=(i+1)/n;
     g.save();g.translate(ox,oy);g.rotate(fs*(1-v.dig)*.8);
     if(v.kind==='палочка'){g.lineCap='round';g.lineWidth=3.6*sc+.6;g.beginPath();g.moveTo((-5+10*t0)*sc*1.4,0);g.lineTo((-5+10*t1)*sc*1.4,0);g.stroke();g.lineCap='butt'}
@@ -441,13 +444,13 @@ function draw(){
  g.font='italic 13px "Instrument Serif",serif';g.fillStyle=INK;g.fillText('nucleus · '+S.notes.length+' voices',nx+nr*1.6,ny-nr*1.2);
  g.beginPath();g.moveTo(nx+nr*1.05,ny-nr*.7);g.lineTo(nx+nr*1.55,ny-nr*1.3);g.strokeStyle='rgba(17,17,17,.4)';g.lineWidth=.6;g.stroke();
  // добыча: нотные знаки
- for(const p of prey){g.strokeStyle=INK;g.fillStyle=INK;g.lineWidth=.9;
-  const dir=Math.atan2(p.vy,p.vx)||0;g.save();g.translate(p.x,p.y);g.lineWidth=1.1;g.strokeStyle=INK;
+ for(const p of prey){const FC=foodC(p.k);g.strokeStyle=FC;g.fillStyle=FC;g.lineWidth=.9;
+  const dir=Math.atan2(p.vy,p.vx)||0;g.save();g.translate(p.x,p.y);g.lineWidth=1.1;g.strokeStyle=FC;
   if(p.k==='палочка'){g.rotate(p.ph*.15);g.lineCap='round';g.lineWidth=4;g.beginPath();g.moveTo(-5,0);g.lineTo(5,0);g.stroke();g.lineCap='butt'} // бактерия-палочка
-  else if(p.k==='жгутиконосец'){g.rotate(dir);g.beginPath();g.ellipse(0,0,4.5,3,0,0,TAU);g.fillStyle=INK;g.fill();
+  else if(p.k==='жгутиконосец'){g.rotate(dir);g.beginPath();g.ellipse(0,0,4.5,3,0,0,TAU);g.fillStyle=FC;g.fill();
    g.beginPath();g.moveTo(4.5,0);for(let i=1;i<=10;i++)g.lineTo(4.5+i*1.4,Math.sin(p.ph*4+i*.8)*2.2*(i/10));g.lineWidth=.9;g.stroke()} // тельце и один хвост
   else{g.rotate(p.ph*.05+1);g.beginPath();g.ellipse(0,0,8,3.2,0,0,TAU);g.lineWidth=1.1;g.stroke();g.beginPath();g.moveTo(-6,0);g.lineTo(6,0);g.lineWidth=.6;g.stroke();
-   g.fillStyle=p.c;g.fillRect(-1.5,-1.5,3,3)} // диатомея: панцирь со швом
+   g.fillStyle=FC;g.fillRect(-1.5,-1.5,3,3)} // диатомея: панцирь со швом
   g.restore();}
  for(const d of A.drops){if(d.waste){d.sh=d.sh||Array.from({length:Math.floor(R(4,8))},()=>R(.55,1.3));g.beginPath();d.sh.forEach((k,i)=>{const an=i/d.sh.length*TAU+(d.r*7),rr=d.r*k;i?g.lineTo(d.x+Math.cos(an)*rr,d.y+Math.sin(an)*rr):g.moveTo(d.x+Math.cos(an)*rr,d.y+Math.sin(an)*rr)});g.closePath();g.fillStyle=`rgba(122,82,48,${d.life*.85})`;g.fill();continue}g.beginPath();g.arc(d.x,d.y,d.r*(1.2-d.life*.2),0,TAU);g.strokeStyle=`rgba(39,71,168,${d.life})`;g.lineWidth=.8;g.stroke();
   if(d.solid){g.fillStyle=`rgba(17,17,17,${d.life*.7})`;g.fillRect(d.x-1,d.y-1,2,2)}}
@@ -671,7 +674,7 @@ function poke(x,y){
 
 // ---------- самообновление: сверяет версию с сайтом и перезагружается мимо кэша, если вышла новая ----------
 // APP_VER меняется при каждом изменении проекта
-const APP_VER='20261202204000';
+const APP_VER='20261202204500';
 {let last=0;
  async function check(){if(Date.now()-last<20000)return;last=Date.now();
   try{const r=await fetch('index.html?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;
