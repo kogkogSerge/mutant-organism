@@ -256,10 +256,10 @@ function blup(x=W/2,vol=.06){if(!ac||muted)return;const t=ac.currentTime,o=ac.cr
 function rustle(dur=.8,vol=.04,x=W/2,f0=300,f1=1400){const fl=nz1(dur,{f:f0,q:.7,vol,pan:panX(x),att:dur*.3});if(fl)fl.frequency.exponentialRampToValueAtTime(f1,ac.currentTime+dur)}
 // даб-аккорд: короткий приглушённый аккорд из трёх нот пентатоники, почти весь уходит в эхо
 function stab(d,x=W/2){if(!ac||muted)return;const t=ac.currentTime,p=ac.createStereoPanner(),fl=ac.createBiquadFilter(),e=ac.createGain();
- fl.type='lowpass';fl.Q.value=2.5;fl.frequency.setValueAtTime(1300,t);fl.frequency.exponentialRampToValueAtTime(260,t+.22);
- e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(.05,t+.008);e.gain.exponentialRampToValueAtTime(.0001,t+.3);
- for(const k of [0,2,4]){const o=ac.createOscillator();o.type='sawtooth';o.frequency.value=freq(d+k)*(1+R(-.003,.003));o.connect(fl);o.start(t);o.stop(t+.35)}
- fl.connect(e);e.connect(p);p.pan.value=panX(x)*.5;const dry=ac.createGain();dry.gain.value=.35;p.connect(dry);dry.connect(out);toDub(p,1)}
+ fl.type='lowpass';fl.Q.value=1;fl.frequency.setValueAtTime(720,t);fl.frequency.exponentialRampToValueAtTime(220,t+.3);
+ e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(.022,t+.035);e.gain.exponentialRampToValueAtTime(.0001,t+.38);
+ for(const k of [0,2,4]){const o=ac.createOscillator();o.type='triangle';o.frequency.value=freq(d+k)*(1+R(-.003,.003));o.connect(fl);o.start(t);o.stop(t+.42)}
+ fl.connect(e);e.connect(p);p.pan.value=panX(x)*.5;const dry=ac.createGain();dry.gain.value=.12;p.connect(dry);dry.connect(out);toDub(p,.6)}
 const panX=x=>x/W*1.6-.8,degY=y=>Math.round((1-y/H)*12)-2;
 
 // ---------- общий пульс: каждая часть звучит в своём ритме ----------
@@ -272,7 +272,7 @@ function clock(dt){
  // эхо подстраивается под темп: пунктирная шестнадцатая (голодная — медленнее, повторы плывут)
  if(DUB.L){const t=ac.currentTime;DUB.L.delayTime.setTargetAtTime(bd*.75,t,3);DUB.R.delayTime.setTargetAtTime(bd*.75,t,3)}
  // даб-аккорд на слабой доле; сытая играет его чаще
- if(beat%8===2&&Math.random()<.55*(1-h))stab(S.notes[(nucStep+2)%S.notes.length],A.x);
+ if(beat%8===2&&Math.random()<.35*(1-h))stab(S.notes[(nucStep+2)%S.notes.length],A.x);
  // подводный ритм: тихие щелчки на слабых долях, гуще, когда внутри много запасов
  if(beat%2===1&&Math.random()<.35+Math.min(.4,A.res.length/120))nz1(R(.02,.05),{type:'highpass',f:R(4500,7500),q:.7,vol:R(.008,.016),pan:R(-.5,.5),dub:.35,wet:false});
  // ядро: мелодия по вершинам, раз в 2 восьмых, иногда пауза
@@ -705,7 +705,7 @@ function poke(x,y){
 
 // ---------- самообновление: сверяет версию с сайтом и перезагружается мимо кэша, если вышла новая ----------
 // APP_VER меняется при каждом изменении проекта
-const APP_VER='20261202205500';
+const APP_VER='20261202210000';
 {let last=0;
  async function check(){if(Date.now()-last<20000)return;last=Date.now();
   try{const r=await fetch('index.html?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;
