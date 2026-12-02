@@ -1132,14 +1132,21 @@ document.getElementById('reset').onclick=()=>{S=fresh(S);MU.birth=1;
  S.inh.forEach((d,i)=>setTimeout(()=>{tone(freq(d-3),{vol:.07,len:3.5,bright:.25,att:.15,pan:panX(A.x)});MU.mic=1},400+i*700)); // микроядро «вспоминает» унаследованные ноты
 S.rv=[6,6,12];save();prey.length=0;A.vac=[];A.res=[];spawnRes();makeEnv();if(ac)A.pods.forEach(podKill);A.pods=[];makePaper()};
 const ptr={down:0,drag:0,x:0,y:0,ox:0,oy:0,sx:0,sy:0,inside:0};
-cv.addEventListener('pointerdown',e=>{ptr.down=1;ptr.drag=0;ptr.sx=ptr.x=e.clientX;ptr.sy=ptr.y=e.clientY;ptr.inside=F(e.clientX,e.clientY)>.7;
+cv.addEventListener('pointerdown',e=>{ptr.down=1;ptr.drag=0;ptr.sx=ptr.x=e.clientX;ptr.sy=ptr.y=e.clientY;ptr.inside=F(e.clientX,e.clientY)>.7||nearButt(e.clientX,e.clientY);
  ptr.ox=A.x-e.clientX;ptr.oy=A.y-e.clientY;try{cv.setPointerCapture(e.pointerId)}catch(_){}});
 cv.addEventListener('pointermove',e=>{if(!ptr.down)return;const now=performance.now(),dtp=Math.max(8,now-(ptr.t||now-16));ptr.vx=(ptr.vx||0)*.6+(e.clientX-ptr.x)/dtp*16*.4;ptr.vy=(ptr.vy||0)*.6+(e.clientY-ptr.y)/dtp*16*.4;ptr.t=now;ptr.x=e.clientX;ptr.y=e.clientY;
  if(ptr.inside&&!ptr.drag&&Math.hypot(ptr.x-ptr.sx,ptr.y-ptr.sy)>6){ptr.drag=1;A.pods.forEach(p=>{if(!p.food)p.tl=0})}});
 const up=e=>{if(!ptr.down)return;ptr.down=0;if(ptr.drag){const k=.55,mx=8;A.mvx=Math.max(-mx,Math.min(mx,A.mvx*.5+(ptr.vx||0)*k));A.mvy=Math.max(-mx,Math.min(mx,A.mvy*.5+(ptr.vy||0)*k))}ptr.vx=ptr.vy=0;if(!ptr.drag){if(ptr.inside)poke(ptr.x,ptr.y);else addPrey(ptr.x,ptr.y,feedKind())}ptr.drag=0};
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 // прикосновение: амёба вздрагивает, втягивает ложноножки и что-то выталкивает
+// мульт: тап по попе — вылетает всё, что в ней есть: пузырьки и какашки
+function nearButt(x,y){if(!TOON||!TBc)return false;const[hx,hy]=shapePt(procT()[4]);return Math.hypot(x-hx,y-hy)<S.size*.5}
+function buttBlast(){const pa=procT()[4],ma=MU.mouthA??pa+Math.PI,sac=(MU.gas||[]).filter(q=>!q.go&&q.inSac);MU.proct=1;MU.urge=0;
+ if(sac.length){sac.forEach(q=>q.go=2);magicSnd();const k=1+sac.length*.15;A.mvx+=Math.cos(ma)*k;A.mvy+=Math.sin(ma)*k}
+ if((MU.sac||0)>.02||A.vac.some(v=>v.out)){A.vac.forEach(v=>{if(v.out)v.rush=1});defecate()}
+ else{bodyPush(pa,-2,.6);thud(.1,A.x,90)}}
 function poke(x,y){
+ if(nearButt(x,y)){A.flinch=.5;buttBlast();return}
  mutPoke(x,y);
  A.flinch=1;kick(3);for(const o of [...SP.m,...SP.w]){const dx=o.x-x,dy=o.y-y,d=Math.hypot(dx,dy)||1;if(d<S.size*.9){const m=(1-d/(S.size*.9))*9;o.vx+=(A.x-x)/S.size*m;o.vy+=(A.y-y)/S.size*m}} // вмятина от пальцаA.pods.forEach(p=>{p.tl=0;p.food=null});
  const h=hunger();thud(.2,x,110);
@@ -1161,7 +1168,7 @@ function poke(x,y){
 
 // ---------- самообновление: сверяет версию с сайтом и перезагружается мимо кэша, если вышла новая ----------
 // APP_VER меняется при каждом изменении проекта
-const APP_VER='20261203044000';
+const APP_VER='20261203045000';
 {let last=0;
  async function check(){if(Date.now()-last<20000)return;last=Date.now();
   try{const r=await fetch('index.html?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;
