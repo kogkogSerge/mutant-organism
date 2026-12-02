@@ -463,7 +463,7 @@ function update(dt){
    if(dd<(q.go==='nuc'?S.size*.3:9)){q.life=0;A.burns.push({x:T[0],y:T[1],c:RES[q.k][1],life:1});if(Math.random()<.5)crackle(1,.015,T[0],.02)}}}
  // расход: сахара сгорают у жгутика, белки идут к ядру, жиры — только на голодный желудок
  {const h=hunger(),pick=(k,rate,to)=>{if(Math.random()<dt*rate){const c=A.res.filter(q=>q.k===k&&!q.go);if(c.length)c[Math.floor(R(0,c.length))].go=to}};
-  pick('жгутиконосец',.45+h*.5,'flag');pick('палочка',.35+h*.3,'nuc');pick('диатомея',.25+(h>.45?.3+h*.6:0),'flag')}
+  pick('жгутиконосец',.45+h*.5,'flag');pick('палочка',.35+h*.3,'nuc');pick('диатомея',.35+(h>.45?.3+h*.6:0),'flag')}
  for(const b of A.burns)b.life-=dt*1.8;A.burns=A.burns.filter(b=>b.life>0); // жиры — долгий запас; голод тратит быстрее
  if(A.res.length>90)A.res.splice(0,A.res.length-90);A.res=A.res.filter(q=>q.life>0);nucFlash*=.95;
  // уровни запасов 0..1: сахара кормят жгутик (скорость плавания), белки — ядро (мелодия), жиры — запас против голода
@@ -1239,7 +1239,7 @@ function poke(x,y){
 
 // ---------- самообновление: сверяет версию с сайтом и перезагружается мимо кэша, если вышла новая ----------
 // APP_VER меняется при каждом изменении проекта
-const APP_VER='20261203090000';
+const APP_VER='20261203091000';
 {let last=0;
  async function check(){if(Date.now()-last<20000)return;last=Date.now();
   try{const r=await fetch('index.html?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;
