@@ -344,9 +344,9 @@ function update(dt){
  let tgt=null,d=1e9;for(const p of prey){const dd=Math.hypot(p.x-A.x,p.y-A.y);if(dd<d){d=dd;tgt=p}}
  if(tgt&&d<S.size*4.5){const a=Math.atan2(tgt.y-A.y,tgt.x-A.x);let p=A.pods.find(p=>p.food===tgt);
   if(!p&&A.pods.filter(q=>!q.dead).length<3){p={a,len:0,tl:0,food:tgt};A.pods.push(p)}
-  if(p){let da=a-p.a;while(da>Math.PI)da-=TAU;while(da<-Math.PI)da+=TAU;p.a+=da*.05;p.tl=Math.min(S.size*.75,Math.max(0,(d-S.size*.6)*.6))}}
+  if(p){let da=a-p.a;while(da>Math.PI)da-=TAU;while(da<-Math.PI)da+=TAU;p.a+=da*.12;p.tl=Math.min(S.size*.75,Math.max(0,(d-S.size*.6)*.6))}}
  if(Math.random()<.004&&A.pods.filter(q=>!q.dead).length<3)A.pods.push({a:R(0,TAU),len:0,tl:R(8,S.size*.35),wander:1});
- for(const p of A.pods){p.len+=(p.tl-p.len)*.01;if(p.wander){p.wander-=.004;if(p.wander<.3)p.tl=0}
+ for(const p of A.pods){p.len+=(p.tl-p.len)*.03;if(p.wander){p.wander-=.004;if(p.wander<.3)p.tl=0}
   if(p.food&&!prey.includes(p.food)){p.food=null;p.tl=0;p.wander=.2}
   if(ac&&p.v===undefined)p.v=podVoice();
   if(p.v){const t=ac.currentTime,k=Math.min(1,p.len/(S.size*1.2)),tx=A.x+Math.cos(p.a)*(S.size+p.len);
@@ -374,15 +374,16 @@ function update(dt){
  MU.vort=0;
  for(const p of [...prey]){p.ph+=.04;
   if(p.gulp!==undefined){ // проглатывание: скользит по воронке ко дну рта
-   p.gulp+=dt*.45;const m=mouth(),t=Math.min(1,p.gulp);[p.x,p.y]=gullet(m,t);MU.gt=t;
+   p.gulp+=dt*1.2;const m=mouth(),t=Math.min(1,p.gulp);[p.x,p.y]=gullet(m,t);MU.gt=t;
    if(t>=1){delete p.gulp;engulf(p);bodyVol(.01);bodyPush(MU.mouthA,-2,.6)}else bodyPush(MU.mouthA,.15*Math.sin(t*12),.5);continue}
   if(p.st!==undefined)continue; // прилипла к игле
-  if(p.slide!==undefined){ // мульт: доехала по краю до губы — переезжает через губу внутрь рта
+  if(p.slide!==undefined){ // мульт: едет строго по контуру губы — с внешней стороны через край внутрь рта
    if(!TOON||!TBc){delete p.slide;p.gulp=0;continue}
-   const T=TBc;p.slide=Math.min(1,p.slide+dt*1.6);const t=p.slide,u=1-t,[x0,y0]=shapePt(MU.mouthA+p.sd*(T.w0+.04)),
-    P1=T.Wp(T.Lt+T.lipR*1.15,p.sd*(T.vL+T.lipR*.4)),P2=T.Wp(T.Lt+T.lipR*.1,p.sd*T.hO*.15),
-    bx=u*u*x0+2*u*t*P1[0]+t*t*P2[0],by=u*u*y0+2*u*t*P1[1]+t*t*P2[1];p.x+=(bx-p.x)*.35;p.y+=(by-p.y)*.35;
-   if(t>=1){delete p.slide;p.gulp=0;bodyPush(MU.mouthA,3,.5);thud(.12,p.x,140);rustle(.5,.04,p.x,600,150)}
+   const P=lipPath(TBc,p.sd),cum=[0];for(let j=1;j<P.length;j++)cum.push(cum[j-1]+Math.hypot(P[j][0]-P[j-1][0],P[j][1]-P[j-1][1]));const Ltot=cum[cum.length-1];
+   if(p.slide<0){let bi=0,bd=1e9;P.forEach((q,j)=>{const d=Math.hypot(q[0]-p.x,q[1]-p.y);if(d<bd){bd=d;bi=j}});p.slide=cum[bi]}
+   p.slide+=dt*160;const sl=Math.min(p.slide,Ltot);let j=1;while(j<P.length-1&&cum[j]<sl)j++;const k=(sl-cum[j-1])/Math.max(1e-6,cum[j]-cum[j-1]);
+   p.x=P[j-1][0]+(P[j][0]-P[j-1][0])*k;p.y=P[j-1][1]+(P[j][1]-P[j-1][1])*k;
+   if(p.slide>=Ltot){delete p.slide;p.gulp=0;bodyPush(MU.mouthA,3,.5);thud(.12,p.x,140);rustle(.5,.04,p.x,600,150)}
    continue}
   if(p.carry!==undefined){ // реснички несут по поверхности к рту
    const ma=MU.mouthA;let da=ma-p.carry;while(da>Math.PI)da-=TAU;while(da<-Math.PI)da+=TAU;
@@ -401,7 +402,7 @@ function update(dt){
   if(md<12){p.gulp=0;bodyPush(MU.mouthA,3,.5);thud(.12,p.x,140);rustle(.5,.04,p.x,600,150);continue}
   if(TOON&&TBc){ // мульт: столкновение с нарисованным контуром (с губами), а не с невидимым полем
    const a=Math.atan2(p.y-A.y,p.x-A.x),dm=angD(a,MU.mouthA),d=Math.hypot(p.x-A.x,p.y-A.y);
-   if(Math.abs(dm)<TBc.w0){const f=TBc.Wp(TBc.Lt+TBc.lipR,0);if(d<Math.hypot(f[0]-A.x,f[1]-A.y)+5){p.slide=0;p.sd=Math.sign(dm)||1;p.vx=p.vy=0;knock(700,.03,p.x)}}
+   if(Math.abs(dm)<TBc.w0){const f=TBc.Wp(TBc.Lt+TBc.lipR,0);if(d<Math.hypot(f[0]-A.x,f[1]-A.y)+5){p.slide=-1;p.sd=Math.sign(dm)||1;p.vx=p.vy=0;knock(700,.03,p.x)}}
    else{const q=shapePt(a);if(d<Math.hypot(q[0]-A.x,q[1]-A.y)+5){p.carry=a;p.vx=p.vy=0;knock(700,.03,p.x)}}}
   else if(F(p.x,p.y)>.95){p.carry=Math.atan2(p.y-A.y,p.x-A.x);p.vx=p.vy=0;knock(700,.03,p.x)} // коснулась тела — подхвачена ресничками
  }
@@ -600,12 +601,12 @@ function mutUpdate(dt){
  // глазок поворачивает жгутик назад от ближайшей еды
  let tg=null,d=1e9;for(const p of prey){const dd=Math.hypot(p.x-A.x,p.y-A.y);if(dd<d){d=dd;tg=p}}if(d>S.size*6)tg=null;MU.tgt=tg;
  const want=tg?Math.atan2(A.y-tg.y,A.x-tg.x):(A.hd??0)+Math.PI+Math.sin(A.t*.21)*.55+Math.sin(A.t*.083+2)*.4;
- let da=want-(MU.flagA??Math.PI);while(da>Math.PI)da-=TAU;while(da<-Math.PI)da+=TAU;MU.flagA=(MU.flagA??Math.PI)+da*.01;MU.eye*=.95;
+ let da=want-(MU.flagA??Math.PI);while(da>Math.PI)da-=TAU;while(da<-Math.PI)da+=TAU;MU.flagA=(MU.flagA??Math.PI)+da*.025;MU.eye*=.95;
  A.rot=MU.flagA-Math.PI;A.irotv=((A.irotv||0)+(A.rot-(A.irot??A.rot))*.012)*.9;A.irot=(A.irot??A.rot)+A.irotv; // внутренности доворачиваются с запаздыванием
  // рот (от туфельки) — напротив жгутика, смотрит на еду
  MU.mouthA=(MU.flagA??Math.PI)+Math.PI;
  {let r=0;for(const q of MU.memb)r+=q[3];r/=MU.memb.length||1;MU.mR=(MU.mR||r)+(r-(MU.mR||r))*.05; // средний радиус тела
-  const gul=prey.some(p=>p.gulp!==undefined);MU.open=(MU.open||.3)+((.25+MU.vort*.6+(gul?.6:0))-(MU.open||.3))*.06;if(!gul)MU.gt=undefined;MU.form=(MU.form||0)*.97}
+  const gul=prey.some(p=>p.gulp!==undefined);MU.open=(MU.open||.3)+((.25+MU.vort*.6+(gul?.6:0))-(MU.open||.3))*.2;if(!gul)MU.gt=undefined;MU.form=(MU.form||0)*.97}
  if(ac){const t=ac.currentTime;vortG.gain.setTargetAtTime(muted?0:.02*MU.vort,t,.15);vortBP.frequency.setTargetAtTime(300+MU.vort*1400+Math.sin(A.t*6)*120*MU.vort,t,.1)}
  // вторая сократительная вакуоль в противофазе
  MU.cv2=0;if(false){MU.cv2=0;MU.cv2b=1;{const ca=A.cva+(A.irot||0)+Math.PI;expel(A.x+A.ox*.6+Math.cos(ca)*S.size*.55,A.y+A.oy*.6+Math.sin(ca)*S.size*.55)}thud(.13,A.x,70);rustle(.55,.04,A.x,480,260)}MU.cv2b*=.96;MU.proct=(MU.proct||0)*.94;MU.sacIn=(MU.sacIn||0)*.94;
@@ -627,9 +628,9 @@ function mutUpdate(dt){
     x.len+=(0-x.len)*Math.min(1,dt*.9); // сразу быстро, к концу замедляетсяx.cr=(x.cr||0)+dt;if(x.cr>.45){x.cr=0;crackle(1,.02,p.x,.02)} // поскрипывает, втягиваясь
     const d=Math.min(p.st,x.len)*L,tx=bx+Math.cos(xa)*d,ty=by+Math.sin(xa)*d;p.x+=(tx-p.x)*.25;p.y+=(ty-p.y)*.25;
     if(d<5||x.len<.06){x.hold=null;delete p.st;p.carry=xa;knock(520,.04,p.x)}}} // у тела передаёт ресничкам
-  else x.len+=(1-x.len)*Math.min(1,dt*.25); // отрастает плавно
-  if(!x.hold&&x.len>.6)for(const p of prey){if(p.carry!==undefined||p.gulp!==undefined||p.st!==undefined)continue;const px=p.x-bx,py=p.y-by,t=px*Math.cos(xa)+py*Math.sin(xa);if(t<0||t>L*x.len)continue;const n=Math.abs(-px*Math.sin(xa)+py*Math.cos(xa));
-   if(n<8){x.hold=p;p.st=t/L;p.vx=p.vy=0;x.vib=1;x.flash=1;knock(180+t/L*260,.08,p.x);tone(freq(Math.round(t/L*5)),{vol:.05,len:2.5,bright:.3,att:.05,type:'triangle',pan:panX(p.x)});break}}
+  else x.len+=(1-x.len)*Math.min(1,dt*.8); // отрастает плавно
+  if(!x.hold&&x.len>.35)for(const p of prey){if(p.carry!==undefined||p.gulp!==undefined||p.st!==undefined||p.slide!==undefined)continue;const px=p.x-bx,py=p.y-by,t=px*Math.cos(xa)+py*Math.sin(xa);if(t<-6||t>L*x.len+8)continue;const n=Math.abs(-px*Math.sin(xa)+py*Math.cos(xa));
+   if(n<16){x.hold=p;p.st=Math.max(.05,t/L);p.vx=p.vy=0;x.vib=1;x.flash=1;knock(180+t/L*260,.08,p.x);tone(freq(Math.round(t/L*5)),{vol:.05,len:2.5,bright:.3,att:.05,type:'triangle',pan:panX(p.x)});break}}
   x.flash=(x.flash||0)*.96}
  // трихоцисты летят и гаснут
  for(const t of MU.tri){t.l+=(t.L-t.l)*.35;t.life-=.025}MU.tri=MU.tri.filter(t=>t.life>0);
@@ -828,6 +829,10 @@ function shapePt(a){const T=TSX,s=S.size;let r=memR2(a),t=0;
  return[A.x+Math.cos(a)*r-Math.sin(a)*t,A.y+Math.sin(a)*r+Math.cos(a)*t]}
 // РОТ-КАРМАН: контур мембраны заворачивает внутрь мешочком (как на схеме). Верх и низ схлопываются — остаётся шов;
 // губы-валики вытягиваются вперёд к еде; по краю губ — круглые белые зубы, внутри тёмная задняя стенка
+// путь по губе: от тела по внешнему краю губы, через её кончик и внутрь, к щели рта (чуть снаружи линии)
+function lipPath(T,sd){const c=T.Wp(T.Lt,sd*T.vL),P=[shapePt(MU.mouthA+sd*(T.w0+.06))];
+ for(const q of(sd<0?T.LO:T.UP.slice().reverse())){const dx=q[0]-c[0],dy=q[1]-c[1],d=Math.hypot(dx,dy)||1;P.push([q[0]+dx/d*5,q[1]+dy/d*5])}
+ P.push(T.Wp(T.Lt-T.lipR*.2,0));return P}
 function toonBody(){const T=TSX,s=S.size,ma=T.ma,R0=(MU.mR||s)*.97,ux=Math.cos(ma),uy=Math.sin(ma),vx=-uy,vy=ux,Ex=A.x+ux*R0,Ey=A.y+uy*R0,Wp=(u,v)=>[Ex+ux*u+vx*v,Ey+uy*u+vy*v];
  const op=T.op,hO=Math.max(.5,s*(.09+.17*Math.min(1,op))*(1-T.shut)),lipR=s*(.2+.04*T.lp),Lt=s*(.02+.38*T.lp),vL=hO+lipR,depth=s*(.36+.1*Math.min(1,op)),th0=1.05,
   ru=(Lt+depth)/(1+Math.cos(th0)),cu=ru-depth,rv=hO/Math.sin(th0),w0=Math.asin(Math.min(.95,(vL+lipR*1.4)/R0))+.12,N=120,BP=[];
@@ -840,7 +845,7 @@ function toonBody(){const T=TSX,s=S.size,ma=T.ma,R0=(MU.mR||s)*.97,ux=Math.cos(m
  for(let k=0;k<=10;k++){const f=-Math.PI/2+k/10*Math.PI,rr=lipR*bump(k,4);UP.push(Wp(Lt+Math.cos(f)*rr,vL+Math.sin(f)*rr))}
  BP.push(...LO,...POCK,...UP,Wp(Lt*.35-lipR*.3,(vL+lipR)*1.04));
  const Lt0=s*.02,ru0=(Lt0+depth)/(1+Math.cos(th0)),cu0=ru0-depth;
- return{BP,POCK,Wp,lipR,Lt,vL,hO,cu,ru,rv,w0,ux,uy,th0,ru0,cu0}}
+ return{BP,POCK,Wp,lipR,Lt,vL,hO,cu,ru,rv,w0,ux,uy,th0,ru0,cu0,LO,UP}}
 let ENVC=null,ENVG=null;
 function toonDraw(dt){
  BF=Math.floor(performance.now()/130)%3;
@@ -853,10 +858,10 @@ function toonDraw(dt){
  // губы: тянутся к близкой добыче и пока глотает, потом медленно втягиваются
  {let lt=0;if(MU.tgt){const d=Math.hypot(MU.tgt.x-A.x,MU.tgt.y-A.y)-s;lt=Math.max(0,Math.min(1,1-(d-s*.5)/(s*2.6)))}if(prey.some(p=>p.gulp!==undefined))lt=Math.max(lt,.85);
   // ням-ням: проглотил — рот несколько раз захлопывается
-  if(S.eaten!==MU.eatSeen){if(MU.eatSeen!==undefined){MU.chew=1.0;MU.chewN=0}MU.eatSeen=S.eaten}
+  for(const p of prey)if(p.gulp!==undefined&&!p.chw){p.chw=1;MU.chew=1.0;MU.chewN=0}
   let sh=0;if(MU.chew>0){MU.chew-=dt;const ph=(1.0-MU.chew)/1.0*4*TAU,n=Math.floor((ph+Math.PI)/TAU);sh=(.5+.5*Math.cos(ph))*Math.min(1,MU.chew*3);lt*=.4;
    if(n>MU.chewN){MU.chewN=n;knock(R(230,300),.06,A.x);crackle(2,.03,A.x,.05);bodyPush(ma,-1.4,.6)}}
-  MU.lip=(MU.lip||0)+(lt-(MU.lip||0))*(lt>(MU.lip||0)?.05:.03);
+  MU.lip=(MU.lip||0)+(lt-(MU.lip||0))*(lt>(MU.lip||0)?.16:.08);
   const op=Math.min(1.3,MU.open||.3),HWs=s*(.17+.14*Math.min(1,op))*(1-sh*.95);
   TSX={ma,pa:procT()[4],lp:MU.lip,shut:sh,op,wl:(HWs+s*.07)/Math.max(20,MU.mR||s),sp:.2+.12*(MU.proct||0)}}
  // те же внутренние пружины, что двигает обычный рисунок (сократительная вакуоль, повороты вакуолей)
@@ -1046,7 +1051,7 @@ function poke(x,y){
 
 // ---------- самообновление: сверяет версию с сайтом и перезагружается мимо кэша, если вышла новая ----------
 // APP_VER меняется при каждом изменении проекта
-const APP_VER='20261203021000';
+const APP_VER='20261203022000';
 {let last=0;
  async function check(){if(Date.now()-last<20000)return;last=Date.now();
   try{const r=await fetch('index.html?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;
