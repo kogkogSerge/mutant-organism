@@ -666,6 +666,18 @@ function poke(x,y){
   crackle(6,.05,x,.3);
  }
 }
+
+// ---------- самообновление: сверяет версию с сайтом и перезагружается мимо кэша, если вышла новая ----------
+// APP_VER меняется при каждом изменении проекта
+const APP_VER='20261202203500';
+{let last=0;
+ async function check(){if(Date.now()-last<20000)return;last=Date.now();
+  try{const r=await fetch('index.html?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;
+   const m=(await r.text()).match(/APP_[V]ER='(\d+)'/);
+   if(m&&m[1]!==APP_VER){save();const u=new URL(location.href);u.searchParams.set('v',m[1]);location.replace(u.href)}}catch(_){}}
+ setTimeout(check,1500);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
+ addEventListener('pageshow',e=>{if(e.persisted)check()})}
 }
 </script>
 <script>
