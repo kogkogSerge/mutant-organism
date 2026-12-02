@@ -504,7 +504,7 @@ function draw(){
   g.beginPath();g.arc(x,y,3+p.amp*4+Math.sin(A.t*8)*1.2,0,TAU);g.strokeStyle=`rgba(17,17,17,${.3+p.amp*.5})`;g.lineWidth=.8;g.stroke();tiny('ψ '+p.amp.toFixed(2),x+10,y-6,.5)}
  // питательные частицы
  for(const b of A.burns){g.beginPath();g.arc(b.x,b.y,2+(1-b.life)*9,0,TAU);g.strokeStyle=b.c;g.globalAlpha=b.life;g.lineWidth=1;g.stroke();g.globalAlpha=1}
- for(const q of A.res){const x=A.x+q.rx,y=A.y+q.ry,col=RES[q.k][1];g.globalAlpha=Math.min(1,q.life*2);
+ for(const q of A.res){if(q.chl)continue;const x=A.x+q.rx,y=A.y+q.ry,col=RES[q.k][1];g.globalAlpha=Math.min(1,q.life*2);
   if(q.k==='диатомея'){g.beginPath();g.arc(x,y,2.4,0,TAU);g.strokeStyle=col;g.lineWidth=1;g.stroke()} // жировые капли — колечки
   else{g.fillStyle=col;g.fillRect(x-1.2,y-1.2,2.4,2.4)}}g.globalAlpha=1;
  // вакуоли: проволочная сетка внутри пунктирного круга
@@ -685,11 +685,6 @@ function mutDraw(){ if(!S.mut||!MU.memb.length)return;
  g.strokeStyle=INK;g.lineWidth=1.1;g.stroke();
  const ex=fx-Math.cos(fa)*9+nx*6,ey=fy-Math.sin(fa)*9+ny*6;g.beginPath();g.ellipse(ex,ey,3.5,2.4,fa,0,TAU);g.fillStyle='#e0701f';g.fill();
  if(MU.eye>.05){g.beginPath();g.arc(ex,ey,4+(1-MU.eye)*14,0,TAU);g.strokeStyle=`rgba(224,112,31,${MU.eye})`;g.lineWidth=.8;g.stroke()}
- // хлоропласты
- for(const c of MU.chl){const [x,y]=avoidNuc(A.x+A.ox*.5+Math.cos(c.a+(A.irot||0))*c.r*s,A.y+A.oy*.5+Math.sin(c.a+(A.irot||0))*c.r*s*.9,1.7);
-  g.beginPath();g.ellipse(x,y,5,2.6,c.a*2,0,TAU);g.fillStyle=`rgba(80,150,95,${.55+c.gl*.45})`;g.fill();
-  g.beginPath();g.moveTo(x-Math.cos(c.a*2)*4,y-Math.sin(c.a*2)*4);g.lineTo(x+Math.cos(c.a*2)*4,y+Math.sin(c.a*2)*4);g.strokeStyle='rgba(20,60,30,.6)';g.lineWidth=.5;g.stroke();
-  if(c.gl>.05){g.beginPath();g.arc(x,y,6+(1-c.gl)*12,0,TAU);g.strokeStyle=`rgba(80,150,95,${c.gl*.7})`;g.lineWidth=.8;g.stroke()}}
  // микроядро
  const [, ,nx2,ny2,nr]=nucPts()[0],ma2=(MU.mouthA??0)+Math.PI*.75,mx=nx2+Math.cos(ma2)*nr*1.75,my=ny2+Math.sin(ma2)*nr*1.75; // подальше от глотки
  MU.birth=(MU.birth||0)*.995;
@@ -1055,7 +1050,7 @@ function poke(x,y){
 
 // ---------- самообновление: сверяет версию с сайтом и перезагружается мимо кэша, если вышла новая ----------
 // APP_VER меняется при каждом изменении проекта
-const APP_VER='20261203025000';
+const APP_VER='20261203026000';
 {let last=0;
  async function check(){if(Date.now()-last<20000)return;last=Date.now();
   try{const r=await fetch('index.html?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;
