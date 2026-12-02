@@ -34,7 +34,6 @@ body.toon #go::before{background:#f39aab;border-radius:50%;border:2px solid #462
 body.toon button:focus-visible{outline:2px dashed #d9455f}
 </style></head><body>
 <canvas id="c"></canvas>
-<button id="go">начать партитуру</button>
 <div class="bar"><button id="feed">покормить</button><button id="mute">звук</button><button id="reset">новая</button><button id="toon">мульт</button><button id="inst" hidden>установить</button></div>
 <div id="ihelp" hidden style="position:fixed;inset:0;z-index:5;background:rgba(238,235,227,.96);display:flex;align-items:center;justify-content:center;padding:24px">
  <div style="max-width:340px;font:16px/1.5 Inter,sans-serif;color:#111"><p style="font:italic 26px 'Instrument Serif',serif;margin:0 0 12px">Установить на телефон</p>
@@ -1020,7 +1019,8 @@ setToon(TOON);
 let last=performance.now();
 function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;update(dt);mutUpdate(dt);if(TOON){toonDraw(dt);toonInfo(dt)}else{draw();mutDraw();drawInfo(dt)}requestAnimationFrame(loop)}requestAnimationFrame(loop);
 
-document.getElementById('go').onclick=e=>{try{initAudio()}catch(_){}e.target.remove()};
+// звук включается от первого касания экрана или любой кнопки (браузеры не дают играть звук без жеста)
+{const wake=()=>{if(!ac){try{initAudio()}catch(_){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{})};['pointerdown','keydown','touchstart'].forEach(ev=>addEventListener(ev,wake,{capture:true,passive:true}))}
 document.getElementById('feed').onclick=()=>{for(let i=0;i<3;i++)addPrey()};
 document.getElementById('mute').onclick=e=>{muted=!muted;e.target.textContent=muted?'звук выкл':'звук'};
 document.getElementById('reset').onclick=()=>{S=fresh(S);MU.birth=1;
@@ -1055,7 +1055,7 @@ function poke(x,y){
 
 // ---------- самообновление: сверяет версию с сайтом и перезагружается мимо кэша, если вышла новая ----------
 // APP_VER меняется при каждом изменении проекта
-const APP_VER='20261203024000';
+const APP_VER='20261203025000';
 {let last=0;
  async function check(){if(Date.now()-last<20000)return;last=Date.now();
   try{const r=await fetch('index.html?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;
