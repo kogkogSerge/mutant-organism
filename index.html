@@ -119,7 +119,7 @@ function envUpdate(dt){
  // течения медленно дрейфуют и огибают амёбу
  for(const c of E.cur){c.ph+=dt*c.v*2;c.y+=c.dy;if(Math.random()<.002)c.dy=R(-.04,.04)}
  // амёбу и добычу течение немного сносит
- if(!ptr.drag){A.x+=curAt(A.y)*.4;}
+ if(!ptr.drag&&!swimOn()){A.x+=curAt(A.y)*.4;}
  for(const p of prey)p.vx+=curAt(p.y)*.02;
  // песчинки: несъедобны, амёба их расталкивает, течение несёт
  for(const q of E.sand){q.vx+=R(-.02,.02)+curAt(q.y)*.015;q.vy+=R(-.02,.02);
@@ -373,16 +373,17 @@ function update(dt){
  let mx=0,my=0;for(const p of A.pods){mx+=Math.cos(p.a)*p.len;my+=Math.sin(p.a)*p.len}
  const px=A.x,py=A.y;
  if(ptr.drag){A.mvx=(A.mvx+(ptr.x+ptr.ox-A.x)*.018)*.9;A.mvy=(A.mvy+(ptr.y+ptr.oy-A.y)*.018)*.9}
- else if(swimOn()&&ptr.steer){ // плывёт к пальцу: чем дальше палец, тем быстрее, предел скорости задают запасы
-  const dx=ptr.x-A.x,dy=ptr.y-A.y,d=Math.hypot(dx,dy)||1,sp=swimV()*Math.min(1,Math.max(0,d-S.size*.4)/(S.size*2.2));
-  A.mvx+=(dx/d*sp-A.mvx)*.045;A.mvy+=(dy/d*sp-A.mvy)*.045;A.hd=Math.atan2(dy,dx)}
- else{A.mvx*=.988;A.mvy*=.988} // вязкая вода: долго скользит
+ else if(swimOn()&&ptr.steer&&Math.hypot(ptr.x-ptr.sx,ptr.y-ptr.sy)>JD){ // джойстик: сначала разворачивается ртом в нужную сторону, потом плывёт
+  const jx=ptr.x-ptr.sx,jy=ptr.y-ptr.sy,jd=Math.hypot(jx,jy),ja=Math.atan2(jy,jx),k=Math.min(1,(jd-JD)/(JR-JD)),ma=MU.mouthA??ja,al=Math.max(0,Math.cos(angD(ja,ma))),sp=swimV()*k*al*al;
+  A.joy=ja;A.mvx+=(Math.cos(ma)*sp-A.mvx)*.05;A.mvy+=(Math.sin(ma)*sp-A.mvy)*.05}
+ else{A.joy=null;const dm=swimOn()?.95:.988;A.mvx*=dm;A.mvy*=dm} // вязкая вода; в плавании без пальца быстро останавливается // вязкая вода: долго скользит
  A.x+=A.mvx;A.y+=A.mvy;
- if(ptr.drag||(swimOn()&&ptr.steer)){}
+ if(swimOn()){const o=S.over||0;if(o>.02){if(Math.random()<dt*3*o)thud(.04,A.x,R(90,140));kick(1.2*o)}}
+ else if(ptr.drag){}
  else{A.x+=mx*.0035;A.y+=my*.0035;
   // плывёт по своим делам: курс медленно блуждает, скорость то растёт, то почти замирает; голодный плывёт бодрее — ищет еду
   A.hd=(A.hd??R(0,TAU))+R(-.012,.012)+Math.sin(A.t*.05)*.002;
-  if(typeof MU!=='undefined'&&MU.tgt&&MU.mouthA!==undefined){let dd=MU.mouthA-A.hd;while(dd>Math.PI)dd-=TAU;while(dd<-Math.PI)dd+=TAU;A.hd+=dd*.012}const sw=(.18+.22*Math.max(0,Math.sin(A.t*.06+1)))*(1+h*.5)*(.5+.5*(A.lv?A.lv.s:1))*(1-.4*Math.max(0,Math.min(1,((A.lv&&A.lv.F)??1)-1.2)))*(1+1.2*(S.over||0))*(1+.8*(MU.want||0))*(swimOn()?.35:1);
+  if(typeof MU!=='undefined'&&MU.tgt&&MU.mouthA!==undefined){let dd=MU.mouthA-A.hd;while(dd>Math.PI)dd-=TAU;while(dd<-Math.PI)dd+=TAU;A.hd+=dd*.012}const sw=(.18+.22*Math.max(0,Math.sin(A.t*.06+1)))*(1+h*.5)*(.5+.5*(A.lv?A.lv.s:1))*(1-.4*Math.max(0,Math.min(1,((A.lv&&A.lv.F)??1)-1.2)))*(1+1.2*(S.over||0))*(1+.8*(MU.want||0));
   // перебор энергии: мечется, дёргается, тело трясётся
   {const o=S.over||0;if(o>.02){A.hd+=R(-.25,.25)*o;if(Math.random()<dt*3*o){const a=R(0,TAU),k=R(1,2.5)*o;A.mvx+=Math.cos(a)*k;A.mvy+=Math.sin(a)*k;thud(.04,A.x,R(90,140))}kick(.9*o)}}
   A.x+=Math.cos(A.hd)*sw;A.y+=Math.sin(A.hd)*sw}
@@ -486,8 +487,8 @@ function engulf(p){
  S.fed=Date.now();S.eaten++;S.grow=(S.grow||0)+1;
  S.notes.splice(Math.floor(R(1,S.notes.length+1)),0,p.deg);if(S.notes.length>9)S.notes.splice(1,1);save();
  // пометка на партитуре
- {const qx=PX(p.x),qy=PY(p.y);pg.strokeStyle=TOON?MK:INK;pg.lineWidth=TOON?2:.8;pg.lineCap='round';pg.beginPath();pg.moveTo(qx-4,qy-4);pg.lineTo(qx+4,qy+4);pg.moveTo(qx+4,qy-4);pg.lineTo(qx-4,qy+4);pg.stroke();
- pg.font=TOON?'14px '+RF:'9px Inter,sans-serif';pg.fillStyle=TOON?MK:'rgba(17,17,17,.6)';pg.fillText(String(S.eaten).padStart(2,'0'),qx+6,qy-5)}
+ if(!TOON||S.eaten%3===0){const qx=PX(p.x),qy=PY(p.y),z=TOON?3:4;pg.save();if(TOON)pg.globalAlpha=.22;pg.strokeStyle=TOON?MK:INK;pg.lineWidth=TOON?1.4:.8;pg.lineCap='round';pg.beginPath();pg.moveTo(qx-z,qy-z);pg.lineTo(qx+z,qy+z);pg.moveTo(qx+z,qy-z);pg.lineTo(qx-z,qy+z);pg.stroke();
+ pg.font=TOON?'11px '+RF:'9px Inter,sans-serif';pg.fillStyle=TOON?MK:'rgba(17,17,17,.6)';pg.fillText(String(S.eaten).padStart(2,'0'),qx+5,qy-4);pg.restore()}
  tone(freq(p.deg),{vol:.08,len:4,bright:.3,att:.4,pan:panX(p.x)});
 }
 
@@ -625,13 +626,13 @@ function mutUpdate(dt){
  MU.cil=Math.min(1,.25+sp/3);
  // жгутик (от эвглены): каждый взмах толкает и звучит низким щипком
  MU.flag.ph+=dt*(2.2+(1-h)*1.2)*(.45+.55*(A.lv?A.lv.s:1));const cyc=Math.floor(MU.flag.ph/Math.PI);
- if(cyc!==MU.flag.last){MU.flag.last=cyc;const fa=MU.flagA??Math.PI;if(!ptr.drag){const k=.12*(.4+.6*(A.lv?A.lv.s:1));A.mvx-=Math.cos(fa)*k;A.mvy-=Math.sin(fa)*k}
+ if(cyc!==MU.flag.last){MU.flag.last=cyc;const fa=MU.flagA??Math.PI;if(!ptr.drag&&!swimOn()){const k=.12*(.4+.6*(A.lv?A.lv.s:1));A.mvx-=Math.cos(fa)*k;A.mvy-=Math.sin(fa)*k}
   if(cyc%2===0)nz1(.25,{type:'lowpass',f:220,q:6,vol:.09,pan:panX(A.x)})}
  // глазок поворачивает жгутик назад от ближайшей еды
  let tg=null,d=1e9;for(const p of prey){const dd=Math.hypot(p.x-A.x,p.y-A.y);if(dd<d){d=dd;tg=p}}MU.want=prey.length?Math.max(.75,(MU.want||0)):(MU.want||0)*Math.pow(.25,dt);if(d>S.size*(6+30*(MU.want||0)))tg=null;if(swimOn()){MU.want=d<S.size*5?1:(MU.want||0)*Math.pow(.25,dt);if(d>S.size*4)tg=null}MU.tgt=tg;MU.near=prey.length?prey.reduce((b,p)=>Math.hypot(p.x-A.x,p.y-A.y)<Math.hypot(b.x-A.x,b.y-A.y)?p:b):null;
- const sv=Math.hypot(A.mvx,A.mvy),fwd=swimOn()&&sv>.7&&!(tg&&d<S.size*2.2);
- const want=fwd?Math.atan2(-A.mvy,-A.mvx):tg?Math.atan2(A.y-tg.y,A.x-tg.x):(A.hd??0)+Math.PI+Math.sin(A.t*.21)*.55+Math.sin(A.t*.083+2)*.4;
- let da=want-(MU.flagA??Math.PI);while(da>Math.PI)da-=TAU;while(da<-Math.PI)da+=TAU;MU.flagA=(MU.flagA??Math.PI)+da*(fwd?.035:.008);MU.eye*=.95;
+ const fwd=swimOn()&&A.joy!=null,hold=swimOn()&&!fwd&&!(tg&&d<S.size*2.2);
+ const want=fwd?A.joy+Math.PI:hold?(MU.flagA??Math.PI):tg?Math.atan2(A.y-tg.y,A.x-tg.x):(A.hd??0)+Math.PI+Math.sin(A.t*.21)*.55+Math.sin(A.t*.083+2)*.4;
+ let da=want-(MU.flagA??Math.PI);while(da>Math.PI)da-=TAU;while(da<-Math.PI)da+=TAU;MU.flagA=(MU.flagA??Math.PI)+da*(fwd?.06:.008);MU.eye*=.95;
  A.rot=MU.flagA-Math.PI;A.irotv=((A.irotv||0)+(A.rot-(A.irot??A.rot))*.012)*.9;A.irot=(A.irot??A.rot)+A.irotv; // внутренности доворачиваются с запаздыванием
  // рот (от туфельки) — напротив жгутика, смотрит на еду
  MU.mouthA=(MU.flagA??Math.PI)+Math.PI;
@@ -655,7 +656,7 @@ function mutUpdate(dt){
     if(d<Lr*1.5&&Math.abs(da2)<1.1&&d<ad){ad=d;aim=Math.max(-.9,Math.min(.9,da2))}}
    x.aim=aim!==null;const tgt=aim!==null?aim:sg*.3*ss*(x.hold?.2:1)*(x.len??1);x.sw=(x.sw??tgt)+(tgt-(x.sw??tgt))*(aim!==null?.3:.5);
    x.bend=(pw&&aim===null)?0:aim!==null?0:Math.sin(e*Math.PI)*sg*(x.len??1);if(aim!==null)x.len=Math.min(1,(x.len??1)+dt*2);
-   if(pw&&aim===null&&!x.hold&&!ptr.drag&&(x.len??1)>.6){const k=.09*dt*en;A.mvx+=Math.cos(ma0)*k;A.mvy+=Math.sin(ma0)*k}
+   if(pw&&aim===null&&!x.hold&&!ptr.drag&&!swimOn()&&(x.len??1)>.6){const k=.09*dt*en;A.mvx+=Math.cos(ma0)*k;A.mvy+=Math.sin(ma0)*k}
    if(pw!==x.pw){x.pw=pw;if(pw&&Math.random()<.5)nz1(.18,{type:'lowpass',f:R(300,500),q:.8,vol:.012,pan:panX(A.x)})}})}
  for(const x of MU.ax){const xa0=x.a+(A.rot||0),xa=xa0+(x.sw||0);x.vib*=.95;x.cd-=dt;x.len=x.len??1;const r=memR2(xa0),bx=A.x+Math.cos(xa0)*r,by=A.y+Math.sin(xa0)*r,L=S.size*.9;
   if(x.hold){const p=x.hold;if(!prey.includes(p)){x.hold=null}else{
@@ -700,7 +701,7 @@ function bigPum(){if(!ac||muted)return;const t=ac.currentTime,f=freq(Math.floor(
 function fart(){const pa=procT()[4],ma=MU.mouthA??pa+Math.PI,sac=(MU.gas||[]).filter(q=>!q.go&&q.inSac),big=MU.big&&!MU.big.go&&MU.big.vol>0;
  let doF=sac.length>0,doB=big;if(doF&&doB){const r=Math.random();if(r<.35)doB=false;else if(r<.6)doF=false} // бывает и то и другое сразу
  if(!doF&&!doB){doF=true}
- if(doF){bodyVol(-.01);bodyPush(pa,-3,.6);MU.proct=1;magicSnd();sac.forEach(q=>q.go=2);const k=1+sac.length*.15;A.mvx+=Math.cos(ma)*k;A.mvy+=Math.sin(ma)*k} // реактивный рывок вперёд
+ if(doF){bodyVol(-.01);bodyPush(pa,-3,.6);MU.proct=1;magicSnd();sac.forEach(q=>q.go=2);const k=(1+sac.length*.15)*RK();A.mvx+=Math.cos(ma)*k;A.mvy+=Math.sin(ma)*k} // реактивный рывок вперёд
  if(doB){MU.big.go=1;MU.burp=1}}
 function expel(x,y){if(x===undefined)return;
  // мульт: вода выходит пузырями — то через рот (отрыжка), то через попу (пук)
@@ -709,7 +710,7 @@ function expel(x,y){if(x===undefined)return;
 // порошица: постоянная пора у заднего конца, рядом со жгутиком; сюда приплывают пустые вакуоли
 function procT(){const a=(MU.flagA??Math.PI)+.5,r=memR2(a),sr=6+(MU.sac||0)*9;return[A.x+Math.cos(a)*r,A.y+Math.sin(a)*r,A.x+Math.cos(a)*(r-sr-7),A.y+Math.sin(a)*(r-sr-7),a,sr]} // + мешочек за порошицей
 const WASTE=[];
-function defecate(){const [x,y,,,a]=procT(),f=Math.max(.35,MU.sac||0);MU.sac=0;MU.proct=1;bodyPush(a,-3.5*f,.6);bodyVol(-.016*f);A.mvx-=Math.cos(a)*1.8*f;A.mvy-=Math.sin(a)*1.8*f;setTimeout(()=>bodyPush(a,1.8*f,.9),250);
+function defecate(){const [x,y,,,a]=procT(),f=Math.max(.35,MU.sac||0);MU.sac=0;MU.proct=1;bodyPush(a,-3.5*f,.6);bodyVol(-.016*f);A.mvx-=Math.cos(a)*1.8*f*RK();A.mvy-=Math.sin(a)*1.8*f*RK();setTimeout(()=>bodyPush(a,1.8*f,.9),250);
  for(let i=0;i<Math.round(14*f);i++){const aa=a+R(-.25,.25),sp=R(1.6,3.2);A.drops.push({x,y,vx:Math.cos(aa)*sp,vy:Math.sin(aa)*sp,life:1,r:R(1,4.2),waste:1})}
  thud(.18*f+.05,x,75);rustle(.7,.06*f,x,300,100);
  // бурый след остаётся на бумаге
@@ -986,8 +987,9 @@ function toonDraw(dt){
   // зубы — внутри кармана, там, где начинается тёмное: полукруглые, растут из стенок к середине
   if(TB.rv>3){const s2=S.size;for(const sd of[1,-1])for(let k=0;k<3;k++){const tf=Math.max(0,Math.min(1,(TSX.plo-(.2+((k*2+(sd>0?0:1))%6)*.13))/.15));if(tf>=1)continue;const th0k=TB.th0+.18+k*.42,uu=TB.cu0+TB.ru0*Math.cos(th0k),th=sd*Math.acos(Math.max(-1,Math.min(1,(uu-TB.cu)/TB.ru))),c=Math.cos(th),sn=Math.sin(th),pu=TB.cu+TB.ru*c,pv=TB.rv*sn;
    let nu=-c/TB.ru,nv=-sn/TB.rv;const nl=Math.hypot(nu,nv)||1;nu/=nl;nv/=nl;let tu=-TB.ru*sn,tv=TB.rv*c;const tl=Math.hypot(tu,tv)||1;tu/=tl;tv/=tl;
-   const bw=Math.min(s2*.11,TB.rv*.9)*(1+.12*Math.sin(k*2.7+sd))*(1-tf),hh=Math.min(bw*.85,TB.rv*.75),P=[];
-   for(let q=0;q<=8;q++){const f=Math.PI*q/8;P.push(TB.Wp(pu+tu*Math.cos(f)*bw/2+nu*Math.sin(f)*hh,pv+tv*Math.cos(f)*bw/2+nv*Math.sin(f)*hh))}
+   const ph=TSX.phi,bw=Math.min(s2*.11,TB.rv*.9)*(1+.12*Math.sin(k*2.7+sd))*(1-tf)*(1-.15*ph),hh=Math.min(bw*.85,TB.rv*.75)*(1+.9*ph),P=[];
+   // много белка: полукруглые зубы вытягиваются в острые клыки с вогнутыми боками
+   for(let q=0;q<=12;q++){const f=Math.PI*q/12,x=Math.cos(f),pr=Math.sin(f)*(1-ph)+Math.pow(1-Math.abs(x),1.7)*ph;P.push(TB.Wp(pu+tu*x*bw/2+nu*pr*hh,pv+tv*x*bw/2+nv*pr*hh))}
    mk(P,{closed:true,fill:k===1&&sd<0?mixC('#efe0a8','#8a6a2a',TSX.shi*.6):mixC('#fffaf0',(k+sd)%2?'#e3c45a':'#fffaf0',TSX.shi*.8),w:1.5,j:.3,seed:120+k+sd*5,streak:false})}}
   // бородавки с волосками и прыщик
   for(const wt of WARTS){const a=wt.a+(A.rot||0),r=toonR(a),x=A.x+Math.cos(a)*(r-1),y=A.y+Math.sin(a)*(r-1),z=s*wt.s;
@@ -1011,7 +1013,7 @@ function toonDraw(dt){
    const bigAt=()=>{const a=TSX.ma+.5*Math.sin(A.t*.3),d=toonR(TSX.ma)*.42;return[A.x+Math.cos(a)*d+Math.sin(A.t*1.1)*2,A.y+Math.sin(a)*d+Math.cos(A.t*.9)*2]};
    if(MU.big){const B=MU.big,br=Math.sqrt(B.vol)*1.05;if(!B.go){[B.x,B.y]=bigAt()}else{const[mx,my]=TB.Wp(TB.Lt*.4,0);B.x+=(mx-B.x)*.15;B.y+=(my-B.y)*.15;
      if(Math.hypot(mx-B.x,my-B.y)<4){const aa=TSX.ma+R(-.15,.15);A.drops.push({x:mx,y:my,vx:Math.cos(aa)*2.4,vy:Math.sin(aa)*2.4,life:1,r:br,bub:1});bigPum();MU.burp=1;MU.big=null;
-      A.mvx-=Math.cos(TSX.ma)*.8;A.mvy-=Math.sin(TSX.ma)*.8}}}
+      A.mvx-=Math.cos(TSX.ma)*.8*RK();A.mvy-=Math.sin(TSX.ma)*.8*RK()}}}
    const[hx,hy]=shapePt(TSX.pa);
    for(const q of[...MU.gas]){q.r+=(q.R-q.r)*.05;q.ph+=dt;
     if(q.go){const x=A.x+q.rx,y=A.y+q.ry,dx=hx-x,dy=hy-y,d=Math.hypot(dx,dy);q.rx+=dx*.25+dx/(d||1)*2;q.ry+=dy*.25+dy/(d||1)*2;
@@ -1127,7 +1129,7 @@ try{document.fonts&&['20px "Patrick Hand"','20px Neucha','20px Caveat'].forEach(
 document.getElementById('toon').onclick=()=>setToon(!TOON);
 setToon(TOON);
 let last=performance.now();
-function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;update(dt);mutUpdate(dt);if(TOON){toonDraw(dt);if(swimOn())swimHints();toonInfo(dt)}else{draw();mutDraw();drawInfo(dt)}requestAnimationFrame(loop)}requestAnimationFrame(loop);
+function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;update(dt);mutUpdate(dt);if(TOON){toonDraw(dt);if(swimOn()){swimHints();swimJoy()}toonInfo(dt)}else{draw();mutDraw();drawInfo(dt)}requestAnimationFrame(loop)}requestAnimationFrame(loop);
 
 // звук включается от первого касания экрана или любой кнопки (браузеры не дают играть звук без жеста)
 {const wake=()=>{if(!ac){try{initAudio()}catch(_){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{})};['pointerdown','keydown','touchstart'].forEach(ev=>addEventListener(ev,wake,{capture:true,passive:true}))}
@@ -1145,14 +1147,20 @@ const ptr={down:0,drag:0,x:0,y:0,ox:0,oy:0,sx:0,sy:0,inside:0};
 cv.addEventListener('pointerdown',e=>{ptr.down=1;ptr.drag=0;ptr.sx=ptr.x=e.clientX;ptr.sy=ptr.y=e.clientY;ptr.inside=F(e.clientX,e.clientY)>.7||nearButt(e.clientX,e.clientY);ptr.steer=swimOn()&&!ptr.inside?1:0;
  ptr.ox=A.x-e.clientX;ptr.oy=A.y-e.clientY;try{cv.setPointerCapture(e.pointerId)}catch(_){}});
 cv.addEventListener('pointermove',e=>{if(!ptr.down)return;const now=performance.now(),dtp=Math.max(8,now-(ptr.t||now-16));ptr.vx=(ptr.vx||0)*.6+(e.clientX-ptr.x)/dtp*16*.4;ptr.vy=(ptr.vy||0)*.6+(e.clientY-ptr.y)/dtp*16*.4;ptr.t=now;ptr.x=e.clientX;ptr.y=e.clientY;
- if(swimOn()){if(!ptr.steer&&Math.hypot(ptr.x-ptr.sx,ptr.y-ptr.sy)>6)ptr.steer=1;return}
+ if(swimOn()){const jx=ptr.x-ptr.sx,jy=ptr.y-ptr.sy,jd=Math.hypot(jx,jy);if(!ptr.steer&&jd>6)ptr.steer=1;if(jd>JR){ptr.sx=ptr.x-jx/jd*JR;ptr.sy=ptr.y-jy/jd*JR}return} // центр джойстика едет за пальцем
  if(ptr.inside&&!ptr.drag&&Math.hypot(ptr.x-ptr.sx,ptr.y-ptr.sy)>6){ptr.drag=1;A.pods.forEach(p=>{if(!p.food)p.tl=0})}});
 const up=e=>{if(!ptr.down)return;ptr.down=0;
- if(swimOn()||ptr.steer){const mv=Math.hypot(ptr.x-ptr.sx,ptr.y-ptr.sy);ptr.steer=0;ptr.drag=0;ptr.vx=ptr.vy=0; // плавание: тап по телу — вздрогнуть, тап мимо — короткий рывок туда
-  if(mv<6&&swimOn()){if(ptr.inside)poke(ptr.x,ptr.y);else{const dx=ptr.x-A.x,dy=ptr.y-A.y,d=Math.hypot(dx,dy)||1,k=Math.min(2.5,swimV()*.8);A.mvx+=dx/d*k;A.mvy+=dy/d*k;A.hd=Math.atan2(dy,dx)}}return}if(ptr.drag){const k=.55,mx=8;A.mvx=Math.max(-mx,Math.min(mx,A.mvx*.5+(ptr.vx||0)*k));A.mvy=Math.max(-mx,Math.min(mx,A.mvy*.5+(ptr.vy||0)*k))}ptr.vx=ptr.vy=0;if(!ptr.drag){if(ptr.inside)poke(ptr.x,ptr.y);else addPrey(ptr.x,ptr.y,feedKind())}ptr.drag=0};
+ if(swimOn()||ptr.steer){const mv=Math.hypot(ptr.x-ptr.sx,ptr.y-ptr.sy);ptr.steer=0;ptr.drag=0;ptr.vx=ptr.vy=0; // плавание: тап по телу — вздрогнуть
+  if(mv<6&&swimOn()&&ptr.inside)poke(ptr.x,ptr.y);return}if(ptr.drag){const k=.55,mx=8;A.mvx=Math.max(-mx,Math.min(mx,A.mvx*.5+(ptr.vx||0)*k));A.mvy=Math.max(-mx,Math.min(mx,A.mvy*.5+(ptr.vy||0)*k))}ptr.vx=ptr.vy=0;if(!ptr.drag){if(ptr.inside)poke(ptr.x,ptr.y);else addPrey(ptr.x,ptr.y,feedKind())}ptr.drag=0};
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 // ---------- режим «плавать»: карта с едой ----------
 // предельная скорость: сахар даёт силы жгутику, лишний жир утяжеляет, перебор энергии разгоняет
+const JR=58,JD=9,RK=()=>swimOn()?.25:1;
+// джойстик: где палец коснулся экрана — там центр; без касания — бледная подсказка внизу
+function swimJoy(){const on=ptr.steer&&ptr.down,cx=on?ptr.sx:W/2,cy=on?ptr.sy:H-185,jx=on?ptr.x-cx:0,jy=on?ptr.y-cy:0,jd=Math.hypot(jx,jy),kx=jd>JR?jx/jd*JR:jx,ky=jd>JR?jy/jd*JR:jy;
+ g.save();g.globalAlpha=on?.75:.28;mc(cx,cy,JR,{fill:'rgba(255,255,255,.35)',w:2.2,seed:330,streak:false});mc(cx,cy,JR*.55,{c:MK2,w:1.2,seed:331,streak:false});
+ mc(cx+kx,cy+ky,17,{fill:on?PINKM:'#fff',w:2.4,seed:332,streak:false});
+ if(!on){g.font='15px '+HF;g.fillStyle=MK;g.textAlign='center';g.fillText('веди пальцем',cx,cy+JR+18);g.textAlign='left'}g.restore()}
 function swimV(){const L=A.lv||{};return 3.4*(.5+.5*(L.s??1))*(1-.4*Math.max(0,Math.min(1,(L.F??1)-1.2)))*(1+.6*(S.over||0))}
 const freeP=p=>p.gulp===undefined&&p.carry===undefined&&p.slide===undefined&&p.st===undefined;
 // еда лежит кучками одного вида; далёкая исчезает, новая появляется за краем экрана, так что карта бесконечна
@@ -1181,7 +1189,7 @@ setSwim(SWIM);
 // мульт: тап по попе — вылетает всё, что в ней есть: пузырьки и какашки
 function nearButt(x,y){if(!TOON||!TBc)return false;const[hx,hy]=shapePt(procT()[4]);return Math.hypot(x-hx,y-hy)<S.size*.5}
 function buttBlast(){const pa=procT()[4],ma=MU.mouthA??pa+Math.PI,sac=(MU.gas||[]).filter(q=>!q.go&&q.inSac);MU.proct=1;MU.urge=0;
- if(sac.length){sac.forEach(q=>q.go=2);magicSnd();const k=1+sac.length*.15;A.mvx+=Math.cos(ma)*k;A.mvy+=Math.sin(ma)*k}
+ if(sac.length){sac.forEach(q=>q.go=2);magicSnd();const k=(1+sac.length*.15)*RK();A.mvx+=Math.cos(ma)*k;A.mvy+=Math.sin(ma)*k}
  if((MU.sac||0)>.02||A.vac.some(v=>v.out)){A.vac.forEach(v=>{if(v.out)v.rush=1});defecate()}
  else{bodyPush(pa,-2,.6);thud(.1,A.x,90)}}
 function poke(x,y){
@@ -1207,7 +1215,7 @@ function poke(x,y){
 
 // ---------- самообновление: сверяет версию с сайтом и перезагружается мимо кэша, если вышла новая ----------
 // APP_VER меняется при каждом изменении проекта
-const APP_VER='20261203061000';
+const APP_VER='20261203070000';
 {let last=0;
  async function check(){if(Date.now()-last<20000)return;last=Date.now();
   try{const r=await fetch('index.html?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;
