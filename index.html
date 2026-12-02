@@ -941,7 +941,7 @@ function toonDraw(dt){
   {const[,,,,a,sr]=procT(),sf=MU.sac||0,op=MU.proct||0,[hx,hy]=shapePt(a),ux=Math.cos(a),uy=Math.sin(a),sd2=Math.hypot(hx-A.x,hy-A.y)-s*.12-sr*.95-2,ix=A.x+ux*sd2,iy=A.y+uy*sd2;
    mk([[hx,hy],[hx-ux*s*.08,hy-uy*s*.08],[ix+ux*(sr*.95+2),iy+uy*(sr*.95+2)]],{w:2.6,j:.4,seed:73,streak:false});
    mc(ix,iy,sr*.95+2,{fill:`rgba(176,122,74,${.35+sf*.45})`,c:'#6b3f22',w:2,seed:70,streak:false});
-   for(let i=0,n=Math.round(sf*9);i<n;i++){const an=i*2.399+A.t*.2,rr=Math.sqrt((i+.5)/9)*sr*.75;mc(ix+Math.cos(an)*rr,iy+Math.sin(an)*rr,2.8,{ry:2.1,rot:an,fill:'#8a5a32',c:'#5a2f18',w:1.1,seed:71+i,streak:false})}
+   for(let i=0,n=Math.round(sf*9);i<n;i++){const an=i*2.399+A.t*.2,rr=Math.sqrt((i+.5)/9)*sr*.75;dot(ix+Math.cos(an)*rr,iy+Math.sin(an)*rr,2,'#7a4a26')}
    if(op>.05)dot(hx-ux*2,hy-uy*2,op*4,'#4e2a14');
    if(sf>.45){g.globalAlpha=Math.min(1,(sf-.45)*2.5)*.8;for(const k of[-1,0,1]){const ba=a+k*.3,P=[];for(let j=0;j<=6;j++){const d=Math.hypot(hx-A.x,hy-A.y)+s*.2+j*4+((A.t*8)%4),w2=Math.sin(j*1.3-A.t*4)*3;P.push([A.x+Math.cos(ba)*d-Math.sin(ba)*w2,A.y+Math.sin(ba)*d+Math.cos(ba)*w2])}
     mk(P,{c:'#7fae3a',w:2,j:.4,seed:74+k,streak:false})}g.globalAlpha=1}}
@@ -1055,7 +1055,7 @@ function poke(x,y){
 
 // ---------- самообновление: сверяет версию с сайтом и перезагружается мимо кэша, если вышла новая ----------
 // APP_VER меняется при каждом изменении проекта
-const APP_VER='20261203023000';
+const APP_VER='20261203024000';
 {let last=0;
  async function check(){if(Date.now()-last<20000)return;last=Date.now();
   try{const r=await fetch('index.html?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;
