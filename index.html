@@ -42,7 +42,7 @@ body.toon.swim button.fd{display:none}
 .dbgp button,body.toon .dbgp button{min-height:28px;padding:2px 8px;font-size:13px;box-shadow:none}.dbgp span{font:15px 'Neucha',cursive;color:#46203f}
 </style></head><body>
 <canvas id="c"></canvas>
-<div id="dbgp" class="dbgp" hidden><span>деление:</span><button data-dv="0">0%</button><button data-dv=".6">60%</button><button data-dv=".75">75%</button><button data-dv=".9">90%</button><button data-dv=".97">97%</button><button data-dv="go">поделить</button><button id="dbgHold">держать: да</button></div>
+<div id="dbgp" class="dbgp" hidden><span>деление:</span><button data-dv="0">0%</button><button data-dv=".6">60%</button><button data-dv=".75">75%</button><button data-dv=".9">90%</button><button data-dv=".97">97%</button><button data-dv="go">поделить</button><button id="dbgHold">держать: да</button><span style="flex-basis:100%;height:0"></span><span>запасы:</span><button data-rs="палочка" data-n="10">+10 белки</button><button data-rs="жгутиконосец" data-n="10">+10 сахар</button><button data-rs="диатомея" data-n="10">+10 жиры</button><button data-rs="палочка" data-n="-10">−10 б</button><button data-rs="жгутиконосец" data-n="-10">−10 с</button><button data-rs="диатомея" data-n="-10">−10 ж</button></div>
 <div class="bar"><button id="feedP" class="fd" style="--c:#7d5bd0">белки</button><button id="feedS" class="fd" style="--c:#86c96f">сахар</button><button id="feedF" class="fd" style="--c:#d9a93a">жиры</button><button id="mute">звук</button><button id="reset">новая</button><button id="dbg">дебаг</button><button id="toon">мульт</button><button id="swim">плавать</button><button id="inst" hidden>установить</button></div>
 <div id="ihelp" hidden style="position:fixed;inset:0;z-index:5;background:rgba(238,235,227,.96);display:flex;align-items:center;justify-content:center;padding:24px">
  <div style="max-width:340px;font:16px/1.5 Inter,sans-serif;color:#111"><p style="font:italic 26px 'Instrument Serif',serif;margin:0 0 12px">Установить на телефон</p>
@@ -472,7 +472,7 @@ function update(dt){
  {const h=hunger(),pick=(k,rate,to)=>{if(Math.random()<dt*rate){const c=A.res.filter(q=>q.k===k&&!q.go);if(c.length)c[Math.floor(R(0,c.length))].go=to}};
   pick('жгутиконосец',.45+h*.5,'flag');pick('палочка',.35+h*.3,'nuc');pick('диатомея',.35+(h>.45?.3+h*.6:0),'flag')}
  for(const b of A.burns)b.life-=dt*1.8;A.burns=A.burns.filter(b=>b.life>0); // жиры — долгий запас; голод тратит быстрее
- if(A.res.length>90)A.res.splice(0,A.res.length-90);A.res=A.res.filter(q=>q.life>0);nucFlash*=.95;
+ if(A.res.length>140)A.res.splice(0,A.res.length-140);A.res=A.res.filter(q=>q.life>0);nucFlash*=.95;
  // уровни запасов 0..1: сахара кормят жгутик (скорость плавания), белки — ядро (мелодия), жиры — запас против голода
  {const c={'жгутиконосец':0,'палочка':0,'диатомея':0};for(const q of A.res)if(!q.go)c[q.k]=(c[q.k]||0)+1;
   const lv=n=>Math.min(1,n/8),L=A.lv||(A.lv={s:1,p:1,f:1,F:1});L.F=(L.F??1)+(Math.min(2.4,c['диатомея']/16)-(L.F??1))*.003;L.P=(L.P??1)+(Math.min(2.4,c['палочка']/12)-(L.P??1))*.003;L.S=(L.S??1)+(Math.min(2.4,c['жгутиконосец']/12)-(L.S??1))*.004; // сахар: 1 — норма // упитанность: 1 — норма, 0 — тощий, 2+ — толстый
@@ -1226,6 +1226,9 @@ function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;update(dt);mutUpdat
  const setH=v=>{MU.divHold=v;H.textContent='держать: '+(v?'да':'нет')};
  const place=()=>{};addEventListener('resize',place);
  document.getElementById('dbg').onclick=()=>{P.hidden=!P.hidden;place()};H.onclick=()=>setH(!MU.divHold);
+ P.querySelectorAll('[data-rs]').forEach(b=>b.onclick=()=>{const k=b.dataset.rs,n=+b.dataset.n;
+  if(n>0)for(let i=0;i<n;i++){const a=R(0,TAU),d=Math.sqrt(Math.random())*S.size*.5;A.res.push({rx:Math.cos(a)*d,ry:Math.sin(a)*d,vx:0,vy:0,k,life:1})}
+  else{let m=-n;A.res=A.res.filter(q=>{if(m>0&&q.k===k&&!q.go&&!q.chl){m--;return false}return true})}});
  P.querySelectorAll('[data-dv]').forEach(b=>b.onclick=()=>{const v=b.dataset.dv;if(v==='go'){setH(false);S.div=1}else{S.div=+v;MU.splitT=0;setH(true)}save()})}
 // кормить чем нужно: палочки дают белки, жгутиконосцы — сахар, диатомеи — жиры
 // кнопки еды — переключатели: зажатые решают, что появится по тапу на пустом месте; ни одной или все три — случайная еда
@@ -1309,7 +1312,7 @@ function poke(x,y){
 
 // ---------- самообновление: сверяет версию с сайтом и перезагружается мимо кэша, если вышла новая ----------
 // APP_VER меняется при каждом изменении проекта
-const APP_VER='20261203104000';
+const APP_VER='20261203105000';
 {let last=0;
  async function check(){if(Date.now()-last<20000)return;last=Date.now();
   try{const r=await fetch('index.html?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;
