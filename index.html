@@ -305,7 +305,7 @@ function nucC(){const na=(A.irot||0)+Math.PI+Math.sin(A.t*.2)*.25;
  return[A.x+A.ox+Math.cos(na)*S.size*.26,A.y+A.oy+Math.sin(na)*S.size*.26,S.size*.24]}
 function avoidNuc(x,y,m=1.75){const [nx,ny,nr]=nucC(),dx=x-nx,dy=y-ny,d=Math.hypot(dx,dy)||1,R0=nr*m;return d<R0?[nx+dx/d*R0,ny+dy/d*R0]:[x,y]}
 function nucPts(){const n=S.notes.length,[nx,ny,nr]=nucC();
- return S.notes.map((d,i)=>{const a=i/n*TAU-Math.PI/2+A.t*.12+.16*Math.sin(A.t*.37+i*1.9),rr=nr*(.78+((((d%5)+5)%5)-2)*.025+.045*Math.sin(A.t*.5+i*2.3));return[nx+Math.cos(a)*rr,ny+Math.sin(a)*rr,nx,ny,nr]})}
+ return S.notes.map((d,i)=>{const a=i/n*TAU-Math.PI/2+A.t*.12+(A.irot||0)+.16*Math.sin(A.t*.37+i*1.9),rr=nr*(.78+((((d%5)+5)%5)-2)*.025+.045*Math.sin(A.t*.5+i*2.3));return[nx+Math.cos(a)*rr,ny+Math.sin(a)*rr,nx,ny,nr,a,rr]})}
 let stamp=0;
 // камера плавно догоняет организм: сдвигаем на одну и ту же величину всё — его самого, его «желе», еду и среду
 function camFollow(){const cx=W/2,cy=(H+90)/2,dx=(cx-A.x)*.025,dy=(cy-A.y)*.025;if(Math.abs(dx)+Math.abs(dy)<.001)return;
@@ -502,8 +502,11 @@ function draw(){
  if(nucFlash>.05){g.beginPath();g.arc(nx,ny,nr*1.25+(1-nucFlash)*22,0,TAU);g.strokeStyle=`rgba(216,49,43,${nucFlash*.6})`;g.lineWidth=.8;g.stroke()}
  g.beginPath();g.arc(nx,ny,nr*1.45,0,TAU);g.setLineDash([1,3]);g.strokeStyle='rgba(17,17,17,.5)';g.stroke();g.setLineDash([]);
  g.beginPath();for(let i=0;i<=60;i++){const x=nx-nr*1.1+i/60*nr*2.2;g.lineTo(x,ny+Math.sin(i*.5+A.t*3)*nr*.25*Math.sin(i/60*Math.PI))}g.strokeStyle='rgba(17,17,17,.35)';g.lineWidth=.6;g.stroke();
- {const n=pts.length,mid=i=>{const a=pts[i%n],b=pts[(i+1)%n];return[(a[0]+b[0])/2,(a[1]+b[1])/2]};g.beginPath();const m0=mid(n-1);g.moveTo(m0[0],m0[1]); // плавная замкнутая линия через ноты
-  for(let i=0;i<n;i++){const m=mid(i);g.quadraticCurveTo(pts[i][0],pts[i][1],m[0],m[1])}g.closePath();g.strokeStyle=INK;g.lineWidth=.9;g.stroke()}
+ {// кольцо-цепочка: идёт по кругу, радиус плавно (по косинусу) перетекает от ноты к ноте — без углов
+  const n=pts.length;g.beginPath();
+  for(let i=0;i<n;i++){const p=pts[i],q=pts[(i+1)%n];let a0=p[5],a1=q[5];while(a1<=a0)a1+=TAU;
+   for(let k=0;k<16;k++){const t=k/16,e=(1-Math.cos(Math.PI*t))/2,a=a0+(a1-a0)*t,r=p[6]+(q[6]-p[6])*e,x=p[2]+Math.cos(a)*r,y=p[3]+Math.sin(a)*r;(i||k)?g.lineTo(x,y):g.moveTo(x,y)}}
+  g.closePath();g.strokeStyle=INK;g.lineWidth=.9;g.stroke()}
  pts.forEach(([x,y],i)=>{const p=A.pulse[i];g.fillStyle=p>.3?RED:INK;g.beginPath();g.arc(x,y,2+p*3,0,TAU);g.fill();
   if(p>.05){g.beginPath();g.arc(x,y,4+(1-p)*16,0,TAU);g.strokeStyle=`rgba(216,49,43,${p*.6})`;g.lineWidth=.8;g.stroke()}});
  g.font='italic 13px "Instrument Serif",serif';g.fillStyle=INK;g.fillText('nucleus · '+S.notes.length+' voices',nx+nr*1.6,ny-nr*1.2);
@@ -759,7 +762,7 @@ function poke(x,y){
 
 // ---------- самообновление: сверяет версию с сайтом и перезагружается мимо кэша, если вышла новая ----------
 // APP_VER меняется при каждом изменении проекта
-const APP_VER='20261202221000';
+const APP_VER='20261202221500';
 {let last=0;
  async function check(){if(Date.now()-last<20000)return;last=Date.now();
   try{const r=await fetch('index.html?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;
