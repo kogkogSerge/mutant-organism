@@ -680,9 +680,15 @@ function magicSnd(){if(!ac||muted)return;const t0=ac.currentTime,n=Math.floor(R(
   e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(.014*(1-i/n*.4),t+.004);e.gain.exponentialRampToValueAtTime(.0001,t+.22);
   p.pan.value=-.6+1.2*i/Math.max(1,n-1);e.connect(p);p.connect(out); // сухо: без реверберации и эха
   o.start(t);o2.start(t);o.stop(t+.4);o2.stop(t+.4);d+=Math.random()<.75?1:2}}
-function fart(){const pa=procT()[4],ma=MU.mouthA??pa+Math.PI;bodyVol(-.01);bodyPush(pa,-3,.6);MU.proct=1;magicSnd();
- const inn=(MU.gas||[]).filter(q=>!q.go),n=inn.length;inn.forEach(q=>q.go=2);
- const k=1+n*.15;A.mvx+=Math.cos(ma)*k;A.mvy+=Math.sin(ma)*k} // реактивный рывок вперёд
+// один большой мягкий «пум» — сухой, тихий, с лёгким подъёмом тона, как пузырь
+function bigPum(){if(!ac||muted)return;const t=ac.currentTime,f=freq(Math.floor(R(0,5)))*1.5,o=ac.createOscillator(),e=ac.createGain(),p=ac.createStereoPanner();
+ o.type='sine';o.frequency.setValueAtTime(f*.8,t);o.frequency.exponentialRampToValueAtTime(f*1.15,t+.12);e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(.022,t+.006);e.gain.exponentialRampToValueAtTime(.0001,t+.3);
+ p.pan.value=panX(A.x);o.connect(e);e.connect(p);p.connect(out);o.start(t);o.stop(t+.32)}
+function fart(){const pa=procT()[4],ma=MU.mouthA??pa+Math.PI,sac=(MU.gas||[]).filter(q=>!q.go&&q.inSac),big=MU.big&&!MU.big.go&&MU.big.vol>0;
+ let doF=sac.length>0,doB=big;if(doF&&doB){const r=Math.random();if(r<.35)doB=false;else if(r<.6)doF=false} // бывает и то и другое сразу
+ if(!doF&&!doB){doF=true}
+ if(doF){bodyVol(-.01);bodyPush(pa,-3,.6);MU.proct=1;magicSnd();sac.forEach(q=>q.go=2);const k=1+sac.length*.15;A.mvx+=Math.cos(ma)*k;A.mvy+=Math.sin(ma)*k} // реактивный рывок вперёд
+ if(doB){MU.big.go=1;MU.burp=1}}
 function expel(x,y){if(x===undefined)return;
  // мульт: вода выходит пузырями — то через рот (отрыжка), то через попу (пук)
  if(TOON&&TBc){if(!(MU.urge>0))MU.urge=.7;return}const a=Math.atan2(y-A.y,x-A.x);bodyVol(-.008);bodyPush(a,-2.5,.5);A.pores=A.pores||[];A.pores.push({x,y,a,life:1});
@@ -986,21 +992,29 @@ function toonDraw(dt){
   // отработанные вакуоли — бурые комки
   for(const v of A.vac)if(v.out&&v.s)mc(v.s.x,v.s.y,5.5,{ry:4.2,rot:v.id,fill:'#b07a4a',c:'#6b3f22',w:1.6,seed:v.id});
   // вода копится пузырями в мешке у попы: мешок набухает, ягодицы раздуваются; когда полный — дрожит, и пук толкает его вперёд
-  {MU.gas=MU.gas||[];const G=sacGeom(TB),want=Math.floor(A.cvf*12),inside=MU.gas.filter(q=>!q.go);
-   if(inside.length<want){const a=R(0,TAU),d=R(.1,.6)*toonR(a);MU.gas.push({rx:Math.cos(a)*d,ry:Math.sin(a)*d,vx:0,vy:0,r:0,R:R(3,5.5),ph:R(0,9),free:R(3,8)})}
+  {MU.gas=MU.gas||[];const G=sacGeom(TB),want=Math.floor(A.cvf*12),inside=MU.gas.filter(q=>!q.go),bigN=MU.big&&!MU.big.go?MU.big.n:0;
+   if(inside.length+bigN<want){const a=R(0,TAU),d=R(.1,.6)*toonR(a);MU.gas.push({rx:Math.cos(a)*d,ry:Math.sin(a)*d,vx:0,vy:0,r:0,R:R(3,5.5),ph:R(0,9),free:R(3,8),dest:Math.random()<.4?'big':'sac'})}
+   // большой пузырь живёт между центром и ртом, слегка покачивается; при отрыжке едет ко рту и выходит одним пузырём
+   const bigAt=()=>{const a=TSX.ma+.5*Math.sin(A.t*.3),d=toonR(TSX.ma)*.42;return[A.x+Math.cos(a)*d+Math.sin(A.t*1.1)*2,A.y+Math.sin(a)*d+Math.cos(A.t*.9)*2]};
+   if(MU.big){const B=MU.big,br=Math.sqrt(B.vol)*1.05;if(!B.go){[B.x,B.y]=bigAt()}else{const[mx,my]=TB.Wp(TB.Lt*.4,0);B.x+=(mx-B.x)*.15;B.y+=(my-B.y)*.15;
+     if(Math.hypot(mx-B.x,my-B.y)<4){const aa=TSX.ma+R(-.15,.15);A.drops.push({x:mx,y:my,vx:Math.cos(aa)*2.4,vy:Math.sin(aa)*2.4,life:1,r:br,bub:1});bigPum();MU.burp=1;MU.big=null;
+      A.mvx-=Math.cos(TSX.ma)*.8;A.mvy-=Math.sin(TSX.ma)*.8}}}
    const[hx,hy]=shapePt(TSX.pa);
    for(const q of[...MU.gas]){q.r+=(q.R-q.r)*.05;q.ph+=dt;
     if(q.go){const x=A.x+q.rx,y=A.y+q.ry,dx=hx-x,dy=hy-y,d=Math.hypot(dx,dy);q.rx+=dx*.25+dx/(d||1)*2;q.ry+=dy*.25+dy/(d||1)*2;
      if(d<6){MU.gas.splice(MU.gas.indexOf(q),1);const aa=TSX.pa+R(-.45,.45),v=R(1.6,3.4);A.drops.push({x:hx,y:hy,vx:Math.cos(aa)*v,vy:Math.sin(aa)*v,life:1,r:q.r*1.1,bub:1})}continue}
     const cx=G.x-A.x,cy=G.y-A.y;
     if(!q.inSac){q.free-=dt;q.vx=(q.vx+R(-.09,.09)+Math.sin(q.ph*.6)*.015)*.93;q.vy=(q.vy+R(-.09,.09))*.93;
-     if(q.free<=0){const dx=cx-q.rx,dy=cy-q.ry,d=Math.hypot(dx,dy)||1;q.vx+=dx/d*.12;q.vy+=dy/d*.12;if(d<G.R+q.r)q.inSac=1}
+     if(q.free<=0&&q.dest==='big'&&!(MU.big&&MU.big.go)){if(!MU.big){const[bx,by]=bigAt();MU.big={x:bx,y:by,vol:0,n:0}}const B=MU.big,br=Math.sqrt(B.vol)*1.05,dx=B.x-A.x-q.rx,dy=B.y-A.y-q.ry,d=Math.hypot(dx,dy)||1;
+      q.vx+=dx/d*.12;q.vy+=dy/d*.12;if(d<br+q.r*.6){B.vol+=q.R*q.R;B.n++;MU.gas.splice(MU.gas.indexOf(q),1);continue}} // слипся с большим
+     else if(q.free<=0){const dx=cx-q.rx,dy=cy-q.ry,d=Math.hypot(dx,dy)||1;q.vx+=dx/d*.12;q.vy+=dy/d*.12;if(d<G.R+q.r)q.inSac=1}
      q.rx+=q.vx;q.ry+=q.vy;const a=Math.atan2(q.ry,q.rx),d=Math.hypot(q.rx,q.ry),lim=toonR(a)*.8-q.r;if(d>lim){q.rx*=lim/d;q.ry*=lim/d;q.vx*=-.3;q.vy*=-.3}
      const[nx,ny,nr]=nucC(),ox=A.x+q.rx-nx,oy=A.y+q.ry-ny,od=Math.hypot(ox,oy)||1;if(od<nr*1.4+q.r){q.rx+=ox/od*.8;q.ry+=oy/od*.8}continue}
     // в мешке: плотно, без пустот — толкаются друг с другом и держатся в мешке
     q.vx=(q.vx+R(-.04,.04)+(cx-q.rx)*.02)*.8;q.vy=(q.vy+R(-.04,.04)+(cy-q.ry)*.02)*.8;
     for(const o of MU.gas)if(o!==q&&o.inSac&&!o.go){const dx=q.rx-o.rx,dy=q.ry-o.ry,d=Math.hypot(dx,dy)||1,m=q.r+o.r+1.2-d;if(m>0){q.vx+=dx/d*m*.15;q.vy+=dy/d*m*.15}}
     q.rx+=q.vx;q.ry+=q.vy;const ox=q.rx-cx,oy=q.ry-cy,od=Math.hypot(ox,oy)||1,lim=Math.max(.5,G.R-q.r-1);if(od>lim){q.rx=cx+ox/od*lim;q.ry=cy+oy/od*lim}}
+   if(MU.big&&MU.big.vol>0){const B=MU.big,br=Math.sqrt(B.vol)*1.05*(1+.04*Math.sin(A.t*3));mc(B.x,B.y,br,{fill:'rgba(255,255,255,.6)',c:'rgba(79,151,227,.85)',w:1.8,streak:false,seed:77});dot(B.x-br*.35,B.y-br*.38,br*.22,'#fff');dot(B.x+br*.3,B.y+br*.25,br*.08,'rgba(255,255,255,.8)')}
    // позыв: перед пуком попа дрожит, потом — выброс и рывок вперёд
    if(MU.urge>0){MU.urge-=dt;if(MU.urge<=0){MU.urge=0;fart()}}}
   // ядро: кольцо с бусинами-нотами
@@ -1144,7 +1158,7 @@ function poke(x,y){
 
 // ---------- самообновление: сверяет версию с сайтом и перезагружается мимо кэша, если вышла новая ----------
 // APP_VER меняется при каждом изменении проекта
-const APP_VER='20261203042000';
+const APP_VER='20261203043000';
 {let last=0;
  async function check(){if(Date.now()-last<20000)return;last=Date.now();
   try{const r=await fetch('index.html?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;
