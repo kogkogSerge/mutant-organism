@@ -516,7 +516,7 @@ function softness(a){const t=A.t,s=SOFT;let k=.06*(.6+.4*Math.sin(t*.13+s.ph[0])
  // вытягивается вдоль движения: потащили — стал длиннее и уже, отпустили — медленно округляется
  {let da=a-s.sa;k+=s.st*Math.cos(2*da)}
  for(const d of s.dents){let da=a-d.a;while(da>Math.PI)da-=TAU;while(da<-Math.PI)da+=TAU;k-=d.amp*Math.sin(Math.PI*d.life)*Math.exp(-((da/d.w)**2))}
- if(typeof MU!=='undefined'&&MU.ax)for(const x of MU.ax){let da=a-(x.a+(A.rot||0));while(da>Math.PI)da-=TAU;while(da<-Math.PI)da+=TAU;k+=.06*(x.len??1)*Math.exp(-((da/.2)**2))}
+ if(typeof MU!=='undefined'&&MU.ax)for(const x of MU.ax){let da=a-(x.a+(A.rot||0));while(da>Math.PI)da-=TAU;while(da<-Math.PI)da+=TAU;k+=.04*(x.len??1)*Math.exp(-((da/.42)**2))}
  return 1+k}
 function memb(){ // точки мембраны по кругу
  if(Math.random()<.007&&SOFT.dents.length<3)SOFT.dents.push({a:R(0,TAU),amp:R(.07,.12),w:R(.3,.5),life:0,sp:R(.003,.006)});
@@ -735,7 +735,7 @@ function poke(x,y){
 
 // ---------- самообновление: сверяет версию с сайтом и перезагружается мимо кэша, если вышла новая ----------
 // APP_VER меняется при каждом изменении проекта
-const APP_VER='20261202213000';
+const APP_VER='20261202213500';
 {let last=0;
  async function check(){if(Date.now()-last<20000)return;last=Date.now();
   try{const r=await fetch('index.html?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;
