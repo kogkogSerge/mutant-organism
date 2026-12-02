@@ -217,6 +217,12 @@ const softAt=a=>{const T=SOFT.tab,n=T.length,f=((a/TAU)%1+1)%1*n,i=Math.floor(f)
 const F=(x,y)=>{if(typeof SOFT==='undefined'||!SOFT.tab)return Fraw(x,y);const dx=x-A.x,dy=y-A.y;if(dx*dx+dy*dy<1)return Fraw(x,y);const k=softAt(Math.atan2(dy,dx));return Fraw(A.x+dx/k,A.y+dy/k)};
 
 // ---------- звук ----------
+let MLP=null;
+// звук слушает состояние: баланс — чисто и гармонично; нехватка/перебор каждого вещества слышны по-своему
+const SND={plo:0,phi:0,slo:0,shi:0,thin:0,fk:0,over:0,bal:1};
+function sndState(dt){if(typeof protein!=='function')return;const[pl,ph]=protein(),[sl,sh]=sugar(),F=(A.lv&&A.lv.F)??1,T={plo:pl,phi:ph,slo:sl,shi:sh,thin:Math.max(0,Math.min(1,(.6-F)/.55)),fk:Math.max(0,Math.min(1,(F-1.25)/.9)),over:S.over||0};
+ for(const k in T)SND[k]+=(T[k]-SND[k])*Math.min(1,dt*.5);SND.bal=1-Math.min(1,Math.max(SND.plo,SND.phi,SND.slo,SND.shi,SND.thin,SND.fk,SND.over));
+ if(MLP){MLP.frequency.setTargetAtTime(muted?14000:14000*Math.pow(.13,SND.fk)*Math.pow(.3,SND.slo),ac.currentTime,.5)}}
 let vortG,vortBP,ciliaG,ciliaLfo,ciliaLP,ac=null,out,rev,dl,HISS,pad=[],muted=false,noiseBuf,cvHiss,cvBP,memOsc,memG;
 // ===== ЗВУК: тёмный, шершавый, медленный. Копошение, треск, глухие удары + эмбиент-подушка =====
 let squG,squLP;const DUB={};
@@ -229,7 +235,7 @@ function podKill(p){if(p.v){const t=ac.currentTime;p.v.gn.gain.setTargetAtTime(0
 function loopNoise(){const s=ac.createBufferSource();s.buffer=noiseBuf;s.loop=true;s.loopStart=R(0,1);s.start(0,R(0,1.5));return s}
 function initAudio(){
  ac=new(window.AudioContext||window.webkitAudioContext)();
- const comp=ac.createDynamicsCompressor();comp.threshold.value=-20;comp.ratio.value=3;out=ac.createGain();out.gain.value=1.1;out.connect(comp);comp.connect(ac.destination);
+ const comp=ac.createDynamicsCompressor();comp.threshold.value=-20;comp.ratio.value=3;out=ac.createGain();out.gain.value=1.1;MLP=ac.createBiquadFilter();MLP.type='lowpass';MLP.frequency.value=14000;MLP.Q.value=.5;out.connect(MLP);MLP.connect(comp);comp.connect(ac.destination);
  // тёмный длинный реверб
  rev=ac.createConvolver();const len=ac.sampleRate*6,ir=ac.createBuffer(2,len,ac.sampleRate);
  for(let c=0;c<2;c++){const d=ir.getChannelData(c);let lp=0;for(let i=0;i<len;i++){lp=lp*.86+(Math.random()*2-1)*.14;d[i]=lp*3*Math.pow(1-i/len,2.4)}}
@@ -270,7 +276,7 @@ function initAudio(){
 }
 // нота без протяжного «у»: короткий глухой щипок, как по дереву или коже, с шумовой атакой
 function tone(f,{vol=.1,len=2.5,bright=1,att=.015,pan=0,type='sine',dub=.3}={}){
- if(!ac||muted)return;f*=.5;const t=ac.currentTime,d=Math.min(.9,.25+len*.12),o=ac.createOscillator(),e=ac.createGain(),fl=ac.createBiquadFilter(),p=ac.createStereoPanner();
+ if(!ac||muted)return;f*=.5*Math.pow(2,R(-1,1)*SND.plo*.4/12);bright*=(1-.6*SND.slo+.6*SND.shi);const t=ac.currentTime,d=Math.min(.9,.25+len*.12),o=ac.createOscillator(),e=ac.createGain(),fl=ac.createBiquadFilter(),p=ac.createStereoPanner();
  o.type='triangle';o.frequency.setValueAtTime(f*1.04,t);o.frequency.exponentialRampToValueAtTime(f,t+.04);
  fl.type='lowpass';fl.frequency.setValueAtTime(500+900*bright,t);fl.frequency.exponentialRampToValueAtTime(150,t+d);p.pan.value=Math.max(-1,Math.min(1,pan));
  e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(vol,t+.006);e.gain.exponentialRampToValueAtTime(.0001,t+d);
@@ -310,7 +316,7 @@ const panX=x=>x/W*1.6-.8,degY=y=>Math.round((1-y/H)*12)-2;
 let beatT=0,beat=0,flash=[],nucStep=0,nucFlash=0;
 function grain(x,vol=.018){crackle(Math.floor(R(1,4)),vol*2.2,x,.12)}
 function clock(dt){
- const h=hunger();beatT+=dt;const bd=60/(50-h*16)/2; // восьмые
+ sndState(dt);const h=hunger();beatT+=dt;const bd=60/(50-h*16)/2/(1-.35*SND.slo+.3*SND.shi+.35*SND.over); // восьмые
  if(beatT<bd)return;beatT-=bd;beat++;
  mutBeat();
  // эхо подстраивается под темп: пунктирная шестнадцатая (голодная — медленнее, повторы плывут)
@@ -321,8 +327,14 @@ function clock(dt){
  if(beat%2===1&&Math.random()<.35+Math.min(.4,A.res.length/120))nz1(R(.02,.05),{type:'highpass',f:R(4500,7500),q:.7,vol:R(.008,.016),pan:R(-.5,.5),dub:.35,wet:false});
  // ядро: мелодия по вершинам, раз в 2 восьмых, иногда пауза
  if(beat%4===0&&Math.random()<.8*(.45+.55*(A.lv?A.lv.p:1))){const n=S.notes.length;nucStep=(nucStep+1)%n;const [x]=nucPts()[nucStep];
-  tone(freq(S.notes[nucStep]),{vol:.07*(1-h*.5)*(.5+.5*(A.lv?A.lv.p:1)),dub:.2,len:4,bright:.5-h*.3,att:.25,pan:panX(x)});A.pulse[nucStep]=1}
- if(beat%16===0)thud(.22*(1-h*.5),A.x,80);else if(beat%16===10&&Math.random()<.5)thud(.1,A.x,70); // очень медленный «бит»
+  if(Math.random()<SND.plo*.45){crackle(3,.03,x,.1)} // без белков ноты выпадают — вместо них сухой треск
+  else{const d=S.notes[nucStep],v=.07*(1-h*.5)*(.5+.5*(A.lv?A.lv.p:1))*(1+.4*SND.phi);
+   tone(freq(d),{vol:v,dub:.2,len:4,bright:.5-h*.3,att:.25,pan:panX(x)});A.pulse[nucStep]=1;
+   if(SND.bal>.75&&Math.random()<.6)tone(freq(d+2),{vol:v*.35*SND.bal,dub:.25,len:5,bright:.3,att:.4,pan:panX(x)*.5}); // в балансе — мягкая созвучная нота сверху
+   if(SND.shi>.2&&Math.random()<SND.shi*.7)setTimeout(()=>tone(freq(d+1),{vol:v*.5,len:1,bright:.9,dub:0,pan:panX(x)}),90); // от сладкого — суетливый форшлаг
+   if(SND.phi>.2&&Math.random()<SND.phi*.6)knock(R(160,240),.05*SND.phi,x); // от избытка белка — жёсткий стук
+   if(SND.over>.2&&Math.random()<SND.over*.5)for(let i=1;i<3;i++)setTimeout(()=>tone(freq(d),{vol:v*.6,len:.6,bright:.8,dub:0,pan:R(-.6,.6)}),i*70)}} // колбасит — заикается
+ {const bk=(1-.7*SND.thin)*(1+.6*SND.fk),bf=1-.25*SND.fk;if(beat%16===0)thud(.22*(1-h*.5)*bk,A.x,80*bf);else if(beat%16===10&&Math.random()<.5)thud(.1*bk,A.x,70*bf)} // очень медленный «бит»
  // вакуоли: каждая в своём ритме, тише по мере переваривания
  for(const v of A.vac)if((beat+v.off)%v.k===0){const [x]=vacPos(v);
   knock(R(220,420)*(.7+v.dig*.5),.05+.06*v.dig,x);if(Math.random()<.3)tone(freq(v.deg-5),{vol:.025*v.dig,len:3,bright:.2,att:.3,pan:panX(x)});v.hit=1;v.spin+=1.2}
