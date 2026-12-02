@@ -38,9 +38,12 @@ button.fd::before{content:'';display:inline-block;width:10px;height:10px;border-
 body.toon button.fd{padding:6px 14px}
 body:not(.toon) #swim{display:none}
 body.toon.swim button.fd{display:none}
+.dbgp{position:fixed;left:0;right:0;top:206px;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:5px;padding:0 8px;z-index:3}
+.dbgp button,body.toon .dbgp button{min-height:28px;padding:2px 8px;font-size:13px;box-shadow:none}.dbgp span{font:15px 'Neucha',cursive;color:#46203f}
 </style></head><body>
 <canvas id="c"></canvas>
-<div class="bar"><button id="feedP" class="fd" style="--c:#7d5bd0">белки</button><button id="feedS" class="fd" style="--c:#86c96f">сахар</button><button id="feedF" class="fd" style="--c:#d9a93a">жиры</button><button id="mute">звук</button><button id="reset">новая</button><button id="toon">мульт</button><button id="swim">плавать</button><button id="inst" hidden>установить</button></div>
+<div id="dbgp" class="dbgp" hidden><span>деление:</span><button data-dv="0">0%</button><button data-dv=".6">60%</button><button data-dv=".75">75%</button><button data-dv=".9">90%</button><button data-dv=".97">97%</button><button data-dv="go">поделить</button><button id="dbgHold">держать: да</button></div>
+<div class="bar"><button id="feedP" class="fd" style="--c:#7d5bd0">белки</button><button id="feedS" class="fd" style="--c:#86c96f">сахар</button><button id="feedF" class="fd" style="--c:#d9a93a">жиры</button><button id="mute">звук</button><button id="reset">новая</button><button id="dbg">дебаг</button><button id="toon">мульт</button><button id="swim">плавать</button><button id="inst" hidden>установить</button></div>
 <div id="ihelp" hidden style="position:fixed;inset:0;z-index:5;background:rgba(238,235,227,.96);display:flex;align-items:center;justify-content:center;padding:24px">
  <div style="max-width:340px;font:16px/1.5 Inter,sans-serif;color:#111"><p style="font:italic 26px 'Instrument Serif',serif;margin:0 0 12px">Установить на телефон</p>
  <p style="margin:0 0 10px"><b>iPhone (Safari):</b> нажмите «Поделиться» внизу экрана, затем «На экран „Домой“».</p>
@@ -407,7 +410,7 @@ function update(dt){
   A.x+=Math.cos(A.hd)*sw;A.y+=Math.sin(A.hd)*sw}
  A.dvx+=((A.x-px)-A.dvx)*.15;A.dvy+=((A.y-py)-A.dvy)*.15;
  // деление: пока он в балансе (вещества и энергия в норме), шкала растёт (~2,5 мин); без баланса медленно сползает
- {const E=energy(),ok=SND.bal>.55&&E>.4&&E<1.05;if(!(MU.splitT>0))S.div=Math.max(0,Math.min(1,(S.div||0)+dt*(ok?1/150:-1/400)));
+ {const E=energy(),ok=SND.bal>.55&&E>.4&&E<1.05;if(!(MU.splitT>0)&&!MU.divHold)S.div=Math.max(0,Math.min(1,(S.div||0)+dt*(ok?1/150:-1/400)));
   if(S.div>=1&&!(MU.splitT>0))MU.splitT=3.2;if(MU.splitT>0){MU.splitT-=dt;if(MU.splitT<=0)divide()}
   if(MU.dau){const d=MU.dau;d.x+=d.vx;d.y+=d.vy;d.vx*=.985;d.vy*=.985;d.rot+=d.vr;d.life-=dt/9;if(d.life<=0)MU.dau=null}}
  S.over=Math.max(0,(S.over||0)-dt/45); // перебор проходит меньше чем за минуту
@@ -1221,6 +1224,12 @@ function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;update(dt);mutUpdat
 
 // звук включается от первого касания экрана или любой кнопки (браузеры не дают играть звук без жеста)
 {const wake=()=>{if(!ac){try{initAudio()}catch(_){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{})};['pointerdown','keydown','touchstart'].forEach(ev=>addEventListener(ev,wake,{capture:true,passive:true}))}
+// дебаг: быстро посмотреть стадии деления; «держать» замораживает выбранную стадию
+{const P=document.getElementById('dbgp'),H=document.getElementById('dbgHold');MU.divHold=false;
+ const setH=v=>{MU.divHold=v;H.textContent='держать: '+(v?'да':'нет')};
+ const place=()=>{};addEventListener('resize',place);
+ document.getElementById('dbg').onclick=()=>{P.hidden=!P.hidden;place()};H.onclick=()=>setH(!MU.divHold);
+ P.querySelectorAll('[data-dv]').forEach(b=>b.onclick=()=>{const v=b.dataset.dv;if(v==='go'){setH(false);S.div=1}else{S.div=+v;MU.splitT=0;setH(true)}save()})}
 // кормить чем нужно: палочки дают белки, жгутиконосцы — сахар, диатомеи — жиры
 // кнопки еды — переключатели: зажатые решают, что появится по тапу на пустом месте; ни одной или все три — случайная еда
 const FEED=new Set();
@@ -1303,7 +1312,7 @@ function poke(x,y){
 
 // ---------- самообновление: сверяет версию с сайтом и перезагружается мимо кэша, если вышла новая ----------
 // APP_VER меняется при каждом изменении проекта
-const APP_VER='20261203101000';
+const APP_VER='20261203103000';
 {let last=0;
  async function check(){if(Date.now()-last<20000)return;last=Date.now();
   try{const r=await fetch('index.html?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;
