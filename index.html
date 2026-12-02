@@ -173,9 +173,11 @@ let B=[];
 let NB=[];const F=(x,y)=>{let f=0;for(const b of B)f+=b[2]*b[2]/((x-b[0])**2+(y-b[1])**2+1);for(const b of NB)f-=.85*b[2]*b[2]/((x-b[0])**2+(y-b[1])**2+1);return f};
 
 // ---------- звук ----------
-let vortG,vortBP,ciliaG,ciliaLfo,ciliaLP,ac=null,out,rev,dl,pad=[],muted=false,noiseBuf,cvHiss,cvBP,memOsc,memG;
+let vortG,vortBP,ciliaG,ciliaLfo,ciliaLP,ac=null,out,rev,dl,HISS,pad=[],muted=false,noiseBuf,cvHiss,cvBP,memOsc,memG;
 // ===== ЗВУК: тёмный, шершавый, медленный. Копошение, треск, глухие удары + эмбиент-подушка =====
-let squG,squLP;
+let squG,squLP;const DUB={};
+// отправка в даб-эхо
+const toDub=(node,amt)=>{if(amt>0&&dl){const s=ac.createGain();s.gain.value=amt;node.connect(s);s.connect(dl)}};
 // голос ложноножки: низкое глухое «мычание»
 // ложноножка: без тона — сухой глухой шорох, только пока она растёт или втягивается
 function podVoice(){if(!ac)return null;const o=loopNoise(),gn=ac.createGain(),p=ac.createStereoPanner(),f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=380;f.Q.value=.5;gn.gain.value=0;o.connect(f);f.connect(gn);gn.connect(p);p.connect(out);p.connect(rev);return{o,gn,p,f}}
@@ -187,8 +189,17 @@ function initAudio(){
  // тёмный длинный реверб
  rev=ac.createConvolver();const len=ac.sampleRate*6,ir=ac.createBuffer(2,len,ac.sampleRate);
  for(let c=0;c<2;c++){const d=ir.getChannelData(c);let lp=0;for(let i=0;i<len;i++){lp=lp*.86+(Math.random()*2-1)*.14;d[i]=lp*3*Math.pow(1-i/len,2.4)}}
- rev.buffer=ir;const rg=ac.createGain();rg.gain.value=.55;const rlp=ac.createBiquadFilter();rlp.type='lowpass';rlp.frequency.value=1400;rev.connect(rlp);rlp.connect(rg);rg.connect(out);
- dl=ac.createGain(); // эхо убрано
+ rev.buffer=ir;const rg=ac.createGain();rg.gain.value=.42;const rlp=ac.createBiquadFilter();rlp.type='lowpass';rlp.frequency.value=1400;rev.connect(rlp);rlp.connect(rg);rg.connect(out);
+ // даб-эхо (как в даб-техно): пинг-понг влево-вправо; в петле повторов фильтр, который медленно плывёт,
+ // и мягкое насыщение — каждый повтор темнее и шершавее предыдущего и тает, как шорох под водой
+ {dl=ac.createGain();const pre=ac.createBiquadFilter();pre.type='highpass';pre.frequency.value=180;
+  const dL=ac.createDelay(3),dR=ac.createDelay(3);dL.delayTime.value=.45;dR.delayTime.value=.45;DUB.L=dL;DUB.R=dR;
+  const fb=ac.createGain();fb.gain.value=.58;const bp=ac.createBiquadFilter();bp.type='bandpass';bp.frequency.value=900;bp.Q.value=.55;const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2400;
+  const sh=ac.createWaveShaper();{const n=1024,c=new Float32Array(n);for(let i=0;i<n;i++){const x=i/(n-1)*2-1;c[i]=Math.tanh(x*1.6)/Math.tanh(1.6)}sh.curve=c}
+  const pL=ac.createStereoPanner(),pR=ac.createStereoPanner();pL.pan.value=-.7;pR.pan.value=.7;
+  const lf=ac.createOscillator(),lg=ac.createGain();lf.frequency.value=.045;lg.gain.value=500;lf.connect(lg);lg.connect(bp.frequency);lf.start();
+  dl.connect(pre);pre.connect(dL);dL.connect(pL);dL.connect(dR);dR.connect(pR);dR.connect(bp);bp.connect(lp);lp.connect(sh);sh.connect(fb);fb.connect(dL);
+  const wet=ac.createGain();wet.gain.value=.9;pL.connect(wet);pR.connect(wet);wet.connect(out);wet.connect(rev)}
  noiseBuf=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);{const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
  // сократительная вакуоль: булькающий низкий шум
  {const bp=ac.createBiquadFilter();bp.type='bandpass';bp.Q.value=5;cvHiss=ac.createGain();cvHiss.gain.value=0;loopNoise().connect(bp);bp.connect(cvHiss);cvHiss.connect(rev);cvHiss.connect(out);cvBP=bp}
@@ -204,41 +215,51 @@ function initAudio(){
  {squLP=ac.createBiquadFilter();squLP.type='lowpass';squLP.Q.value=9;squLP.frequency.value=120;squG=ac.createGain();squG.gain.value=0;loopNoise().connect(squLP);squLP.connect(squG);squG.connect(out);squG.connect(rev)}
  // мембрана: глухой гул
  {const o=ac.createOscillator();o.type='triangle';memOsc=o;const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=260;memG=ac.createGain();memG.gain.value=0;o.connect(f);f.connect(memG);memG.connect(rev);memG.connect(out);o.start()}
+ // тонкий статический шорох, как старая плёнка; очень медленно дышит
+ {const bp=ac.createBiquadFilter();bp.type='bandpass';bp.frequency.value=5200;bp.Q.value=.4;const br=ac.createGain();br.gain.value=.006;
+  const l=ac.createOscillator(),lg=ac.createGain();l.frequency.value=.031;lg.gain.value=.003;l.connect(lg);lg.connect(br.gain);l.start();
+  HISS=ac.createGain();HISS.gain.value=0;loopNoise().connect(bp);bp.connect(br);br.connect(HISS);HISS.connect(out)}
  // фон: безтональная «вода» — тёмный шум, медленно дышит (без воя)
  for(let i=0;i<2;i++){const fl=ac.createBiquadFilter();fl.type='lowpass';fl.frequency.value=160+i*140;fl.Q.value=.3;const gn=ac.createGain(),l=ac.createOscillator(),lg=ac.createGain(),base=ac.createConstantSource();
   gn.gain.value=0;l.frequency.value=1/R(20,45);lg.gain.value=.02;base.offset.value=.03;l.connect(lg);lg.connect(gn.gain);base.connect(gn.gain);
   loopNoise().connect(fl);fl.connect(gn);const mg=ac.createGain();mg.gain.value=0;gn.connect(mg);mg.connect(out);mg.connect(rev);l.start();base.start();pad.push(mg)}
 }
 // нота без протяжного «у»: короткий глухой щипок, как по дереву или коже, с шумовой атакой
-function tone(f,{vol=.1,len=2.5,bright=1,att=.015,pan=0,type='sine'}={}){
+function tone(f,{vol=.1,len=2.5,bright=1,att=.015,pan=0,type='sine',dub=.3}={}){
  if(!ac||muted)return;f*=.5;const t=ac.currentTime,d=Math.min(.9,.25+len*.12),o=ac.createOscillator(),e=ac.createGain(),fl=ac.createBiquadFilter(),p=ac.createStereoPanner();
  o.type='triangle';o.frequency.setValueAtTime(f*1.04,t);o.frequency.exponentialRampToValueAtTime(f,t+.04);
  fl.type='lowpass';fl.frequency.setValueAtTime(500+900*bright,t);fl.frequency.exponentialRampToValueAtTime(150,t+d);p.pan.value=Math.max(-1,Math.min(1,pan));
  e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(vol,t+.006);e.gain.exponentialRampToValueAtTime(.0001,t+d);
  o.connect(fl);fl.connect(e);e.connect(p);p.connect(out);const sw=ac.createGain();sw.gain.value=.35;p.connect(sw);sw.connect(rev);
- o.start(t);o.stop(t+d+.05);nz1(.03,{type:'lowpass',f:Math.min(900,f*3),q:.7,vol:vol*.3,pan})}
-function nz1(dur,{type='bandpass',f=800,q=1,vol=.05,pan=0,att=.002,at=0,wet=true}={}){ // кусочек шума
+ o.start(t);o.stop(t+d+.05);toDub(p,dub);nz1(.03,{type:'lowpass',f:Math.min(900,f*3),q:.7,vol:vol*.3,pan})}
+function nz1(dur,{type='bandpass',f=800,q=1,vol=.05,pan=0,att=.002,at=0,wet=true,dub=0}={}){ // кусочек шума
  if(!ac||muted)return;const t=ac.currentTime+at,s=ac.createBufferSource(),fl=ac.createBiquadFilter(),e=ac.createGain(),p=ac.createStereoPanner();
  s.buffer=noiseBuf;fl.type=type;fl.frequency.value=f;fl.Q.value=q;p.pan.value=Math.max(-1,Math.min(1,pan));
  e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(vol,t+att);e.gain.exponentialRampToValueAtTime(.0001,t+dur);
- s.connect(fl);fl.connect(e);e.connect(p);p.connect(out);if(wet)p.connect(rev);s.start(t,R(0,1.5),dur+.05);return fl}
+ s.connect(fl);fl.connect(e);e.connect(p);p.connect(out);if(wet)p.connect(rev);toDub(p,dub);s.start(t,R(0,1.5),dur+.05);return fl}
 // глухой удар, как замедленная бочка
 function thud(vol=.25,x=W/2,f0=95){if(!ac||muted)return;const t=ac.currentTime,o=ac.createOscillator(),e=ac.createGain(),p=ac.createStereoPanner();
  o.type='sine';o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f0*.8,t+.12);p.pan.value=panX(x)*.6;
- e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(vol,t+.008);e.gain.exponentialRampToValueAtTime(.0001,t+.28);o.connect(e);e.connect(p);p.connect(out);p.connect(rev);o.start(t);o.stop(t+.8);
+ e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(vol,t+.008);e.gain.exponentialRampToValueAtTime(.0001,t+.28);o.connect(e);e.connect(p);p.connect(out);p.connect(rev);toDub(p,.12);o.start(t);o.stop(t+.8);
  {const o2=ac.createOscillator(),e2=ac.createGain();o2.type='sine';o2.frequency.setValueAtTime(f0*1.5,t);o2.frequency.exponentialRampToValueAtTime(f0*1.3,t+.1);e2.gain.setValueAtTime(vol*.25,t);e2.gain.exponentialRampToValueAtTime(.0001,t+.3);o2.connect(e2);e2.connect(p);o2.start(t);o2.stop(t+.35)}
  nz1(.12,{type:'lowpass',f:350,vol:vol*.55,pan:panX(x)})}
 // деревянный стук
-function knock(f=500,vol=.08,x=W/2){f=Math.min(f,480);nz1(.05,{f,q:1.6,vol,pan:panX(x)});if(!ac||muted)return;const t=ac.currentTime,o=ac.createOscillator(),e=ac.createGain();
+function knock(f=500,vol=.08,x=W/2){f=Math.min(f,480);nz1(.05,{f,q:1.6,vol,pan:panX(x),dub:.4});if(!ac||muted)return;const t=ac.currentTime,o=ac.createOscillator(),e=ac.createGain();
  o.type='sine';o.frequency.value=f*.5;e.gain.setValueAtTime(vol*.6,t);e.gain.exponentialRampToValueAtTime(.0001,t+.09);o.connect(e);e.connect(out);o.start(t);o.stop(t+.1)}
 // треск: россыпь щелчков
-function crackle(n=5,vol=.04,x=W/2,spread=.3){for(let i=0;i<n;i++)nz1(R(.004,.012),{type:Math.random()<.6?'highpass':'bandpass',f:R(900,5000),q:R(.7,3),vol:vol*R(.3,1),pan:panX(x)+R(-.15,.15),at:R(0,spread),wet:Math.random()<.4})}
+function crackle(n=5,vol=.04,x=W/2,spread=.3){for(let i=0;i<n;i++)nz1(R(.004,.012),{type:Math.random()<.6?'highpass':'bandpass',f:R(900,5000),q:R(.7,3),vol:vol*R(.3,1),pan:panX(x)+R(-.15,.15),at:R(0,spread),wet:Math.random()<.4,dub:.18})}
 // пузырь: короткий низкий «блуп»
 function blup(x=W/2,vol=.06){if(!ac||muted)return;const t=ac.currentTime,o=ac.createOscillator(),e=ac.createGain(),fl=ac.createBiquadFilter();
  o.type='sine';o.frequency.setValueAtTime(R(110,170),t);o.frequency.exponentialRampToValueAtTime(R(260,420),t+.09);fl.type='lowpass';fl.frequency.value=900;
- e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(vol,t+.01);e.gain.exponentialRampToValueAtTime(.0001,t+.14);o.connect(fl);fl.connect(e);e.connect(out);e.connect(rev);o.start(t);o.stop(t+.16)}
+ e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(vol,t+.01);e.gain.exponentialRampToValueAtTime(.0001,t+.14);o.connect(fl);fl.connect(e);e.connect(out);e.connect(rev);toDub(e,.3);o.start(t);o.stop(t+.16)}
 // шорох: проход фильтра по шуму
 function rustle(dur=.8,vol=.04,x=W/2,f0=300,f1=1400){const fl=nz1(dur,{f:f0,q:.7,vol,pan:panX(x),att:dur*.3});if(fl)fl.frequency.exponentialRampToValueAtTime(f1,ac.currentTime+dur)}
+// даб-аккорд: короткий приглушённый аккорд из трёх нот пентатоники, почти весь уходит в эхо
+function stab(d,x=W/2){if(!ac||muted)return;const t=ac.currentTime,p=ac.createStereoPanner(),fl=ac.createBiquadFilter(),e=ac.createGain();
+ fl.type='lowpass';fl.Q.value=2.5;fl.frequency.setValueAtTime(1300,t);fl.frequency.exponentialRampToValueAtTime(260,t+.22);
+ e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(.05,t+.008);e.gain.exponentialRampToValueAtTime(.0001,t+.3);
+ for(const k of [0,2,4]){const o=ac.createOscillator();o.type='sawtooth';o.frequency.value=freq(d+k)*(1+R(-.003,.003));o.connect(fl);o.start(t);o.stop(t+.35)}
+ fl.connect(e);e.connect(p);p.pan.value=panX(x)*.5;const dry=ac.createGain();dry.gain.value=.35;p.connect(dry);dry.connect(out);toDub(p,1)}
 const panX=x=>x/W*1.6-.8,degY=y=>Math.round((1-y/H)*12)-2;
 
 // ---------- общий пульс: каждая часть звучит в своём ритме ----------
@@ -248,6 +269,12 @@ function clock(dt){
  const h=hunger();beatT+=dt;const bd=60/(50-h*16)/2; // восьмые
  if(beatT<bd)return;beatT-=bd;beat++;
  mutBeat();
+ // эхо подстраивается под темп: пунктирная шестнадцатая (голодная — медленнее, повторы плывут)
+ if(DUB.L){const t=ac.currentTime;DUB.L.delayTime.setTargetAtTime(bd*.75,t,3);DUB.R.delayTime.setTargetAtTime(bd*.75,t,3)}
+ // даб-аккорд на слабой доле; сытая играет его чаще
+ if(beat%8===2&&Math.random()<.55*(1-h))stab(S.notes[(nucStep+2)%S.notes.length],A.x);
+ // подводный ритм: тихие щелчки на слабых долях, гуще, когда внутри много запасов
+ if(beat%2===1&&Math.random()<.35+Math.min(.4,A.res.length/120))nz1(R(.02,.05),{type:'highpass',f:R(4500,7500),q:.7,vol:R(.008,.016),pan:R(-.5,.5),dub:.35,wet:false});
  // ядро: мелодия по вершинам, раз в 2 восьмых, иногда пауза
  if(beat%4===0&&Math.random()>.2){const n=S.notes.length;nucStep=(nucStep+1)%n;const [x]=nucPts()[nucStep];
   tone(freq(S.notes[nucStep]),{vol:.12*(1-h*.5),len:4,bright:.5-h*.3,att:.25,pan:panX(x)});A.pulse[nucStep]=1}
@@ -355,7 +382,7 @@ function update(dt){
  A.burst*=.96;for(let i=0;i<A.pulse.length;i++)A.pulse[i]*=.94;flash.forEach(f=>f[2]*=.93);flash=flash.filter(f=>f[2]>.05);
  // партитура растёт: след организма остаётся на бумаге
  stamp+=dt;if(stamp>.6){stamp=0;pg.fillStyle='rgba(17,17,17,.12)';pg.beginPath();pg.arc(A.x+R(-3,3),A.y+R(-3,3),1,0,TAU);pg.fill()}
- if(ac)pad.forEach(p=>p.gain.setTargetAtTime(muted?0:.8*(1-h*.5),ac.currentTime,1));
+ if(ac){pad.forEach(p=>p.gain.setTargetAtTime(muted?0:.8*(1-h*.5),ac.currentTime,1));HISS.gain.setTargetAtTime(muted?0:1,ac.currentTime,.5)}
  envUpdate(dt);clock(dt);
 }
 function engulf(p){
@@ -678,7 +705,7 @@ function poke(x,y){
 
 // ---------- самообновление: сверяет версию с сайтом и перезагружается мимо кэша, если вышла новая ----------
 // APP_VER меняется при каждом изменении проекта
-const APP_VER='20261202205000';
+const APP_VER='20261202205500';
 {let last=0;
  async function check(){if(Date.now()-last<20000)return;last=Date.now();
   try{const r=await fetch('index.html?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;
