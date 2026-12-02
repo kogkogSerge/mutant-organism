@@ -166,7 +166,7 @@ let B=[];
 let NB=[];const F=(x,y)=>{let f=0;for(const b of B)f+=b[2]*b[2]/((x-b[0])**2+(y-b[1])**2+1);for(const b of NB)f-=.85*b[2]*b[2]/((x-b[0])**2+(y-b[1])**2+1);return f};
 
 // ---------- звук ----------
-let vortG,vortBP,ciliaG,ciliaLfo,ac=null,out,rev,dl,pad=[],muted=false,noiseBuf,cvHiss,cvBP,memOsc,memG;
+let vortG,vortBP,ciliaG,ciliaLfo,ciliaLP,ac=null,out,rev,dl,pad=[],muted=false,noiseBuf,cvHiss,cvBP,memOsc,memG;
 // ===== ЗВУК: тёмный, шершавый, медленный. Копошение, треск, глухие удары + эмбиент-подушка =====
 let squG,squLP;
 // голос ложноножки: низкое глухое «мычание»
@@ -187,10 +187,12 @@ function initAudio(){
  {const bp=ac.createBiquadFilter();bp.type='bandpass';bp.Q.value=5;cvHiss=ac.createGain();cvHiss.gain.value=0;loopNoise().connect(bp);bp.connect(cvHiss);cvHiss.connect(rev);cvHiss.connect(out);cvBP=bp}
  // водоворот у рта: низкий вихрь
  {vortBP=ac.createBiquadFilter();vortBP.type='bandpass';vortBP.Q.value=4;vortG=ac.createGain();vortG.gain.value=0;loopNoise().connect(vortBP);vortBP.connect(vortG);vortG.connect(rev);vortG.connect(out)}
- // реснички: сухой шелест с дрожью
- {const bp=ac.createBiquadFilter();bp.type='bandpass';bp.frequency.value=1100;bp.Q.value=.8;const hs=ac.createBiquadFilter();hs.type='lowpass';hs.frequency.value=2600;
-  ciliaG=ac.createGain();ciliaG.gain.value=0;const trem=ac.createGain();trem.gain.value=0;const lfo=ac.createOscillator();lfo.frequency.value=7;const lg=ac.createGain();lg.gain.value=1;
-  lfo.connect(lg);lg.connect(trem.gain);loopNoise().connect(bp);bp.connect(hs);hs.connect(trem);trem.connect(ciliaG);ciliaG.connect(out);ciliaG.connect(rev);lfo.start();ciliaLfo=lfo}
+ // реснички: ровный мягкий шелест, без пульсации (раньше дрожал с частотой 5–10 Гц и пыхтел, как паровоз);
+ // тембр медленно и неравномерно плывёт за счёт двух очень медленных колебаний с несоизмеримыми частотами
+ {const bp=ac.createBiquadFilter();bp.type='bandpass';bp.frequency.value=1000;bp.Q.value=.6;ciliaLP=ac.createBiquadFilter();ciliaLP.type='lowpass';ciliaLP.frequency.value=1400;
+  ciliaG=ac.createGain();ciliaG.gain.value=0;
+  for(const [hz,amt] of [[.07,220],[.19,110]]){const l=ac.createOscillator();l.frequency.value=hz;const lg=ac.createGain();lg.gain.value=amt;l.connect(lg);lg.connect(bp.frequency);l.start();ciliaLfo=l}
+  loopNoise().connect(bp);bp.connect(ciliaLP);ciliaLP.connect(ciliaG);ciliaG.connect(out);ciliaG.connect(rev)}
  // движение пальцем: влажное хлюпанье — резонансный низкочастотный фильтр по шуму
  {squLP=ac.createBiquadFilter();squLP.type='lowpass';squLP.Q.value=9;squLP.frequency.value=120;squG=ac.createGain();squG.gain.value=0;loopNoise().connect(squLP);squLP.connect(squG);squG.connect(out);squG.connect(rev)}
  // мембрана: глухой гул
@@ -338,10 +340,10 @@ function update(dt){
  if(ac){const t=ac.currentTime;cvHiss.gain.setTargetAtTime(muted?0:.012*A.cvf*A.cvf,t,.2);cvBP.frequency.setTargetAtTime(300+A.cvf*1500,t,.2);
   A.br=.5+.5*Math.sin(A.t*.9);memOsc.frequency.setTargetAtTime(freq(S.size>85?-5:S.size>70?-3:0),t,2);memG.gain.setTargetAtTime(0,t,.6);
   // при движении звуки «перемешиваются»: плывёт эхо, тоны чуть расстраиваются
-  squG.gain.setTargetAtTime(muted?0:.12*A.stir,t,.08);squLP.frequency.setTargetAtTime(90+A.stir*420+Math.sin(A.t*9)*60*A.stir,t,.05)}
+  squG.gain.setTargetAtTime(muted?0:.08*A.stir,t,.3);squLP.frequency.setTargetAtTime(90+A.stir*380,t,.25)}
  else A.br=.5+.5*Math.sin(A.t*.9);
  // зёрна цитоплазмы: чем быстрее течёт, тем чаще
- if(Math.random()<dt*(2+(1-h)*2+A.stir*25)){const q=A.parts[Math.floor(R(0,A.parts.length))];q.hl=1;grain(A.x,.012+Math.random()*.01)}
+ if(Math.random()<dt*(2+(1-h)*2+A.stir*8)){const q=A.parts[Math.floor(R(0,A.parts.length))];q.hl=1;grain(A.x,.012+Math.random()*.01)}
  for(const q of A.parts)if(q.hl)q.hl*=.92;
  A.burst*=.96;for(let i=0;i<A.pulse.length;i++)A.pulse[i]*=.94;flash.forEach(f=>f[2]*=.93);flash=flash.filter(f=>f[2]>.05);
  // партитура растёт: след организма остаётся на бумаге
@@ -466,7 +468,7 @@ function mutUpdate(dt){
  if(!S.mut){if(ac)ciliaG.gain.setTargetAtTime(0,ac.currentTime,.3);return}
  MU.memb=memb();const sp=Math.hypot(A.mvx,A.mvy)+Math.hypot(A.dvx,A.dvy),h=hunger();
  // реснички (от туфельки): шелест, громче при движении
- if(ac){const t=ac.currentTime;ciliaG.gain.setTargetAtTime(muted?0:.004+.02*Math.min(1,sp/3),t,.2);ciliaLfo.frequency.setTargetAtTime(5+sp*3,t,.2)}
+ if(ac){const t=ac.currentTime;const k=Math.min(1,sp/3);ciliaG.gain.setTargetAtTime(muted?0:.003+.011*k,t,.6);ciliaLP.frequency.setTargetAtTime(1200+1600*k,t,.6)}
  MU.cil=Math.min(1,.25+sp/3);
  // жгутик (от эвглены): каждый взмах толкает и звучит низким щипком
  MU.flag.ph+=dt*(2.2+(1-h)*1.2);const cyc=Math.floor(MU.flag.ph/Math.PI);
@@ -669,7 +671,7 @@ function poke(x,y){
 
 // ---------- самообновление: сверяет версию с сайтом и перезагружается мимо кэша, если вышла новая ----------
 // APP_VER меняется при каждом изменении проекта
-const APP_VER='20261202203500';
+const APP_VER='20261202204000';
 {let last=0;
  async function check(){if(Date.now()-last<20000)return;last=Date.now();
   try{const r=await fetch('index.html?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;
