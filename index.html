@@ -885,6 +885,7 @@ function rrPts(x,y,w,h,r){r=Math.max(1,Math.min(r,w/2,h/2));const P=[];
  for(const[cx,cy,a0]of[[x+w-r,y+r,-Math.PI/2],[x+w-r,y+h-r,0],[x+r,y+h-r,Math.PI/2],[x+r,y+r,Math.PI]])for(let i=0;i<=5;i++){const a=a0+i/5*Math.PI/2;P.push([cx+Math.cos(a)*r,cy+Math.sin(a)*r])}
  return P}
 function wbox(x,y,w,h,r,seed,fill){mk(rrPts(x,y,w,h,r),{closed:true,w:2.4,j:1,seed,fill,streak:false});mk(rrPts(x+3,y+3,w-6,h-6,r-2),{closed:true,w:1,j:1.4,seed:seed+9,c:MK2,streak:false})}
+const hsl2hex=(h,s=.75,l=.55)=>{const f=n=>{const k=(n+h/30)%12,c=l-s*Math.min(l,1-l)*Math.max(-1,Math.min(k-3,9-k,1));return Math.round(c*255).toString(16).padStart(2,'0')};return'#'+f(0)+f(8)+f(4)};
 const mixC=(a,b,t)=>{const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),A1=p(a),B1=p(b);return'#'+A1.map((v,i)=>Math.round(v+(B1[i]-v)*t).toString(16).padStart(2,'0')).join('')};
 const angD=(a,b)=>{let d=a-b;while(d>Math.PI)d-=TAU;while(d<-Math.PI)d+=TAU;return d};
 
@@ -979,7 +980,9 @@ function toonDraw(dt){
   for(const k in VT){const e=x=>x*x*(3-2*x);VS[k]+=(VT[k]-VS[k])*Math.min(1,dt*.15)} // ~7 с на переход
   const sm=x=>x*x*(3-2*x);
   const dv=Math.max(0,Math.min(1,((S.div||0)-.6)/.4))*.55+(MU.splitT>0?(1.6-MU.splitT)/1.6*.45:0);
-  TSX={dv,plo:sm(VS.plo),phi:sm(VS.phi),slo:sm(VS.slo),shi:sm(VS.shi),thin:sm(VS.thin),fk:sm(VS.fk),ma,pa:procT()[4],lp:MU.lip,shut:sh,op,wl:(HWs+s*.07)/Math.max(20,MU.mR||s),sp:.2+.12*(MU.proct||0)+Math.min(.08,((MU.gas||[]).filter(q=>!q.go).length)*.006),gas:(MU.gas||[]).filter(q=>!q.go).length}}
+  MU.balV=(MU.balV??0)+(Math.max(0,Math.min(1,(SND.bal-.45)/.45))-(MU.balV??0))*Math.min(1,dt*.5);
+  const rainbow=(k,l=55)=>`hsl(${(k*11+A.t*90)%360},75%,${l}%)`;
+  TSX={bal:MU.balV,rb:rainbow,dv,plo:sm(VS.plo),phi:sm(VS.phi),slo:sm(VS.slo),shi:sm(VS.shi),thin:sm(VS.thin),fk:sm(VS.fk),ma,pa:procT()[4],lp:MU.lip,shut:sh,op,wl:(HWs+s*.07)/Math.max(20,MU.mR||s),sp:.2+.12*(MU.proct||0)+Math.min(.08,((MU.gas||[]).filter(q=>!q.go).length)*.006),gas:(MU.gas||[]).filter(q=>!q.go).length}}
  // те же внутренние пружины, что двигает обычный рисунок (сократительная вакуоль, повороты вакуолей)
  const cr=s*.55,cvo=spr(SP.cv,...avoidNuc(A.x+A.ox*.6+Math.cos(A.cva+(A.irot||0))*cr,A.y+A.oy*.6+Math.sin(A.cva+(A.irot||0))*cr,1.9),.035,.86);
  for(const v of A.vac)if(!v.out)v.rot+=.005+v.spin*.05;
@@ -1006,11 +1009,13 @@ function toonDraw(dt){
    for(let k=0;k<=6;k++){const t=k/6,v=Math.sin(t*Math.PI)*Math.sin(A.t*40+k)*x.vib*4+(x.bend||0)*t*t*s*.16;P.push([bx+Math.cos(xa)*L*t+nx*v,by+Math.sin(xa)*L*t+ny*v+TSX.slo*t*t*s*.35])}
    mk(P,{w:3*(1+.9*TSX.phi)*(1-.3*TSX.plo),c:x.hold?GUM:MK,j:.7,seed:x.a*10});
    if(brk>.05){const[tx,ty]=P[P.length-1];g.globalAlpha=brk;mk([[tx+ny*3,ty-nx*3],[tx+Math.cos(xa)*3,ty+Math.sin(xa)*3],[tx-ny*2,ty+nx*2]],{w:2,j:.3,streak:false});g.globalAlpha=1}
-   if(L>8&&brk<.95){const[tx,ty]=P[P.length-1];mc(tx,ty,5.2*(1+.45*TSX.phi)*(1-brk),{fill:x.hold||x.vib>.2?GUM:MK,w:2,seed:x.a});dot(tx-1.7,ty-1.7,1.5,'rgba(255,255,255,.85)')}}
+   if(L>8&&brk<.95){const[tx,ty]=P[P.length-1];mc(tx,ty,5.2*(1+.45*TSX.phi)*(1-brk),{fill:x.hold||x.vib>.2?GUM:(TSX.bal>.03?mixC(MK,hsl2hex((x.a*60+A.t*90)%360),TSX.bal):MK),w:2,seed:x.a});dot(tx-1.7,ty-1.7,1.5,'rgba(255,255,255,.85)')}}
   const TB=toonBody();TBc=TB;
   // реснички-шипы (у рта их нет — там зубы)
-  {g.beginPath();for(let k=0;k<140;k+=3){const a=k/140*TAU;if(Math.abs(angD(a,TSX.ma))<TB.w0+.12||Math.abs(angD(a,TSX.pa))<.55)continue;const[x,y]=shapePt(a),w=Math.sin(A.t*(6+14*TSX.shi)-k*.18)*.35*(MU.cil||.3)*(1+TSX.shi)+TSX.slo*.9,L2=(7+(MU.cil||.3)*4+hs(k,11)*1.5)*(1-.35*TSX.slo);
-    g.moveTo(x-Math.cos(a)*2,y-Math.sin(a)*2);g.lineTo(x+Math.cos(a+w)*L2,y+Math.sin(a+w)*L2)}g.strokeStyle=MK;g.lineWidth=2.8;g.lineCap='round';g.stroke()}
+  {const rb=TSX.bal>.03;g.beginPath();for(let k=0;k<140;k+=3){const a=k/140*TAU;if(Math.abs(angD(a,TSX.ma))<TB.w0+.12||Math.abs(angD(a,TSX.pa))<.55)continue;const[x,y]=shapePt(a),w=Math.sin(A.t*(6+14*TSX.shi)-k*.18)*.35*(MU.cil||.3)*(1+TSX.shi)+TSX.slo*.9,L2=(7+(MU.cil||.3)*4+hs(k,11)*1.5)*(1-.35*TSX.slo);
+    g.moveTo(x-Math.cos(a)*2,y-Math.sin(a)*2);g.lineTo(x+Math.cos(a+w)*L2,y+Math.sin(a+w)*L2);
+    if(rb){g.strokeStyle=MK;g.lineWidth=2.8;g.lineCap='round';g.stroke();g.globalAlpha=TSX.bal;g.strokeStyle=TSX.rb(k);g.stroke();g.globalAlpha=1;g.beginPath()}}
+   if(!rb){g.strokeStyle=MK;g.lineWidth=2.8;g.lineCap='round';g.stroke()}}
   // тело: заливка маркером, тень-полумесяц, блик, прожилки, крапинки
   const BP=TB.BP;
   if(TSX.plo>.05){g.globalAlpha=1-.4*TSX.plo}
@@ -1278,7 +1283,7 @@ function poke(x,y){
 
 // ---------- самообновление: сверяет версию с сайтом и перезагружается мимо кэша, если вышла новая ----------
 // APP_VER меняется при каждом изменении проекта
-const APP_VER='20261203096000';
+const APP_VER='20261203097000';
 {let last=0;
  async function check(){if(Date.now()-last<20000)return;last=Date.now();
   try{const r=await fetch('index.html?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;
