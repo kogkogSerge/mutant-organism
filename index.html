@@ -1254,11 +1254,10 @@ function toonDraw(dt){
    if(Math.abs(angD(a,TSX.ma))<TB.w0+.3)continue; // и не во рту
    const r=toonR(a),x=A.x+Math.cos(a)*(r-1),y=A.y+Math.sin(a)*(r-1),z=s*wt.s,P=[];
    for(let k=0;k<20;k++){const b=k/20*TAU,l=wt.lumps[k%5]*Math.sin(b*2+wt.rot),u=Math.cos(b)*z*(1+l),v=Math.sin(b)*z*wt.ry*(1+l),c=Math.cos(wt.rot+a),sn=Math.sin(wt.rot+a);P.push([x+u*c-v*sn,y+u*sn+v*c])}
-   mk(P,{closed:true,fill:mixC(TSX.skin||'#ee9147','#ffffff',.35),c:TSX.skin||'#ee9147',w:2.2,j:.4,seed:wt.u*10,streak:false});
-   if(wt.pimple){dot(x,y,z*.42,'#f6e27a');dot(x-z*.15,y-z*.15,z*.14,'#fff')}}
+   {const hk=Math.min(1,(MU.heat||0)*.7+(MU.redP||0)*(MU.heat||0)*.6),wc=mixC(TSX.skin||'#ee9147',(S.over||0)>TSX.shi?'#d0204a':'#e8406e',hk);mk(P,{closed:true,fill:mixC(TSX.flesh||FLESH,wc,.4),c:wc,w:2.2,j:.4,seed:wt.u*10,streak:false})}}
   // от сахара — россыпь прыщей: красные бугорки с жёлтой головкой
   if(TSX.shi>.05)for(let k=0;k<9;k++){const a=k*2.399+.7+(A.rot||0),rr=toonR(a)*(.55+.3*((k*37)%10)/10),x=A.x+Math.cos(a)*rr,y=A.y+Math.sin(a)*rr,z=s*.065*TSX.shi*(.7+.5*((k*13)%5)/5);
-   mc(x,y,z*1.5,{fill:'rgba(232,80,100,.35)',c:null,seed:380+k});mc(x,y,z,{fill:'#ee6f7e',c:'#b8384e',w:1.5,seed:390+k,streak:false});dot(x,y-z*.15,z*.45,'#f7e07a');dot(x-z*.25,y-z*.35,z*.18,'#fff')}
+   mc(x,y,z*1.5,{fill:'rgba(232,80,100,.35)',c:null,seed:380+k});mc(x,y,z,{fill:'#ee6f7e',c:'#b8384e',w:1.5,seed:390+k,streak:false});dot(x,y-z*.15,z*.45,'#f7e07a');dot(x-z*.25,y-z*.35,z*.18,'rgba(255,255,255,.4)')}
   // запасы и вспышки сгорания
   for(const b of A.burns){g.globalAlpha=Math.max(0,b.life);mc(b.x,b.y,3+(1-b.life)*9,{c:b.c,w:2,streak:false});g.globalAlpha=1}
   for(const q of A.res){if(q.chl)continue;const x=A.x+q.rx,y=A.y+q.ry,col=RES[q.k][1];g.globalAlpha=Math.min(1,q.life*2);{const rim=(r,c)=>{g.beginPath();g.arc(x,y,r,0,TAU);g.strokeStyle=c;g.lineWidth=1.5;g.stroke()}; // лёгкий контур того же цвета, чуть темнее
@@ -1268,7 +1267,7 @@ function toonDraw(dt){
   for(const v of A.vac){if(v.out)continue;const[x,y]=vacPos(v),r=6+v.dig*9;
    {const fc=mixC(TFOODD[v.kind]||'#b07a50','#8b6a48',Math.max(0,Math.min(1,(.12-v.dig)/.12)));mc(x,y,r+3,{fill:mixC(fc,'#fffaf0',.72),c:fc,w:2,seed:v.id,streak:false})} // светлое непрозрачное пятно оттенка еды // стенка напитана цветом еды; переварилось — буреет
    const n=1+Math.floor((1-v.dig)*4),col=TFOOD[v.kind]||PINKM;for(let i=0;i<n;i++){const a=v.rot+v.id+i*2.3,d=n>1?(1-v.dig)*r*.5:0;
-    mc(x+Math.cos(a)*d,y+Math.sin(a)*d,(r*.7)/Math.sqrt(n),{ry:(r*.38)/Math.sqrt(n),rot:a,fill:col,c:TFOODD[v.kind]||GUM,w:1.5,seed:v.id+i,streak:false})}
+    mc(x+Math.cos(a)*d,y+Math.sin(a)*d,(r*.7)/Math.sqrt(n),{ry:(r*.38)/Math.sqrt(n),rot:a,fill:col,c:TFOODD[v.kind]||GUM,w:1.5,seed:v.id+i,streak:false});{const sz=(r*.7)/Math.sqrt(n);dot(x+Math.cos(a)*d-sz*.3,y+Math.sin(a)*d-sz*.25,sz*.28,'rgba(255,255,255,.28)')}}
    if(v.hit>.05){g.globalAlpha=v.hit;mc(x,y,r+5+(1-v.hit)*16,{c:MK2,w:1.5,streak:false});g.globalAlpha=1}}
   // отработанные вакуоли — бурые комки
   for(const v of A.vac)if(v.out&&v.s)mc(v.s.x,v.s.y,5.5,{ry:4.2,rot:v.id,fill:'#a0703f',c:null,seed:v.id});
