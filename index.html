@@ -38,7 +38,8 @@ button.fd::before{content:'';display:inline-block;width:10px;height:10px;border-
 body.toon button.fd{padding:6px 14px}
 body:not(.toon) #swim{display:none}body.toon #toon{display:none}#zoom{display:none}body.toon:not(.swim) #zoom{display:inline-block}
 body.toon.swim button.fd{display:none}
-body.toon #mute,body.toon #dbg{position:fixed;top:max(10px,env(safe-area-inset-top));min-height:34px;padding:3px 14px;font-size:17px;z-index:3}body.toon #mute{right:12px}body.toon #dbg{right:96px}
+.tbar{position:fixed;top:max(10px,env(safe-area-inset-top));right:10px;display:flex;gap:6px;z-index:3}.tbar button,body.toon .tbar button{min-height:32px;padding:2px 11px;font-size:16px}
+.brk{display:none}body.toon:not(.swim) .brk{display:block;flex-basis:100%;height:0}
 #fight{display:none}body.toon.swim #fight{display:inline-block}
 #fpick{position:fixed;inset:0;z-index:4;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(253,243,230,.84)}
 #fpick .fbox{max-width:380px;width:100%;text-align:center;font-family:'Neucha','Patrick Hand',cursive;color:#46203f}
@@ -50,7 +51,8 @@ body.toon #mute,body.toon #dbg{position:fixed;top:max(10px,env(safe-area-inset-t
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="dbgp" class="dbgp" hidden><span>деление:</span><button data-dv="0">0%</button><button data-dv=".6">60%</button><button data-dv=".75">75%</button><button data-dv=".9">90%</button><button data-dv=".97">97%</button><button data-dv="go">поделить</button><button id="dbgHold">держать: да</button><button id="dbgNorm">в норме: нет</button><span style="flex-basis:100%;height:0"></span><span>запасы:</span><button data-rs="палочка" data-n="10">+10 белки</button><button data-rs="жгутиконосец" data-n="10">+10 сахар</button><button data-rs="диатомея" data-n="10">+10 жиры</button><button data-rs="палочка" data-n="-10">−10 б</button><button data-rs="жгутиконосец" data-n="-10">−10 с</button><button data-rs="диатомея" data-n="-10">−10 ж</button></div>
-<div class="bar"><button id="feedP" class="fd" style="--c:#7d5bd0">белки</button><button id="feedS" class="fd" style="--c:#86c96f">сахар</button><button id="feedF" class="fd" style="--c:#d9a93a">жиры</button><button id="mute">звук</button><button id="reset">новая</button><button id="dbg">дебаг</button><button id="toon">мульт</button><button id="zoom">ближе</button><button id="swim">плавать</button><button id="fight">драка</button><button id="inst" hidden>установить</button></div>
+<div class="bar"><button id="feedP" class="fd" style="--c:#7d5bd0">белки</button><button id="feedS" class="fd" style="--c:#86c96f">сахар</button><button id="feedF" class="fd" style="--c:#d9a93a">жиры</button><span class="brk"></span><button id="zoom">ближе</button><button id="reset">новая</button><button id="toon">мульт</button><button id="fight">драка</button><button id="inst" hidden>установить</button></div>
+<div class="tbar"><button id="swim">плавать</button><button id="dbg">дебаг</button><button id="mute">звук</button></div>
 <div id="fpick" hidden><div class="fbox"><p id="fpt"></p><p id="fps"></p><div id="fopts"></div></div></div>
 <div id="ihelp" hidden style="position:fixed;inset:0;z-index:5;background:rgba(238,235,227,.96);display:flex;align-items:center;justify-content:center;padding:24px">
  <div style="max-width:340px;font:16px/1.5 Inter,sans-serif;color:#111"><p style="font:italic 26px 'Instrument Serif',serif;margin:0 0 12px">Установить на телефон</p>
