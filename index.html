@@ -480,7 +480,7 @@ function update(dt){
   const [nx,ny,nr]=nucC(),ex=A.x+q.rx-nx,ey=A.y+q.ry-ny,ed=Math.hypot(ex,ey)||1;if(ed<nr*1.5&&!q.go){q.rx+=ex/ed*.6;q.ry+=ey/ed*.6}
   q.life-=dt/600; // сам по себе почти не тает — его тратят органы
   if(q.go){const T=q.go==='memb'?[A.x+Math.cos(q.ma)*(memR2(q.ma)-5),A.y+Math.sin(q.ma)*(memR2(q.ma)-5)]:burnAt(q.go),tx=T[0]-A.x,ty=T[1]-A.y,dx=tx-q.rx,dy=ty-q.ry,dd=Math.hypot(dx,dy)||1;q.vx+=dx/dd*.12;q.vy+=dy/dd*.12;
-   if(dd<(q.go==='nuc'?S.size*.3:9)){q.life=0;A.burns.push({x:T[0],y:T[1],c:RES[q.k][1],life:1});if(typeof MU!=='undefined'){if(q.go==='nuc'){MU.nucGlow=1;MU.protP=MU.protP||[];if(MU.protP.length<4)MU.protP.push({t:0,a0:R(0,TAU)})}else{if(q.k==='жгутиконосец')MU.flagGlow=1;MU.tailP=MU.tailP||[];if(MU.tailP.length<6)MU.tailP.push({t:0,c:q.k==='диатомея'?[255,206,40]:[128,214,70]})}}if(q.go==='memb'){if(typeof MU!=='undefined'){MU.membP=MU.membP||[];if(MU.membP.length<5)MU.membP.push({a:q.ma,t:0})}}else{A.waves=A.waves||[];if(A.waves.length<14)A.waves.push({k:q.k,to:q.go,life:1})}if(Math.random()<.5)crackle(1,.015,T[0],.02)}}}
+   if(dd<(q.go==='nuc'?S.size*.3:9)){q.life=0;A.burns.push({x:T[0],y:T[1],c:RES[q.k][1],life:1});if(typeof MU!=='undefined'){if(q.go==='nuc'){MU.nucGlow=1;MU.protP=MU.protP||[];if(MU.protP.length<4)MU.protP.push({t:0,a0:R(0,TAU)})}else{if(q.k==='жгутиконосец')MU.flagGlow=1;MU.tailP=MU.tailP||[];if(MU.tailP.length<6)MU.tailP.push({t:0,c:q.k==='диатомея'?[255,214,30]:[244,255,222]})}}if(q.go==='memb'){if(typeof MU!=='undefined'){MU.membP=MU.membP||[];if(MU.membP.length<5)MU.membP.push({a:q.ma,t:0})}}else{A.waves=A.waves||[];if(A.waves.length<14)A.waves.push({k:q.k,to:q.go,life:1})}if(Math.random()<.5)crackle(1,.015,T[0],.02)}}}
  // расход: сахара сгорают у жгутика, белки идут к ядру, жиры — только на голодный желудок
  {const h=hunger(),pick=(k,rate,to)=>{if(Math.random()<dt*rate){const c=A.res.filter(q=>q.k===k&&!q.go);if(c.length)c[Math.floor(R(0,c.length))].go=to}};
   pick('жгутиконосец',.45+h*.5,'flag');pick('палочка',.35+h*.3,'nuc');pick('диатомея',.35+(h>.45?.3+h*.6:0),'flag');
@@ -1063,7 +1063,7 @@ function toonDraw(dt){
    if(MU.tailP&&MU.tailP.length){for(const tp of MU.tailP)tp.t+=dt/1.1;MU.tailP=MU.tailP.filter(tp=>tp.t<1);const n=P.length;
      for(const tp of MU.tailP){const c0=tp.t*(n+6)-3,fade=Math.sin(Math.min(1,tp.t*1.15)*Math.PI*.5+.0)*(1-tp.t*.6),[cr,cg,cb]=tp.c;
       for(let i=0;i<n-1;i++){const dd=i-c0,b=Math.exp(-Math.pow(dd/(dd<0?6:1.6),2));if(b<.04)continue;g.beginPath();g.moveTo(P[i][0],P[i][1]);g.lineTo(P[i+1][0],P[i+1][1]);g.lineCap='round';
-       g.strokeStyle=`rgba(${Math.min(255,cr+50)},${Math.min(255,cg+35)},${Math.min(255,cb+60)},${.85*b*fade})`;g.lineWidth=4*th;g.stroke()}}}
+       g.strokeStyle=`rgba(${cr},${cg},${cb},${.95*b*fade})`;g.lineWidth=4*th;g.stroke()}}}
    if(false&&gl>.05){const c0=(1-gl)*26-2;for(let i=0;i<P.length-1;i++){const b=Math.max(0,1-Math.abs(i-c0)/4);if(b<=0)continue;g.beginPath();g.moveTo(P[i][0],P[i][1]);g.lineTo(P[i+1][0],P[i+1][1]);g.lineCap='round';
      g.globalAlpha=gl*b*.55;g.strokeStyle='#b6ff6a';g.lineWidth=4*th+12*b;g.stroke();g.globalAlpha=gl*b;g.strokeStyle='#f4ffe0';g.lineWidth=4*th+3*b;g.stroke()}g.globalAlpha=1}}
   if(TSX.phi>.05)for(const ea of[1.15,2.1,4.55,5.35]){const xa=ea+(A.rot||0);if(Math.abs(angD(xa,TSX.ma))<1.05||Math.abs(angD(xa,TSX.pa))<.5)continue;
