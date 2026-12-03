@@ -480,11 +480,11 @@ function update(dt){
   const [nx,ny,nr]=nucC(),ex=A.x+q.rx-nx,ey=A.y+q.ry-ny,ed=Math.hypot(ex,ey)||1;if(ed<nr*1.5&&!q.go){q.rx+=ex/ed*.6;q.ry+=ey/ed*.6}
   q.life-=dt/600; // сам по себе почти не тает — его тратят органы
   if(q.go){const T=burnAt(q.go),tx=T[0]-A.x,ty=T[1]-A.y,dx=tx-q.rx,dy=ty-q.ry,dd=Math.hypot(dx,dy)||1;q.vx+=dx/dd*.12;q.vy+=dy/dd*.12;
-   if(dd<(q.go==='nuc'?S.size*.3:9)){q.life=0;A.burns.push({x:T[0],y:T[1],c:RES[q.k][1],life:1});if(typeof MU!=='undefined'){if(q.go==='nuc')MU.nucGlow=1;else if(q.k==='жгутиконосец')MU.flagGlow=1}if(Math.random()<.5)crackle(1,.015,T[0],.02)}}}
+   if(dd<(q.go==='nuc'?S.size*.3:9)){q.life=0;A.burns.push({x:T[0],y:T[1],c:RES[q.k][1],life:1});if(typeof MU!=='undefined'){if(q.go==='nuc')MU.nucGlow=1;else if(q.k==='жгутиконосец')MU.flagGlow=1}A.waves=A.waves||[];if(A.waves.length<14)A.waves.push({k:q.k,to:q.go,life:1});if(Math.random()<.5)crackle(1,.015,T[0],.02)}}}
  // расход: сахара сгорают у жгутика, белки идут к ядру, жиры — только на голодный желудок
  {const h=hunger(),pick=(k,rate,to)=>{if(Math.random()<dt*rate){const c=A.res.filter(q=>q.k===k&&!q.go);if(c.length)c[Math.floor(R(0,c.length))].go=to}};
   pick('жгутиконосец',.45+h*.5,'flag');pick('палочка',.35+h*.3,'nuc');pick('диатомея',.35+(h>.45?.3+h*.6:0),'flag')}
- for(const b of A.burns)b.life-=dt*1.8;A.burns=A.burns.filter(b=>b.life>0); // жиры — долгий запас; голод тратит быстрее
+ for(const b of A.burns)b.life-=dt*1.8;A.burns=A.burns.filter(b=>b.life>0);if(A.waves){for(const w of A.waves)w.life-=dt*(w.k==='диатомея'?.9:1.1);A.waves=A.waves.filter(w=>w.life>0)} // жиры — долгий запас; голод тратит быстрее
  if(A.res.length>140)A.res.splice(0,A.res.length-140);A.res=A.res.filter(q=>q.life>0);nucFlash*=.95;
  // уровни запасов 0..1: сахара кормят жгутик (скорость плавания), белки — ядро (мелодия), жиры — запас против голода
  {const c={'жгутиконосец':0,'палочка':0,'диатомея':0};for(const q of A.res)if(!q.go)c[q.k]=(c[q.k]||0)+1;
@@ -603,6 +603,7 @@ function draw(){
  // ядро: мелодия-многоугольник и волна
  const pts=nucPts(),[,,nx,ny,nr]=pts[0];
  g.beginPath();g.arc(nx,ny,nr*1.25,0,TAU);g.fillStyle='rgba(238,235,227,.85)';g.fill();g.strokeStyle=INK;g.lineWidth=1+nucFlash*1.5;g.stroke();
+ {const ng=MU.nucGlow=(MU.nucGlow||0)*.93;if(ng>.03){const fl=.55+.45*Math.sin(A.t*42);g.beginPath();g.arc(nx,ny,nr*1.25,0,TAU);g.strokeStyle=`rgba(125,79,224,${ng*fl})`;g.lineWidth=1.5+ng*3;g.stroke()}}drawWaves();
  if(nucFlash>.05){g.beginPath();g.arc(nx,ny,nr*1.25+(1-nucFlash)*22,0,TAU);g.strokeStyle=`rgba(216,49,43,${nucFlash*.6})`;g.lineWidth=.8;g.stroke()}
  g.beginPath();g.arc(nx,ny,nr*1.45,0,TAU);g.setLineDash([1,3]);g.strokeStyle='rgba(17,17,17,.5)';g.stroke();g.setLineDash([]);
  g.beginPath();for(let i=0;i<=60;i++){const x=nx-nr*1.1+i/60*nr*2.2;g.lineTo(x,ny+Math.sin(i*.5+A.t*3)*nr*.25*Math.sin(i/60*Math.PI))}g.strokeStyle='rgba(17,17,17,.35)';g.lineWidth=.6;g.stroke();
@@ -1053,11 +1054,12 @@ function toonDraw(dt){
   {const fa=MU.flagA??Math.PI,fr=toonR(fa),fx=A.x+Math.cos(fa)*(fr-6),fy=A.y+Math.sin(fa)*(fr-6),ov=Math.min(1,S.over||0),pw=(1-.5*TSX.slo)*(1+.55*TSX.bal)*(1+.7*TSX.shi+.5*ov), // сила хвоста: вялый без сахара, мощный в балансе и при переборе
     FL=s*1.7*(1-.2*TSX.slo+.25*TSX.bal+.2*TSX.shi),nx=-Math.sin(fa),ny=Math.cos(fa),P=[];
    for(let k=0;k<=24;k++){const t=k/24,v=Math.sin(MU.flag.ph*2-t*7)*t*14*(1-.6*TSX.slo+.4*TSX.shi+.35*TSX.bal+.3*ov);P.push([fx+Math.cos(fa)*FL*t+nx*v,fy+Math.sin(fa)*FL*t+ny*v+TSX.slo*t*t*s*.5])}
-   MU.flagGlow=(MU.flagGlow||0)*Math.pow(.15,dt);const gl=MU.flagGlow,th=pw,col=mixC(mixC('#b9b3aa','#6cc24a',1-TSX.slo),'#c8ff8a',gl*.7);
+   MU.flagGlow=(MU.flagGlow||0)*Math.pow(.25,dt);const gl=MU.flagGlow,th=pw,col=mixC(mixC('#b9b3aa','#6cc24a',1-TSX.slo),'#c8ff8a',gl*.7);
    {const n=P.length;for(let i=0;i<n-1;i++){const t=i/(n-1);g.beginPath();g.moveTo(P[i][0],P[i][1]);g.lineTo(P[i+1][0],P[i+1][1]);g.strokeStyle=col;g.lineWidth=4*th;g.lineCap='round';g.stroke()}} // толще у основания, сужается к кончику
    if(false)for(let i=3;i<P.length-2;i+=3){const t=i/(P.length-1),[x0,y0]=P[i],[x1,y1]=P[i+1],dx=x1-x0,dy=y1-y0,dl=Math.hypot(dx,dy)||1,sd=(i/3)%2?1:-1,nx2=-dy/dl*sd,ny2=dx/dl*sd,hw=4*th/2,z=(5+6*(1-t))*TSX.phi;
     mk([[x0+nx2*hw-dx/dl*2.5,y0+ny2*hw-dy/dl*2.5],[x0+nx2*(hw+z)+dx/dl*z*.6,y0+ny2*(hw+z)+dy/dl*z*.6],[x0+nx2*hw+dx/dl*2.5,y0+ny2*hw+dy/dl*2.5]],{closed:true,fill:'#efe2c4',w:1.4,j:.2,seed:400+i,streak:false})}
-   if(gl>.05){const i=Math.min(24,Math.floor((1-gl)*24)),[gx,gy]=P[i];g.globalAlpha=gl;dot(gx,gy,3*th+2,'#e6ffc4');g.globalAlpha=1}}
+   if(gl>.05){const c0=(1-gl)*26-2;for(let i=0;i<P.length-1;i++){const b=Math.max(0,1-Math.abs(i-c0)/4);if(b<=0)continue;g.beginPath();g.moveTo(P[i][0],P[i][1]);g.lineTo(P[i+1][0],P[i+1][1]);g.lineCap='round';
+     g.globalAlpha=gl*b*.55;g.strokeStyle='#b6ff6a';g.lineWidth=4*th+12*b;g.stroke();g.globalAlpha=gl*b;g.strokeStyle='#f4ffe0';g.lineWidth=4*th+3*b;g.stroke()}g.globalAlpha=1}}
   if(TSX.phi>.05)for(const ea of[1.15,2.1,4.55,5.35]){const xa=ea+(A.rot||0);if(Math.abs(angD(xa,TSX.ma))<1.05||Math.abs(angD(xa,TSX.pa))<.5)continue;
    const r=toonR(xa),bx=A.x+Math.cos(xa)*(r-3),by=A.y+Math.sin(xa)*(r-3),L=s*.62*TSX.phi,sw=Math.sin(A.t*2+ea*3)*.12,ta=xa+sw,tx=bx+Math.cos(ta)*L,ty=by+Math.sin(ta)*L;
    mk([[bx,by],[(bx+tx)/2+Math.cos(ta+1.57)*2,(by+ty)/2+Math.sin(ta+1.57)*2],[tx,ty]],{w:2.6*(1+.6*TSX.phi),j:.5,seed:410+ea*10});
@@ -1170,12 +1172,15 @@ function toonDraw(dt){
   if(TSX.dv>.15){const[nx0,ny0,nr0]=nucC(),ux=Math.cos(TSX.ma),uy=Math.sin(TSX.ma),R2=toonR(TSX.ma)*.42,x2=A.x+ux*R2,y2=A.y+uy*R2;g.globalAlpha=Math.min(1,(TSX.dv-.15)*2);
    mc(x2,y2,nr0*1.2*Math.min(1,TSX.dv*1.5),{fill:'#f1e9ff',c:'#7d4fe0',w:3,seed:55,streak:false});g.globalAlpha=1}
   // ядро: кольцо с бусинами-нотами
-  {const pts=nucPts(),[,,nx,ny,nr]=pts[0];MU.nucGlow=(MU.nucGlow||0)*Math.pow(.2,dt);const ng=MU.nucGlow,vc=mixC(mixC('#aaa3b2','#7d4fe0',1-TSX.plo),'#c9a8ff',ng*.8);
-   mc(nx,ny,nr*1.3,{fill:mixC(mixC('#fff6e8','#d6cfc6',TSX.plo),'#efe4ff',ng*.6),c:vc,w:(3.6+nucFlash*1.5+ng*2)*(1-.3*TSX.plo),seed:50,streak:false});
+  {const pts=nucPts(),[,,nx,ny,nr]=pts[0];MU.nucGlow=(MU.nucGlow||0)*Math.pow(.3,dt);const ng=MU.nucGlow,vc=mixC(mixC('#aaa3b2','#7d4fe0',1-TSX.plo),'#c9a8ff',ng*.8);
+   if(ng>.03){g.globalAlpha=Math.min(1,ng*1.2);mc(nx,ny,nr*1.3,{c:'#c9a8ff',w:10+ng*6,seed:58,streak:false});g.globalAlpha=1}
+   const fl=ng>.03?.5+.5*Math.sin(A.t*44):0,vc2=mixC(mixC(vc,'#9b5cff',Math.min(1,ng*1.3)),'#ffffff',ng*fl*.85);
+   mc(nx,ny,nr*1.3,{fill:mixC(mixC('#fff6e8','#d6cfc6',TSX.plo),'#f3eaff',ng*.8),c:vc2,w:(3.6+nucFlash*1.5+ng*4)*(1-.3*TSX.plo),seed:50,streak:false});
    if(nucFlash>.05){g.globalAlpha=nucFlash;mc(nx,ny,nr*1.3+(1-nucFlash)*22,{c:GUM,w:2,streak:false});g.globalAlpha=1}
    const n=pts.length,P=[];for(let i=0;i<n;i++){const p=pts[i],q=pts[(i+1)%n];let a0=p[5],a1=q[5];while(a1<=a0)a1+=TAU;for(let k=0;k<6;k++){const t=k/6,e=(1-Math.cos(Math.PI*t))/2,a=a0+(a1-a0)*t,r=p[6]+(q[6]-p[6])*e;P.push([p[2]+Math.cos(a)*r,p[3]+Math.sin(a)*r])}}
    mk(P,{closed:true,c:'rgba(125,79,224,.45)',w:1.4,j:.5,seed:51,streak:false}); // нить генома — тонкая светло-фиолетовая
    pts.forEach(([x,y],i)=>{const p=A.pulse[i],nc=hsl2hex(i*360/pts.length,.8,.6-.12*p);mc(x,y,3.4+p*2.6+TSX.bal*.8,{fill:mixC(hsl2hex(i*360/pts.length,.85,.58),'#ffffff',p*.45),c:null,seed:52+i,streak:false})})}
+  drawWaves();
   // ПОПА: сама мембрана образует две ягодицы со щелью; чуть выше — мешок, где копятся бурые комки
   {const[,,,,a,sr]=procT(),sf=MU.sac||0,op=MU.proct||0,[hx,hy]=shapePt(a),ux=Math.cos(a),uy=Math.sin(a),G=sacGeom(TB),ix=G.x,iy=G.y,RR=G.R;
    mk([[hx,hy],[hx-ux*s*.08,hy-uy*s*.08],[ix+ux*RR,iy+uy*RR]],{w:2.6,j:.4,seed:73,streak:false});
@@ -1285,6 +1290,20 @@ function drawDau(){const d=MU.dau;if(!d)return;const al=Math.max(0,Math.min(1,d.
   {const[mx,my]=L(r*.72,0),[m1x,m1y]=L(r*.5,-r*.12),[m2x,m2y]=L(r*.5,r*.12);mk([[m1x,m1y],[mx,my],[m2x,m2y]],{w:2.4,j:.4,streak:false})}}
  else{g.beginPath();P.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.strokeStyle=INK;g.lineWidth=1.1;g.stroke();g.beginPath();g.arc(d.x,d.y,r*.25,0,TAU);g.stroke()}
  g.restore()}
+// волны прибытия: белок в ядре — фиолетово-белые кольца от контура ядра; сахар у хвоста — зелёное кольцо;
+// жир — мягкое жёлтое пятно-градиент, которое расплывается по месту, где он сгорел
+function drawWaves(){if(!A.waves||!A.waves.length)return;const T=TOON;
+ for(const w of A.waves){const e=1-w.life,al=Math.pow(w.life,1.2)*(e<.06?e/.06:1);
+  if(w.to==='nuc'){const[,,nx,ny,nr]=nucPts()[0],r0=nr*(T?1.3:1.25);
+   for(const [dl,c] of [[0,T?'#a56bff':'#7d4fe0'],[.18,'#ffffff']]){const ee=Math.max(0,e-dl),r=r0+ee*(T?46:38);if(ee<=0)continue;g.globalAlpha=al*(T?.9:.7);
+    if(T)mc(nx,ny,r,{c,w:(1-ee)*4+1.2,streak:false,seed:61});else{g.beginPath();g.arc(nx,ny,r,0,TAU);g.strokeStyle=c;g.lineWidth=(1-ee)*2.4+.6;g.stroke()}}}
+  else{const[bx,by]=burnAt(w.to);
+   if(w.k==='диатомея'){const r=8+e*(T?62:50),gr=g.createRadialGradient(bx,by,0,bx,by,r);g.globalAlpha=al;
+    gr.addColorStop(0,'rgba(255,236,120,.95)');gr.addColorStop(.45,'rgba(250,200,40,.55)');gr.addColorStop(1,'rgba(242,180,0,0)');g.fillStyle=gr;g.beginPath();g.arc(bx,by,r,0,TAU);g.fill();
+    g.globalAlpha=al*.7;if(T)mc(bx,by,r*.92,{c:'#f2b400',w:2,streak:false,seed:63});else{g.beginPath();g.arc(bx,by,r*.92,0,TAU);g.strokeStyle='#e0a800';g.lineWidth=1;g.stroke()}}
+   else{const r=6+e*(T?40:32);g.globalAlpha=al*.85;if(T)mc(bx,by,r,{c:w.k==='жгутиконосец'?'#7fdc4a':'#a56bff',w:(1-e)*3.5+1,streak:false,seed:62});
+    else{g.beginPath();g.arc(bx,by,r,0,TAU);g.strokeStyle=w.k==='жгутиконосец'?'#4fae35':'#7d4fe0';g.lineWidth=(1-e)*2+.6;g.stroke()}}}}
+ g.globalAlpha=1}
 // праздник деления: от двух половинок во все стороны расходятся радужные волны
 const RBW=[0,28,52,110,195,235,280];
 function drawParty(){const P=MU.party;if(!P)return;const d=MU.dau,C=[[A.x,A.y,S.size*.75]],sp=TOON?300:260,life=1.7;if(d)C.push([d.x,d.y,(d.ir?d.ir*.85:d.r)]);
