@@ -1277,8 +1277,8 @@ const freeP=p=>p.gulp===undefined&&p.carry===undefined&&p.slide===undefined&&p.s
 function swimFood(dt){if(!swimOn())return;SWT-=dt;if(SWT>0&&SWF)return;SWT=.5;
  const dg=Math.hypot(W,H)/SZ,far=dg*1.5;
  for(let i=prey.length-1;i>=0;i--){const p=prey[i];if(freeP(p)&&Math.hypot(p.x-A.x,p.y-A.y)>far*1.15)prey.splice(i,1)}
- const N=Math.max(24,Math.min(60,Math.round(W*H/9000)));let n=prey.filter(freeP).length,guard=0;
- while(n<N&&guard++<30){const a=R(0,TAU),r=SWF?R(dg*.62,far):R(S.size*3.5,far),cx=A.x+Math.cos(a)*r,cy=A.y+Math.sin(a)*r,k=kinds[Math.floor(R(0,3))],m=Math.floor(R(3,7));
+ const N=Math.max(8,Math.min(20,Math.round(W*H/27000))); // еды втрое меньшеlet n=prey.filter(freeP).length,guard=0;
+ while(n<N&&guard++<30){const a=R(0,TAU),r=SWF?R(dg*.62,far):R(S.size*3.5,far),cx=A.x+Math.cos(a)*r,cy=A.y+Math.sin(a)*r,k=kinds[Math.floor(R(0,3))],m=Math.random()<.6?1:2; // по одной-две, а не кучками
   for(let j=0;j<m;j++){const b=R(0,TAU),q=R(8,48);addPrey(cx+Math.cos(b)*q,cy+Math.sin(b)*q,k,1)}n+=m}
  SWF=true}
 // выход из режима: еда, оставшаяся за экраном, пропадает (иначе вся карта съехала бы на экран)
@@ -1325,7 +1325,7 @@ function poke(x,y){
 
 // ---------- самообновление: сверяет версию с сайтом и перезагружается мимо кэша, если вышла новая ----------
 // APP_VER меняется при каждом изменении проекта
-const APP_VER='20261203110000';
+const APP_VER='20261203111000';
 {let last=0;
  async function check(){if(Date.now()-last<20000)return;last=Date.now();
   try{const r=await fetch('index.html?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;
