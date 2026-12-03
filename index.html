@@ -523,7 +523,7 @@ function update(dt){
   q.life-=dt/600; // сам по себе почти не тает — его тратят органы
   if(q.go){const fkB=q.go==='nuc'?(SND.fk||0):0;const T=q.go==='memb'?[A.x+Math.cos(q.ma)*(memR2(q.ma)-5),A.y+Math.sin(q.ma)*(memR2(q.ma)-5)]:burnAt(q.go),tx=T[0]-A.x,ty=T[1]-A.y,dx=tx-q.rx,dy=ty-q.ry,dd=Math.hypot(dx,dy)||1;q.vx+=dx/dd*.12*(1-.6*fkB);q.vy+=dy/dd*.12*(1-.6*fkB);
    if(fkB>.05&&!q.tried&&dd<S.size*.5){q.tried=1;if(Math.random()<fkB*.7){q.go=null;q.vx-=dx/dd*1.6;q.vy-=dy/dd*1.6;crackle(1,.012,A.x+q.rx,.02)}} // ожирение: жир вокруг ядра отталкивает белок
-   if(dd<(q.go==='nuc'?S.size*.3:9)){q.life=0;A.burns.push({x:T[0],y:T[1],c:RES[q.k][1],life:1});if(typeof MU!=='undefined'){if(q.go==='nuc'){MU.nucGlow=1;MU.beadF=MU.beadF||[];{const bi=Math.floor(R(0,Math.max(1,S.notes.length)));setTimeout(()=>{MU.beadF[bi]=1},R(250,700))}MU.protP=MU.protP||[];if(MU.protP.length<4)MU.protP.push({t:0,a0:R(0,TAU)})}else{if(q.k==='жгутиконосец')MU.flagGlow=1;MU.tailP=MU.tailP||[];if(MU.tailP.length<6)MU.tailP.push({t:0,c:q.k==='диатомея'?[255,214,30]:[244,255,222]})}}if(q.go==='nuc'){}else if(q.go==='memb'){if(typeof MU!=='undefined'){MU.membP=MU.membP||[];if(MU.membP.length<5)MU.membP.push({a:q.ma,t:0})}}else{A.waves=A.waves||[];if(A.waves.length<14)A.waves.push({k:q.k,to:q.go,life:1})}if(Math.random()<.5)crackle(1,.015,T[0],.02)}}}
+   if(dd<(q.go==='nuc'?S.size*.3:9)){q.life=0;A.burns.push({x:T[0],y:T[1],c:RES[q.k][1],life:1});if(typeof MU!=='undefined'){if(q.go==='nuc'){MU.nucGlow=1;{const[nx,ny]=nucC();MU.nucIn=MU.nucIn||[];MU.nucIn.push({a:Math.atan2(A.y+q.ry-ny,A.x+q.rx-nx),life:1})}MU.beadF=MU.beadF||[];{const bi=Math.floor(R(0,Math.max(1,S.notes.length)));setTimeout(()=>{MU.beadF[bi]=1},R(250,700))}MU.protP=MU.protP||[];if(MU.protP.length<4)MU.protP.push({t:0,a0:R(0,TAU)})}else{if(q.k==='жгутиконосец')MU.flagGlow=1;MU.tailP=MU.tailP||[];if(MU.tailP.length<6)MU.tailP.push({t:0,c:q.k==='диатомея'?[255,214,30]:[244,255,222]})}}if(q.go==='nuc'){}else if(q.go==='memb'){if(typeof MU!=='undefined'){MU.membP=MU.membP||[];if(MU.membP.length<5)MU.membP.push({a:q.ma,t:0})}}else{A.waves=A.waves||[];if(A.waves.length<14)A.waves.push({k:q.k,to:q.go,life:1})}if(Math.random()<.5)crackle(1,.015,T[0],.02)}}}
  // расход: сахара сгорают у жгутика, белки идут к ядру, жиры — только на голодный желудок
  {const h=hunger(),pick=(k,rate,to)=>{if(Math.random()<dt*rate){const c=A.res.filter(q=>q.k===k&&!q.go);if(c.length)c[Math.floor(R(0,c.length))].go=to}};
   pick('жгутиконосец',.45+h*.5,'flag');pick('палочка',.35+h*.3,'nuc');pick('диатомея',.35+(h>.45?.3+h*.6:0),'flag');
@@ -647,7 +647,7 @@ function draw(){
  // ядро: мелодия-многоугольник и волна
  const pts=nucPts(),[,,nx,ny,nr]=pts[0];
  g.beginPath();g.arc(nx,ny,nr*1.25,0,TAU);g.fillStyle='rgba(238,235,227,.85)';g.fill();g.strokeStyle=INK;g.lineWidth=1+nucFlash*1.5;g.stroke();
- {const ng=MU.nucGlow=(MU.nucGlow||0)*.93;if(ng>.03){const fl=.55+.45*Math.sin(A.t*42);g.beginPath();g.arc(nx,ny,nr*1.25,0,TAU);g.strokeStyle=`rgba(255,255,255,${ng*.8})`;g.lineWidth=1+ng*2;g.stroke()}}drawWaves();
+ MU.nucGlow=0;drawWaves();
  if(nucFlash>.05){g.beginPath();g.arc(nx,ny,nr*1.25+(1-nucFlash)*22,0,TAU);g.strokeStyle=`rgba(216,49,43,${nucFlash*.6})`;g.lineWidth=.8;g.stroke()}
  g.beginPath();g.arc(nx,ny,nr*1.45,0,TAU);g.setLineDash([1,3]);g.strokeStyle='rgba(17,17,17,.5)';g.stroke();g.setLineDash([]);
  g.beginPath();for(let i=0;i<=60;i++){const x=nx-nr*1.1+i/60*nr*2.2;g.lineTo(x,ny+Math.sin(i*.5+A.t*3)*nr*.25*Math.sin(i/60*Math.PI))}g.strokeStyle='rgba(17,17,17,.35)';g.lineWidth=.6;g.stroke();
@@ -1249,8 +1249,8 @@ function toonDraw(dt){
    // ядерная оболочка — такая же жировая мембрана, как кожа: того же цвета; когда сквозь неё проходит белок — коротко белеет
    if(TSX.fk>.03){const fw=s*.16*TSX.fk;g.globalAlpha=Math.min(1,TSX.fk*2);mc(nx,ny,nr*1.3+fw/2+1,{c:'#ffcc1a',w:fw,seed:59,streak:false}); // при ожирении ядро обрастает жиром
     for(let k=0;k<7;k++){const a=k*2.399+A.t*.05;dot(nx+Math.cos(a)*(nr*1.3+fw*.55),ny+Math.sin(a)*(nr*1.3+fw*.55),1.2+fw*.12,'rgba(255,246,190,.85)')}g.globalAlpha=1}
-   const vc2=mixC(TSX.skin||'#ee9147','#ffffff',Math.min(1,ng*.85));
-   mc(nx,ny,nr*1.3,{fill:mixC(mixC('#fff6e8','#d6cfc6',TSX.plo),'#ffffff',ng*.6),c:vc2,w:(3.6+nucFlash*1.5)*(1-.3*TSX.plo),seed:50,streak:false});
+   const vc2=TSX.skin||'#ee9147';
+   mc(nx,ny,nr*1.3,{fill:mixC('#fff6e8','#d6cfc6',TSX.plo),c:vc2,w:(3.6+nucFlash*1.5)*(1-.3*TSX.plo),seed:50,streak:false});
    if(nucFlash>.05){g.globalAlpha=nucFlash;mc(nx,ny,nr*1.3+(1-nucFlash)*22,{c:GUM,w:2,streak:false});g.globalAlpha=1}
    const n=pts.length,P=[];for(let i=0;i<n;i++){const p=pts[i],q=pts[(i+1)%n];let a0=p[5],a1=q[5];while(a1<=a0)a1+=TAU;for(let k=0;k<6;k++){const t=k/6,e=(1-Math.cos(Math.PI*t))/2,a=a0+(a1-a0)*t,r=p[6]+(q[6]-p[6])*e;P.push([p[2]+Math.cos(a)*r,p[3]+Math.sin(a)*r])}}
    mk(P,{closed:true,c:'rgba(125,79,224,.45)',w:1.4,j:.5,seed:51,streak:false}); // нить генома — тонкая светло-фиолетовая
@@ -1399,7 +1399,10 @@ function membPulse(P,wd){if(!MU.membP||!MU.membP.length||!P||P.length<3)return;c
     g.strokeStyle=`rgba(255,226,110,${.85*b*fade})`;g.lineWidth=Math.max(1.2,wd*.6);g.stroke()}}}}
 // волны прибытия: белок в ядре — фиолетово-белые кольца от контура ядра; сахар у хвоста — зелёное кольцо;
 // жир — мягкое жёлтое пятно-градиент, которое расплывается по месту, где он сгорел
-function drawWaves(){if(!A.waves||!A.waves.length)return;const T=TOON;
+function drawWaves(){
+ if(MU.nucIn&&MU.nucIn.length){const[,,nx,ny,nr]=nucPts()[0],R0=nr*(TOON?1.3:1.25);for(const q of MU.nucIn){q.life-=1/40;const e=1-q.life,r=R0*(1.15-e*.75),x=nx+Math.cos(q.a)*r,y=ny+Math.sin(q.a)*r;
+  g.globalAlpha=Math.max(0,Math.min(1,q.life*1.6));dot(x,y,(TOON?3.2:2.2)*(1-e*.4),'#ffffff');if(TOON){g.beginPath();g.arc(x,y,(3.2)*(1-e*.4),0,TAU);g.strokeStyle='rgba(125,79,224,.5)';g.lineWidth=1;g.stroke()}g.globalAlpha=1}MU.nucIn=MU.nucIn.filter(q=>q.life>0)}
+ if(!A.waves||!A.waves.length)return;const T=TOON;
  for(const w of A.waves){const e=1-w.life,al=Math.pow(w.life,1.2)*(e<.06?e/.06:1);
   if(w.to==='nuc'){const[,,nx,ny,nr]=nucPts()[0],r0=nr*(T?1.3:1.25);
    for(const [dl,c] of [[0,T?'#a56bff':'#7d4fe0'],[.18,'#ffffff']]){const ee=Math.max(0,e-dl),r=r0+ee*(T?46:38);if(ee<=0)continue;g.globalAlpha=al*(T?.9:.7);
