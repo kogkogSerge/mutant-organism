@@ -407,9 +407,9 @@ function bowlKeep(){const B=bowlGeo(),s=S.size;
 // чаша Петри (вид сверху): прозрачный бульон, в нём свободно плавают водоросли холодного зелёного цвета
 const DPART=[];const DALG=Array.from({length:6},(_,i)=>({st:'live',tt:R(0,70),g:1,vis:1,u:R(-.6,.6),v:R(-.6,.6),a:R(0,TAU),len:R(.22,.38),vu:R(-1,1)*.0004,vv:R(-1,1)*.0004,va:R(-1,1)*.0015,ph:R(0,9),n:12+(i%3)*2}));
 // крупинки бульона: мелкие точки и кусочки в тон, медленно дрейфуют
-const DBITS=Array.from({length:150},()=>{const a=R(0,TAU),d=Math.sqrt(Math.random())*.95;return{u:Math.cos(a)*d,v:Math.sin(a)*d,s:R(.8,3),k:Math.random()<.35?1:0,rot:R(0,TAU),ph:R(0,9),c:Math.random()<.5?'rgba(150,102,66,':'rgba(185,135,95,',al:R(.35,.7)}});
+const DBITS=Array.from({length:150},()=>{const a=R(0,TAU),d=Math.sqrt(Math.random())*.95;return{u:Math.cos(a)*d,v:Math.sin(a)*d,s:R(.8,3),k:Math.random()<.35?1:0,rot:R(0,TAU),ph:R(0,9),c:Math.random()<.5?'rgba(150,102,66,':'rgba(185,135,95,',al:R(.22,.5)}});
 function bowlBack(){const B=bowlGeo(),t=A.t;g.save();g.beginPath();g.arc(B.x,B.y,B.r,0,TAU);g.clip();
- {const gr=g.createRadialGradient(B.x,B.y,B.r*.2,B.x,B.y,B.r);gr.addColorStop(0,'#fae9d3');gr.addColorStop(.82,'#f6e1c8');gr.addColorStop(1,'#eed3b6');g.fillStyle=gr;g.fillRect(B.x-B.r,B.y-B.r,B.r*2,B.r*2)} // бульон
+ {const gr=g.createRadialGradient(B.x,B.y,B.r*.2,B.x,B.y,B.r);gr.addColorStop(0,'#fcefdd');gr.addColorStop(.85,'#faead5');gr.addColorStop(1,'#f4ddc4');g.fillStyle=gr;g.fillRect(B.x-B.r,B.y-B.r,B.r*2,B.r*2)} // бульон
  if(MU.spl){for(const q of MU.spl){q.life-=1/50;const e=1-q.life;g.globalAlpha=Math.max(0,q.life)*.6;mc(q.x,q.y,4+e*22,{c:'rgba(190,140,105,.8)',w:1.4,j:.3,streak:false});g.globalAlpha=1}MU.spl=MU.spl.filter(q=>q.life>0)} // кружок, где упал корм
  {const sh=(x,y,r)=>{const gr=g.createRadialGradient(x+5,y+8,r*.3,x+5,y+8,r*1.35);gr.addColorStop(0,'rgba(160,95,60,.14)');gr.addColorStop(1,'rgba(160,95,60,0)');g.fillStyle=gr;g.beginPath();g.arc(x+5,y+8,r*1.35,0,TAU);g.fill()};
   sh(A.x,A.y,(MU.mR||S.size)*1.05);for(const k of(MU.kids||[]))if(!k.dead)sh(k.x,k.y,k.r*1.1)} // тень под клетками
