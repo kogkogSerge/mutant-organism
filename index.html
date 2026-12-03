@@ -38,12 +38,19 @@ button.fd::before{content:'';display:inline-block;width:10px;height:10px;border-
 body.toon button.fd{padding:6px 14px}
 body:not(.toon) #swim{display:none}
 body.toon.swim button.fd{display:none}
+#fight{display:none}body.toon.swim #fight{display:inline-block}
+#fpick{position:fixed;inset:0;z-index:4;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(253,243,230,.84)}
+#fpick .fbox{max-width:380px;width:100%;text-align:center;font-family:'Neucha','Patrick Hand',cursive;color:#46203f}
+#fpt{font:34px 'Patrick Hand','Neucha',cursive;margin:0 0 4px}#fps{font-size:16px;margin:0 0 14px;opacity:.75}
+#fopts{display:flex;flex-direction:column;gap:10px;align-items:stretch}
+#fopts button.fopt{text-align:left;padding:10px 16px;line-height:1.25}#fopts button.fopt b{display:block;font-weight:400;font-size:22px}#fopts button.fopt span{display:block;font-size:15px;opacity:.8}
 .dbgp{position:fixed;left:0;right:0;top:206px;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:5px;padding:0 8px;z-index:3}
 .dbgp button,body.toon .dbgp button{min-height:28px;padding:2px 8px;font-size:13px;box-shadow:none}.dbgp span{font:15px 'Neucha',cursive;color:#46203f}
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="dbgp" class="dbgp" hidden><span>деление:</span><button data-dv="0">0%</button><button data-dv=".6">60%</button><button data-dv=".75">75%</button><button data-dv=".9">90%</button><button data-dv=".97">97%</button><button data-dv="go">поделить</button><button id="dbgHold">держать: да</button><button id="dbgNorm">в норме: нет</button><span style="flex-basis:100%;height:0"></span><span>запасы:</span><button data-rs="палочка" data-n="10">+10 белки</button><button data-rs="жгутиконосец" data-n="10">+10 сахар</button><button data-rs="диатомея" data-n="10">+10 жиры</button><button data-rs="палочка" data-n="-10">−10 б</button><button data-rs="жгутиконосец" data-n="-10">−10 с</button><button data-rs="диатомея" data-n="-10">−10 ж</button></div>
-<div class="bar"><button id="feedP" class="fd" style="--c:#7d5bd0">белки</button><button id="feedS" class="fd" style="--c:#86c96f">сахар</button><button id="feedF" class="fd" style="--c:#d9a93a">жиры</button><button id="mute">звук</button><button id="reset">новая</button><button id="dbg">дебаг</button><button id="toon">мульт</button><button id="swim">плавать</button><button id="inst" hidden>установить</button></div>
+<div class="bar"><button id="feedP" class="fd" style="--c:#7d5bd0">белки</button><button id="feedS" class="fd" style="--c:#86c96f">сахар</button><button id="feedF" class="fd" style="--c:#d9a93a">жиры</button><button id="mute">звук</button><button id="reset">новая</button><button id="dbg">дебаг</button><button id="toon">мульт</button><button id="swim">плавать</button><button id="fight">драка</button><button id="inst" hidden>установить</button></div>
+<div id="fpick" hidden><div class="fbox"><p id="fpt"></p><p id="fps"></p><div id="fopts"></div></div></div>
 <div id="ihelp" hidden style="position:fixed;inset:0;z-index:5;background:rgba(238,235,227,.96);display:flex;align-items:center;justify-content:center;padding:24px">
  <div style="max-width:340px;font:16px/1.5 Inter,sans-serif;color:#111"><p style="font:italic 26px 'Instrument Serif',serif;margin:0 0 12px">Установить на телефон</p>
  <p style="margin:0 0 10px"><b>iPhone (Safari):</b> нажмите «Поделиться» внизу экрана, затем «На экран „Домой“».</p>
@@ -366,7 +373,7 @@ let stamp=0;
 // камера плавно догоняет организм: сдвигаем на одну и ту же величину всё — его самого, его «желе», еду и среду
 function camFollow(){const ck=swimOn()?.045:.025,cx=W/2,cy=(H+90)/2,dx=(cx-A.x)*ck,dy=(cy-A.y)*ck;if(Math.abs(dx)+Math.abs(dy)<.001)return;
  const mv=o=>{if(o&&o.x!==undefined){o.x+=dx;o.y+=dy}};
- A.x+=dx;A.y+=dy;CAM.x+=dx;CAM.y+=dy;
+ A.x+=dx;A.y+=dy;CAM.x+=dx;CAM.y+=dy;fightShift(dx,dy);
  [SP.c,SP.inr,SP.cv,...SP.w,...SP.m].forEach(mv);A.pods.forEach(p=>{mv(p.sa);mv(p.sb)});A.vac.forEach(v=>mv(v.s));
  if(typeof MU!=='undefined'&&MU.dau)mv(MU.dau);prey.forEach(mv);A.burns.forEach(mv);(A.pores||[]).forEach(mv);A.drops.forEach(mv);E.sand.forEach(mv);E.bub.forEach(mv);
  for(const f of flash){f[0]+=dx;f[1]+=dy}
@@ -1155,7 +1162,7 @@ function toonDraw(dt){
     da=e.da+sd0*(.28*Math.sin(A.t*.26+e.ph)+.16*Math.sin(A.t*.11+e.ph*2.3)),a=ma+da,
     rr=Math.max(.34,Math.min((toonR(a)-er-4)/toonR(a),e.rr+.16*Math.sin(A.t*.2+e.ph*1.7)+.1*Math.sin(A.t*.07+e.ph))),
     rad=toonR(a)*rr,x=A.x+A.ox*.4+Math.cos(a)*rad,y=A.y+A.oy*.4+Math.sin(a)*rad;
-   let la;const fo=MU.tgt||(wnt>.1?MU.near:null);if(fo)la=Math.atan2(fo.y-y,fo.x-x);else if(ptr.down){const[wx,wy]=toW(ptr.x,ptr.y);la=Math.atan2(wy-y,wx-x)}else la=ma+Math.sin(A.t*.6+e.da)*.9;la+=e.lag*Math.sin(A.t*.4);
+   let la;const fo=(FT.on&&FT.near)||MU.tgt||(wnt>.1?MU.near:null);if(fo)la=Math.atan2(fo.y-y,fo.x-x);else if(ptr.down){const[wx,wy]=toW(ptr.x,ptr.y);la=Math.atan2(wy-y,wx-x)}else la=ma+Math.sin(A.t*.6+e.da)*.9;la+=e.lag*Math.sin(A.t*.4);
    const pr=er*(.6-.3*A.flinch+.1*h)*(1+.45*TSX.shi)*(1-.15*TSX.slo)*(1+.25*wE)*(1+.3*(S.over||0)),px=x+Math.cos(la)*er*.32,py=y+Math.sin(la)*er*.32;
    if(TSX.wr>.05){const wr=TSX.wr;g.save();g.globalAlpha=Math.min(1,wr*1.2);for(const[k,c,w2]of[[1.18,'rgba(120,80,140,.45)',er*.32],[1.42,'rgba(110,70,120,.3)',2]]){g.beginPath();g.arc(x,y+er*.12,er*k,Math.PI*.12,Math.PI*.88);g.strokeStyle=c;g.lineWidth=w2*(.6+.4*wr);g.lineCap='round';g.stroke()}g.restore()}
    if(TSX.thin>.1)mc(x,y,er*1.28,{fill:`rgba(120,60,70,${.3*TSX.thin})`,c:null,seed:111+e.da});
@@ -1203,15 +1210,16 @@ function toonInfo(dt){JM=1;
  const y0=80,ch=62,gap=6,av=W-24-gap,fr=[.5,.5];let xx=12;const bx=fr.map(f=>{const r=[xx,f*av];xx+=f*av+gap;return r});
  const lab=(t,x,y,fs=13)=>{g.font=fs+'px '+HF;g.fillStyle=MK;g.fillText(t,x,y)};
  bx.forEach(([x,w],i)=>wbox(x,y0,w,ch,14,160+i*7,'rgba(253,243,230,.92)'));
+ if(FT.on)fightBoxes(bx,y0,ch,lab);else{
  {const[x,w]=bx[0],E=energy(),bad=E<.4||E>1.02;lab('ENERGY',x+10,y0+21);g.font='22px '+HF;g.fillStyle=bad?GUM:MK;g.textAlign='right';g.fillText(Math.round(E*100)+'%',x+w-10,y0+24);g.textAlign='left';
   normBar(x+10,y0+34,w-20,13,E/1.5,.4/1.5,1/1.5,bad?GUM:PINKM,170)}
  // окошко деления: прогресс к делению (вместо генома)
  {const[x,w]=bx[1],dv=S.div||0,sp=MU.splitT>0;lab('ДЕЛЕНИЕ',x+10,y0+21);g.font='22px '+HF;g.fillStyle=sp?GUM:MK;g.textAlign='right';g.fillText(sp?'делится!':Math.round(dv*100)+'%',x+w-10,y0+24);g.textAlign='left';
   mk(rrPts(x+10,y0+34,w-20,13,6.5),{closed:true,fill:'#fff',w:2,j:.5,seed:240,streak:false});if(dv>.02)mk(rrPts(x+12,y0+36.5,Math.max(8,(w-24)*dv),8,4),{closed:true,fill:sp?GUM:'#b48be8',c:null,j:.4,seed:241});
-  g.font='11px '+HF;g.fillStyle=MK2;g.fillText(SND.bal>.55&&energy()>.4&&energy()<1.05?'растёт — он в балансе':'стоит — нет баланса',x+10,y0+ch-6)}
+  g.font='11px '+HF;g.fillStyle=MK2;g.fillText(SND.bal>.55&&energy()>.4&&energy()<1.05?'растёт — он в балансе':'стоит — нет баланса',x+10,y0+ch-6)}}
  // строка показателей и легенда запасов
  const age=Math.floor((Date.now()-S.born)/60000),bpm=Math.round(50-h*16);
- {const t=`GEN ${S.gen||1} · ${S.notes.length} NOTES · SIZE ${Math.round((62+(S.grow||0))*4)} µm · EATEN ${S.eaten} · AGE ${age<60?age+'′':Math.floor(age/60)+'h'+(age%60)+'′'} · ${bpm} BPM · STIR ${A.stir.toFixed(2)}`;
+ {const t=FT.on?fightRow():`GEN ${S.gen||1} · ${S.notes.length} NOTES · SIZE ${Math.round((62+(S.grow||0))*4)} µm · EATEN ${S.eaten} · AGE ${age<60?age+'′':Math.floor(age/60)+'h'+(age%60)+'′'} · ${bpm} BPM · STIR ${A.stir.toFixed(2)}`;
   let fs=15;g.font=fs+'px '+HF;while(fs>9&&g.measureText(t).width>W-28){fs--;g.font=fs+'px '+HF}g.fillStyle=MK;g.fillText(t,14,y0+ch+22)}
  // запасы: шкала 0..2.4, посередине зона нормы; вышел из нормы — шкала красная, подпись «мало»/«много»
  {const L=A.lv||{},cw=(W-24-16)/3;[['палочка','белки',L.P],['жгутиконосец','сахар',L.S],['диатомея','жиры',L.F]].forEach(([k,nm,v],i)=>{v=v??1;const x=12+i*(cw+8),y=y0+ch+30,lo=v<.55,hi=v>1.3;
@@ -1247,7 +1255,7 @@ function drawDau(){const d=MU.dau;if(!d)return;const al=Math.max(0,Math.min(1,d.
   {const[mx,my]=L(r*.72,0),[m1x,m1y]=L(r*.5,-r*.12),[m2x,m2y]=L(r*.5,r*.12);mk([[m1x,m1y],[mx,my],[m2x,m2y]],{w:2.4,j:.4,streak:false})}}
  else{g.beginPath();P.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.strokeStyle=INK;g.lineWidth=1.1;g.stroke();g.beginPath();g.arc(d.x,d.y,r*.25,0,TAU);g.stroke()}
  g.restore()}
-function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;update(dt);mutUpdate(dt);drawDauPre();if(TOON){toonDraw(dt);if(swimOn()){swimHints();swimJoy()}drawDau();toonInfo(dt)}else{draw();mutDraw();drawDau();drawInfo(dt)}requestAnimationFrame(loop)}requestAnimationFrame(loop);
+function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;update(dt);mutUpdate(dt);fightUpdate(dt);drawDauPre();if(TOON){const sk=FT.shake*7;g.save();if(sk>.2)g.translate(R(-sk,sk),R(-sk,sk));toonDraw(dt);fightDraw();g.restore();if(swimOn()){if(!FT.on)swimHints();swimJoy()}drawDau();toonInfo(dt)}else{draw();mutDraw();drawDau();drawInfo(dt)}requestAnimationFrame(loop)}requestAnimationFrame(loop);
 
 // звук включается от первого касания экрана или любой кнопки (браузеры не дают играть звук без жеста)
 {const wake=()=>{if(!ac){try{initAudio()}catch(_){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{})};['pointerdown','keydown','touchstart'].forEach(ev=>addEventListener(ev,wake,{capture:true,passive:true}))}
@@ -1292,7 +1300,7 @@ function swimJoy(){const on=ptr.steer&&ptr.down,cx=on?ptr.sx:W/2,cy=on?ptr.sy:H-
 function swimV(){const L=A.lv||{};return 3.4*(.5+.5*(L.s??1))*(1-.4*Math.max(0,Math.min(1,(L.F??1)-1.2)))*(1+.6*(S.over||0))}
 const freeP=p=>p.gulp===undefined&&p.carry===undefined&&p.slide===undefined&&p.st===undefined;
 // еда лежит кучками одного вида; далёкая исчезает, новая появляется за краем экрана, так что карта бесконечна
-function swimFood(dt){if(!swimOn())return;SWT-=dt;if(SWT>0&&SWF)return;SWT=.5;
+function swimFood(dt){if(!swimOn()||FT.on)return;SWT-=dt;if(SWT>0&&SWF)return;SWT=.5;
  const dg=Math.hypot(W,H)/SZ,far=dg*1.5;
  for(let i=prey.length-1;i>=0;i--){const p=prey[i];if(freeP(p)&&Math.hypot(p.x-A.x,p.y-A.y)>far*1.15)prey.splice(i,1)}
  const N=Math.max(8,Math.min(20,Math.round(W*H/27000)));let n=prey.filter(freeP).length,guard=0; // еды втрое меньше
@@ -1341,9 +1349,207 @@ function poke(x,y){
  }
 }
 
+// ---------- режим «драка» (в духе Brotato): волны врагов, организм сам стреляет и кусает, между волнами — мутации ----------
+// управление то же, что в «плавать»: палец ведёт. Трихоцисты стреляют сами по ближайшему врагу,
+// рот кусает всех, в кого врежешься ртом вперёд; бок и спина — уязвимы. Из убитых выпадает еда:
+// съел — подлечился и копишь на мутацию. Еда действует как обычно: сахар разгоняет, жир утяжеляет, белок даёт клыки (кусь сильнее)
+const FKEY='mutant-fight-best';
+const FT={on:false,st:'off',wave:0,t:0,hp:10,max:10,inv:0,xp:0,lv:1,pend:0,mut:{},en:[],sh:[],fx:[],cl:[],aq:[],num:[],marks:[],cd:{b:0,s:0,dart:0,gas:0,acid:0},eaten:0,best:0,id:0,near:null,shake:0,ba:0,kills:0,eye:null};
+try{FT.best=+localStorage.getItem(FKEY)||0}catch(_){}
+const fNeed=()=>3+2*(FT.lv-1); // сколько еды до следующей мутации
+const fDur=w=>Math.min(50,20+5*(w-1)); // длина волны, с
+const fR=(o,a=Math.atan2(o.y-A.y,o.x-A.x))=>TOON&&TBc?toonR(a):S.size; // край тела в сторону точки
+// мутации: странные, но каждая растёт из того, что у него уже есть (попа, рот, глаза, иглы, деление, жир)
+const MUTS={
+ gas:{n:'Ядовитый пук',max:3,d:l=>l?'пукает чаще, облако больше и злее':'раз в несколько секунд из попы вырывается зелёное облако: травит врагов и толкает его вперёд'},
+ eye:{n:'Третий глаз',max:3,d:l=>l?'ещё один глаз: ещё одна трихоциста за залп':'вылезает лишний глаз: трихоцисты бьют сразу по двум врагам и дальше'},
+ thorn:{n:'Колючки',max:3,d:l=>l?'колючки длиннее и больнее':'кожа в шипах: кто тронет бок или спину — уколется и отлетит'},
+ acid:{n:'Кислая слюна',max:3,d:l=>l?'лужи больше, жгут сильнее':'на ходу капает слюной: лужи жгут и замедляют врагов'},
+ bud:{n:'Почка',max:3,d:l=>l?'ещё одна почка-кусака':'от тела отпочковывается маленький уродец и кружит вокруг, кусая врагов'},
+ fang:{n:'Вампирьи зубы',max:3,d:l=>l?'кусает ещё сильнее':'укус больнее в полтора раза; кого загрыз — то лечит'},
+ fat:{n:'Жирная шкура',max:2,d:l=>'+4 к здоровью. Но жир есть жир: толстеет и плывёт медленнее'}};
+const ML=k=>FT.mut[k]||0;
+function fightShift(dx,dy){if(!FT.on)return;for(const L of[FT.en,FT.sh,FT.fx,FT.cl,FT.aq,FT.num,FT.marks])for(const o of L){o.x+=dx;o.y+=dy}}
+function fNum(x,y,txt,c=MK,big){FT.num.push({x:x+R(-6,6),y,txt:String(txt),c,life:1,big})}
+function fightStart(){Object.assign(FT,{on:true,st:'warm',wave:1,t:2.2,hp:10,max:10,inv:0,xp:0,lv:1,pend:0,mut:{},en:[],sh:[],fx:[],cl:[],aq:[],num:[],marks:[],kills:0,shake:0,eaten:S.eaten,cd:{b:.6,s:9,dart:0,gas:2,acid:0}});
+ fEye(false);for(let i=prey.length-1;i>=0;i--)if(freeP(prey[i]))prey.splice(i,1); // поле пустое: еда теперь только из врагов
+ document.body.classList.add('fight');fBtn();fPanel(null);tone(freq(0),{vol:.06,len:3,bright:.4,att:.05,pan:0})}
+function fightStop(){if(!FT.on)return;FT.on=false;FT.st='off';FT.en=[];FT.sh=[];FT.cl=[];FT.aq=[];FT.marks=[];FT.fx=[];FT.num=[];fEye(false);SWF=false;
+ document.body.classList.remove('fight');fBtn();fPanel(null)}
+function fBtn(){const b=document.getElementById('fight');if(b)b.textContent=FT.on?'мирно':'драка'}
+// третий глаз — настоящий: добавляется к глазам мутанта
+function fEye(on){const i=EYES.indexOf(FT.eye);if(on&&i<0){FT.eye={da:-2.3,rr:.55,sz:.2,bl:0,bt:R(1,4),lag:.3,vn:Array.from({length:3},()=>[R(0,TAU),R(.3,.55),R(-.6,.6)])};EYES.push(FT.eye)}if(!on&&i>=0)EYES.splice(i,1)}
+function fHurt(n,x,y){if(FT.inv>0||FT.st==='dead'||FT.st==='off')return;FT.hp-=n;FT.inv=.9;FT.shake=1;A.flinch=1;kick(3);
+ thud(.3,A.x,75);rustle(.5,.05,A.x,900,200);fNum(x??A.x,(y??A.y)-20,'-'+n,GUM,1);
+ if(FT.hp<=0){FT.hp=0;fDie()}}
+function fHit(e,dm,src){if(e.dead)return;dm=Math.max(1,Math.round(dm));e.hp-=dm;e.hf=1;fNum(e.x,e.y-e.r-6,dm,src==='bite'?GUM:MK,src==='bite');
+ knock(R(320,470),.035,e.x);
+ if(e.hp<=0){e.dead=1;FT.kills++;FT.fx.push({x:e.x,y:e.y,r:e.r,life:1,c:e.k==='b'?'#f08a5d':'#7cc3c8'});crackle(5,.05,e.x,.15);blup(e.x,.05);
+  const drop=k=>addPrey(e.x+R(-8,8),e.y+R(-8,8),k,1);
+  if(e.k==='b')drop('палочка');else{drop('жгутиконосец');if(Math.random()<.35)drop('диатомея')}
+  if(src==='bite'&&ML('fang')){FT.hp=Math.min(FT.max,FT.hp+1);fNum(A.x,A.y-S.size-10,'+1',TGRN)}}}
+function fDie(){FT.st='dead';FT.sh=[];if(FT.wave>FT.best){FT.best=FT.wave;try{localStorage.setItem(FKEY,String(FT.best))}catch(_){}}
+ tone(freq(-5),{vol:.09,len:5,bright:.15,att:.02,pan:0});thud(.4,A.x,55);
+ setTimeout(()=>{if(FT.st==='dead')fPanel('dead')},900)}
+// метка появления: красный крестик мигает, через секунду из него вылезает враг (как в Brotato — успеваешь отплыть)
+function fMark(k){const[x0,y0,x1,y1]=VB();let x,y,ok=false;for(let i=0;i<12&&!ok;i++){const a=R(0,TAU),r=R(240,460);x=A.x+Math.cos(a)*r;y=A.y+Math.sin(a)*r;
+  x=Math.max(x0+30,Math.min(x1-30,x));y=Math.max(y0+150,Math.min(y1-60,y));ok=Math.hypot(x-A.x,y-A.y)>200}
+ FT.marks.push({x,y,k,t:1})}
+function fSpawn(m){const w=FT.wave,b=m.k==='b',hp=(b?7:12)*(1+.3*(w-1));
+ FT.en.push({k:m.k,x:m.x,y:m.y,vx:0,vy:0,r:b?21:26,hp,hp0:hp,sp:b?Math.min(2.2,R(1.1,1.45)*(1+.05*(w-1))):1.1,id:++FT.id,hf:0,bc:0,tc:0,uc:0,slow:0,
+  cd:R(1.5,2.5),ch:0,sd:Math.random()<.5?-1:1,ph:R(0,9)});crackle(3,.03,m.x,.1)}
+function fWaveEnd(){FT.st='harvest';FT.t=1.8;
+ for(const e of FT.en){FT.fx.push({x:e.x,y:e.y,r:e.r,life:1,c:'#ddd'})}FT.en=[];FT.sh=[];FT.marks=[];
+ rustle(.8,.05,A.x,300,1600);fNum(A.x,A.y-S.size-30,'волна пройдена!',MK,1)}
+function fNext(){FT.wave++;FT.st='warm';FT.t=2.2;FT.hp=FT.max;FT.cd.b=.6;FT.cd.s=FT.wave===1?9:2.5;tone(freq(FT.wave%5),{vol:.06,len:3,bright:.4,att:.05,pan:0})}
+// панель поверх игры: выбор мутации или «съели»
+function fPanel(kind){const P=document.getElementById('fpick'),O=document.getElementById('fopts'),T=document.getElementById('fpt'),Sb=document.getElementById('fps');if(!P)return;
+ if(!kind){P.hidden=true;return}O.innerHTML='';P.hidden=false;
+ if(kind==='dead'){T.textContent='Мутанта загрызли';Sb.textContent=`волна ${FT.wave} · врагов съедено и заколото: ${FT.kills} · рекорд: волна ${FT.best}`;
+  const a=document.createElement('button');a.textContent='ещё раз';a.onclick=()=>{fPanel(null);fightStart()};
+  const b=document.createElement('button');b.textContent='мирно';b.onclick=()=>{fPanel(null);fightStop()};O.append(a,b);return}
+ T.textContent=FT.pend>1?`Мутация! (ещё ${FT.pend})`:'Мутация!';Sb.textContent='выбери одну — она останется до конца драки';
+ const pool=Object.keys(MUTS).filter(k=>ML(k)<MUTS[k].max);for(let i=pool.length-1;i>0;i--){const j=Math.floor(R(0,i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}
+ pool.slice(0,3).forEach(k=>{const m=MUTS[k],l=ML(k),b=document.createElement('button');b.className='fopt';
+  b.innerHTML=`<b>${m.n}${l?' '+'I'.repeat(l+1):''}</b><span>${m.d(l)}</span>`;b.onclick=()=>fTake(k);O.append(b)});
+ if(!pool.length){FT.pend=0;fPanel(null);fNext()}}
+function fTake(k){FT.mut[k]=ML(k)+1;FT.pend--;magicSnd();MU.eye=1;
+ if(k==='eye')fEye(true);
+ if(k==='fat'){FT.max+=4;FT.hp+=4;for(let i=0;i<10;i++){const a=R(0,TAU),d=Math.sqrt(Math.random())*S.size*.5;A.res.push({rx:Math.cos(a)*d,ry:Math.sin(a)*d,vx:0,vy:0,k:'диатомея',life:1})}}
+ if(FT.pend>0)fPanel('pick');else{fPanel(null);fNext()}}
+
+function fightUpdate(dt){if(!FT.on)return;if(!swimOn()){fightStop();return}
+ const f=dt*60,w=FT.wave;FT.inv=Math.max(0,FT.inv-dt);FT.shake*=Math.pow(.02,dt);S.div=Math.min(S.div||0,.95); // в драке не делится
+ // съеденное: лечит и копится на мутацию
+ if(S.eaten>FT.eaten){const n=S.eaten-FT.eaten;FT.eaten=S.eaten;if(FT.st!=='dead'){for(let i=0;i<n;i++){FT.hp=Math.min(FT.max,FT.hp+1);FT.xp++;
+   if(FT.xp>=fNeed()){FT.xp-=fNeed();FT.lv++;FT.pend++;fNum(A.x,A.y-S.size-34,'+мутация!',GUM,1);magicSnd()}}fNum(A.x,A.y-S.size-12,'+'+n,'#5fae3a')}}
+ else FT.eaten=S.eaten;
+ if(FT.st==='warm'){FT.t-=dt;if(FT.t<=0){FT.st='wave';FT.t=fDur(w)}}
+ else if(FT.st==='wave'){FT.t-=dt;
+  if((FT.cd.b-=dt)<=0){FT.cd.b=Math.max(.45,1.25-.11*(w-1));const n=1+(Math.random()<.15*w?1:0)+(w>=4&&Math.random()<.3?1:0);
+   for(let i=0;i<n&&FT.en.length+FT.marks.length<28+2*w;i++)fMark('b')}
+  if((FT.cd.s-=dt)<=0){FT.cd.s=w===1?11:Math.max(2.2,6.5-.7*(w-2));if(FT.en.length+FT.marks.length<28+2*w)fMark('s')}
+  if(FT.t<=0)fWaveEnd()}
+ else if(FT.st==='harvest'){FT.t-=dt;if(FT.t<=0){if(FT.pend>0){FT.st='pick';fPanel('pick')}else fNext()}}
+ for(const m of FT.marks){m.t-=dt;if(m.t<=0&&FT.st==='wave')fSpawn(m)}FT.marks=FT.marks.filter(m=>m.t>0&&FT.st==='wave');
+ const alive=FT.st!=='dead',ma=MU.mouthA??0,Mo=mouth();
+ // враги
+ let near=null,nd=1e9;
+ for(const e of FT.en){e.hf*=Math.pow(.01,dt);e.bc-=dt;e.tc-=dt;e.uc-=dt;e.slow=Math.max(0,e.slow-dt);e.ph+=dt;
+  const dx=A.x-e.x,dy=A.y-e.y,d=Math.hypot(dx,dy)||1,ux=dx/d,uy=dy/d,sl=e.slow>0?.5:1;if(d<nd){nd=d;near=e}
+  if(e.k==='b'){ // кусака: прёт прямо на него, виляя
+   const wg=Math.sin(e.ph*5+e.id)*.5,sp=alive?e.sp*sl:.3;e.vx+=((ux-uy*wg)*sp-e.vx)*.12*f;e.vy+=((uy+ux*wg)*sp-e.vy)*.12*f}
+  else{ // плевун: держит дистанцию, ходит боком, надувается и плюёт
+   const want=d>320?1:d<220?-1:0;e.vx+=((ux*want-uy*e.sd*.7)*e.sp*sl-e.vx)*.06*f;e.vy+=((uy*want+ux*e.sd*.7)*e.sp*sl-e.vy)*.06*f;
+   if(Math.random()<dt*.3)e.sd*=-1;
+   if(alive&&d<520){e.cd-=dt;e.ch=Math.max(0,Math.min(1,1-e.cd/.8));if(e.cd<=0){e.cd=R(2.2,3.2)-Math.min(.8,w*.06);e.ch=0;
+     const a=Math.atan2(dy,dx),v=2.4+Math.min(1.2,w*.1);FT.sh.push({k:'p',x:e.x+Math.cos(a)*e.r*1.4,y:e.y+Math.sin(a)*e.r*1.4,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:4,r:7});
+     nz1(.12,{f:520,q:2,vol:.05,pan:panX(e.x)});e.vx-=Math.cos(a)*1.5;e.vy-=Math.sin(a)*1.5}}else e.ch*=.9}
+  e.x+=e.vx*f;e.y+=e.vy*f;
+  if(d>1300){e.dead=1;continue}
+  // столкновение с телом: ртом — кусь, боком — больно ему
+  const a=Math.atan2(e.y-A.y,e.x-A.x),rb=fR(e,a),dd=Math.hypot(e.x-A.x,e.y-A.y),md=Math.hypot(e.x-Mo.ox,e.y-Mo.oy);
+  const front=Math.abs(angD(a,ma))<.6;
+  if(alive&&(md<e.r+S.size*.28||(front&&dd<rb+e.r))){if(e.bc<=0){e.bc=.42;const dm=6*(1+.5*ML('fang'))*(1+.6*protein()[1]);fHit(e,dm,'bite');chap();bodyPush(ma,-1.6,.6);MU.lip=1;
+    e.vx+=Math.cos(a)*4;e.vy+=Math.sin(a)*4}}
+  else if(dd<rb+e.r){const ux2=Math.cos(a),uy2=Math.sin(a);e.x=A.x+ux2*(rb+e.r);e.y=A.y+uy2*(rb+e.r);e.vx+=ux2*2.5;e.vy+=uy2*2.5;
+   if(ML('thorn')&&e.tc<=0){e.tc=.5;fHit(e,3*ML('thorn'),'thorn');e.vx+=ux2*(3+2*ML('thorn'));e.vy+=uy2*(3+2*ML('thorn'))}
+   if(alive&&!e.dead)fHurt(1,e.x,e.y)}}
+ FT.near=near&&nd<520?near:null;
+ // враги не слипаются в одну точку
+ for(let i=0;i<FT.en.length;i++)for(let j=i+1;j<FT.en.length;j++){const a=FT.en[i],b=FT.en[j],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1,m=a.r+b.r;if(d<m){const k=(m-d)/d*.5;a.x-=dx*k;a.y-=dy*k;b.x+=dx*k;b.y+=dy*k}}
+ if(alive&&FT.st!=='off'){
+  // трихоцисты: залп по ближайшим (третий глаз — по нескольким)
+  if((FT.cd.dart-=dt)<=0){const rng=330*(1+.15*ML('eye')),T=FT.en.filter(e=>!e.dead&&Math.hypot(e.x-A.x,e.y-A.y)<rng).sort((p,q)=>Math.hypot(p.x-A.x,p.y-A.y)-Math.hypot(q.x-A.x,q.y-A.y)).slice(0,1+ML('eye'));
+   if(T.length){FT.cd.dart=.85;for(const e of T){const a=Math.atan2(e.y-A.y,e.x-A.x),r=fR(e,a),v=11;FT.sh.push({k:'d',x:A.x+Math.cos(a)*r,y:A.y+Math.sin(a)*r,vx:Math.cos(a)*v+A.mvx,vy:Math.sin(a)*v+A.mvy,life:rng/v/60+.1,dm:3.5});
+     MU.tri.push({a,r,l:0,L:26,life:1})}crackle(2,.035,A.x,.03)}else FT.cd.dart=.1}
+  // пук
+  if(ML('gas')&&(FT.cd.gas-=dt)<=0){const l=ML('gas');FT.cd.gas=Math.max(1.7,4.6-1.1*(l-1));const P=procT(),a=P[4],hx=A.x+Math.cos(a)*(fR(null,a)+14),hy=A.y+Math.sin(a)*(fR(null,a)+14);
+   FT.cl.push({x:hx,y:hy,vx:Math.cos(a)*1.2,vy:Math.sin(a)*1.2,r:10,R:55+18*l,life:2.6,tk:0,dm:2+l,ph:R(0,9)});MU.proct=1;A.mvx-=Math.cos(a)*1.6;A.mvy-=Math.sin(a)*1.6;bodyPush(a,-2,.6);gasSnd(false)}
+  // слюна: капает на ходу
+  if(ML('acid')&&Math.hypot(A.mvx,A.mvy)>.7&&(FT.cd.acid-=dt)<=0){const l=ML('acid');FT.cd.acid=.55;FT.aq.push({x:Mo.ox+R(-6,6),y:Mo.oy+R(-6,6),r:0,R:20+6*l,life:3+l,tk:R(0,.5),dm:1.5*l,s:R(0,99)});if(Math.random()<.4)blup(Mo.ox,.02)}
+  // почки кружат и кусают
+  const nb=ML('bud');FT.ba+=dt*2.3;for(let i=0;i<nb;i++){const an=FT.ba+i/nb*TAU,bx=A.x+Math.cos(an)*S.size*1.8,by=A.y+Math.sin(an)*S.size*1.8;
+   for(const e of FT.en)if(!e.dead&&e.uc<=0&&Math.hypot(e.x-bx,e.y-by)<e.r+12){e.uc=.5;fHit(e,4+2*nb,'bud');const k=Math.atan2(e.y-by,e.x-bx);e.vx+=Math.cos(k)*3;e.vy+=Math.sin(k)*3;knock(600,.03,bx)}}}
+ // снаряды
+ for(const s of FT.sh){s.x+=s.vx*f;s.y+=s.vy*f;s.life-=dt;
+  if(s.k==='d'){for(const e of FT.en)if(!e.dead&&Math.hypot(e.x-s.x,e.y-s.y)<e.r+4){fHit(e,s.dm,'dart');e.vx+=s.vx*.15;e.vy+=s.vy*.15;s.life=0;break}}
+  else{const a=Math.atan2(s.y-A.y,s.x-A.x);if(Math.hypot(s.x-A.x,s.y-A.y)<fR(s,a)+s.r){s.life=0;FT.fx.push({x:s.x,y:s.y,r:8,life:.7,c:'#c9e04a'});
+    if(Math.abs(angD(a,ma))<.45){chap();fNum(s.x,s.y-10,'ам!',MK)}else fHurt(2,s.x,s.y)}}} // плевок, пойманный ртом, просто съедается
+ FT.sh=FT.sh.filter(s=>s.life>0);
+ // облака и лужи
+ for(const c of FT.cl){c.x+=c.vx*f;c.y+=c.vy*f;c.vx*=.96;c.vy*=.96;c.r+=(c.R-c.r)*.08*f;c.life-=dt;c.tk-=dt;c.ph+=dt;
+  if(c.tk<=0){c.tk=.4;for(const e of FT.en)if(!e.dead&&Math.hypot(e.x-c.x,e.y-c.y)<c.r+e.r*.5){fHit(e,c.dm,'gas');e.slow=Math.max(e.slow,.4)}}}
+ FT.cl=FT.cl.filter(c=>c.life>0);
+ for(const q of FT.aq){q.r+=(q.R-q.r)*.1*f;q.life-=dt;q.tk-=dt;for(const e of FT.en)if(Math.hypot(e.x-q.x,e.y-q.y)<q.r+e.r*.4){e.slow=Math.max(e.slow,.3);if(q.tk<=0&&!e.dead)fHit(e,q.dm,'acid')}if(q.tk<=0)q.tk=.5}
+ FT.aq=FT.aq.filter(q=>q.life>0);
+ FT.en=FT.en.filter(e=>!e.dead);
+ // реснички подтягивают выпавшую еду ко рту (после волны — всю сразу)
+ const mag=FT.st==='harvest'?2000:160;
+ for(const p of prey){if(!freeP(p))continue;const d=Math.hypot(p.x-A.x,p.y-A.y);if(d>mag+S.size)continue;
+  const a=Math.atan2(p.y-A.y,p.x-A.x),da=angD(a,ma),k=FT.st==='harvest'?.25:.12*(1-Math.max(0,d-S.size)/mag);
+  let tx,ty;if(Math.abs(da)<1.2){tx=Mo.ox+Math.cos(ma)*10;ty=Mo.oy+Math.sin(ma)*10}else{const b=a-Math.sign(da)*.7,r=fR(p,a)+26;tx=A.x+Math.cos(b)*r;ty=A.y+Math.sin(b)*r} // сзади — обтекает тело к рту
+  const qx=tx-p.x,qy=ty-p.y,qd=Math.hypot(qx,qy)||1;p.vx+=qx/qd*k*f;p.vy+=qy/qd*k*f;p.vx*=.93;p.vy*=.93}
+ for(const o of FT.fx)o.life-=dt*1.6;FT.fx=FT.fx.filter(o=>o.life>0);
+ for(const o of FT.num){o.life-=dt*1.1;o.y-=dt*30}FT.num=FT.num.filter(o=>o.life>0);if(FT.num.length>40)FT.num.splice(0,FT.num.length-40)}
+
+// ---- рисунок ----
+function fBiter(e){const a=Math.atan2(A.y-e.y,A.x-e.x),r=e.r*(1+.08*Math.sin(e.ph*8)),c=Math.cos(a),s=Math.sin(a),px=-s,py=c,hf=e.hf>.35;
+ const legs=[];for(let i=0;i<6;i++){const la=a+Math.PI+(i-2.5)*.42,wg=Math.sin(e.ph*14+i*1.7)*.35;legs.push([[e.x+Math.cos(la)*r*.9,e.y+Math.sin(la)*r*.9],[e.x+Math.cos(la+wg)*(r+8),e.y+Math.sin(la+wg)*(r+8)]])}
+ for(const L of legs)mk(L,{w:2,j:.4,seed:e.id+3,streak:false});
+ mc(e.x,e.y,r,{fill:hf?'#fff':'#f08a5d',w:2.6,seed:e.id,tex:.5,tx:e.x,ty:e.y});
+ const op=.5+.5*Math.sin(e.ph*9),mx=e.x+c*r*.5,my=e.y+s*r*.5;mc(mx,my,r*.42,{ry:r*(.12+.16*op),rot:a+Math.PI/2,fill:MK,c:MK,w:1.5,seed:e.id+1,streak:false});
+ for(let i=-2;i<=2;i++){const tx=mx+px*i*r*.16,ty=my+py*i*r*.16;mk([[tx-c*r*.12*op,ty-s*r*.12*op],[tx+c*r*.04+px*r*.06,ty+s*r*.04+py*r*.06],[tx+c*r*.04-px*r*.06,ty+s*r*.04-py*r*.06]],{closed:true,fill:TOOTH,c:null,j:.2,seed:e.id+i})}
+ const ex=e.x-c*r*.15+px*r*.28,ey=e.y-s*r*.15+py*r*.28,er=r*.38;mc(ex,ey,er,{fill:'#fffaf0',w:2,seed:e.id+2,streak:false});dot(ex+c*er*.35,ey+s*er*.35,er*.45,MK);dot(ex+c*er*.2-er*.1,ey+s*er*.2-er*.15,er*.13,'#fff')}
+function fSpitter(e){const a=Math.atan2(A.y-e.y,A.x-e.x),k=1+.22*e.ch,r=e.r*k*(1+.05*Math.sin(e.ph*3)),c=Math.cos(a),s=Math.sin(a),px=-s,py=c,hf=e.hf>.35;
+ for(let i=0;i<9;i++){const sa=i/9*TAU+e.ph*.4,b1=sa-.16,b2=sa+.16;mk([[e.x+Math.cos(b1)*r*.92,e.y+Math.sin(b1)*r*.92],[e.x+Math.cos(sa)*(r+9),e.y+Math.sin(sa)*(r+9)],[e.x+Math.cos(b2)*r*.92,e.y+Math.sin(b2)*r*.92]],{closed:true,fill:'#e9f3d0',w:1.8,j:.4,seed:e.id+i,streak:false})}
+ const n0=r*.55,n1=r*1.4+e.ch*3,nw=7;mk([[e.x+c*n0+px*nw,e.y+s*n0+py*nw],[e.x+c*n1+px*nw*.8,e.y+s*n1+py*nw*.8],[e.x+c*n1-px*nw*.8,e.y+s*n1-py*nw*.8],[e.x+c*n0-px*nw,e.y+s*n0-py*nw]],{closed:true,fill:'#5aa0a6',w:2.2,j:.4,seed:e.id+20,streak:false});
+ mc(e.x,e.y,r,{fill:hf?'#fff':'#7cc3c8',w:2.6,seed:e.id,tex:.5,tx:e.x,ty:e.y});
+ if(e.ch>.05)mc(e.x+c*(n1+2),e.y+s*(n1+2),2+5*e.ch,{fill:'#c9e04a',c:'#556b10',w:1.5,seed:e.id+30,streak:false});
+ for(const sd of[-1,1]){const ex=e.x-c*r*.25+px*r*.35*sd,ey=e.y-s*r*.25+py*r*.35*sd,er=r*(sd<0?.24:.18);mc(ex,ey,er,{fill:'#fffaf0',w:1.8,seed:e.id+40+sd,streak:false});dot(ex+c*er*.4,ey+s*er*.4,er*.5,MK)}
+ // полоска здоровья у толстых
+ if(e.hp<e.hp0){const w2=r*1.6;g.fillStyle='rgba(70,32,63,.25)';g.fillRect(e.x-w2/2,e.y-r-14,w2,4);g.fillStyle=GUM;g.fillRect(e.x-w2/2,e.y-r-14,w2*Math.max(0,e.hp/e.hp0),4)}}
+function fightDraw(){if(!FT.on)return;const[zcx,zcy]=ZC();g.save();g.translate(zcx,zcy);g.scale(ZM,ZM);g.translate(-zcx,-zcy);
+ for(const q of FT.aq){g.globalAlpha=Math.min(1,q.life*.8);mc(q.x,q.y,q.r,{ry:q.r*.72,rot:q.s,fill:'rgba(205,232,80,.45)',c:'rgba(120,150,20,.75)',w:1.8,seed:q.s,streak:false});
+  dot(q.x+Math.sin(A.t*3+q.s)*q.r*.4,q.y+Math.cos(A.t*2+q.s)*q.r*.25,2.2,'rgba(255,255,255,.7)')}g.globalAlpha=1;
+ for(const m of FT.marks){const z=13,bl=Math.sin(m.t*25)>0?1:.45;g.globalAlpha=bl;mk([[m.x-z,m.y-z],[m.x+z,m.y+z]],{c:GUM,w:3.5,j:.8,seed:m.x});mk([[m.x+z,m.y-z],[m.x-z,m.y+z]],{c:GUM,w:3.5,j:.8,seed:m.y})}g.globalAlpha=1;
+ // почки
+ {const nb=ML('bud');for(let i=0;i<nb;i++){const an=FT.ba+i/nb*TAU,bx=A.x+Math.cos(an)*S.size*1.8,by=A.y+Math.sin(an)*S.size*1.8,fa=an+Math.PI/2;
+  mk([[A.x+Math.cos(an)*fR(null,an),A.y+Math.sin(an)*fR(null,an)],[bx-Math.cos(an)*12,by-Math.sin(an)*12]],{c:MK2,w:1.5,j:1.5,seed:i+900,streak:false});
+  mc(bx,by,12,{fill:FLESH,w:2.4,seed:i+910,tex:.6,tx:bx,ty:by});dot(bx-Math.cos(fa)*3,by-Math.sin(fa)*3,4.5,'#fffaf0');dot(bx-Math.cos(fa)*2,by-Math.sin(fa)*2,2.2,MK);
+  mk([[bx+Math.cos(fa)*6-Math.sin(fa)*4,by+Math.sin(fa)*6+Math.cos(fa)*4],[bx+Math.cos(fa)*8,by+Math.sin(fa)*8],[bx+Math.cos(fa)*6+Math.sin(fa)*4,by+Math.sin(fa)*6-Math.cos(fa)*4]],{w:2,j:.3,seed:i+920,streak:false})}}
+ // колючки на коже
+ if(ML('thorn')&&TBc){const ma=MU.mouthA??0,L=7+4*ML('thorn');for(let i=0;i<22;i++){const a=i/22*TAU+ma;if(Math.abs(angD(a,ma))<.6)continue;const r=toonR(a)-2,b1=a-.05,b2=a+.05;
+  mk([[A.x+Math.cos(b1)*r,A.y+Math.sin(b1)*r],[A.x+Math.cos(a)*(r+L),A.y+Math.sin(a)*(r+L)],[A.x+Math.cos(b2)*r,A.y+Math.sin(b2)*r]],{closed:true,fill:'#fff3d0',w:1.6,j:.3,seed:i+950,streak:false})}}
+ for(const e of FT.en)(e.k==='b'?fBiter:fSpitter)(e);
+ for(const s of FT.sh){if(s.k==='d'){const v=Math.hypot(s.vx,s.vy)||1;mk([[s.x-s.vx/v*14,s.y-s.vy/v*14],[s.x,s.y]],{w:2.4,j:.3,streak:false,seed:7});dot(s.x,s.y,2,GUM)}
+  else{mc(s.x,s.y,s.r*(1+.12*Math.sin(A.t*12)),{fill:'#c9e04a',c:'#556b10',w:2,seed:s.r+s.life,streak:false});dot(s.x-s.vx*3,s.y-s.vy*3,2.2,'rgba(150,180,40,.6)')}}
+ for(const c of FT.cl){g.globalAlpha=Math.min(.85,c.life*.5);for(let i=0;i<5;i++){const b=i/5*TAU+c.ph*.6,rr=c.r*.55;mc(c.x+Math.cos(b)*c.r*.45,c.y+Math.sin(b)*c.r*.45,rr*(1+.1*Math.sin(c.ph*3+i)),{fill:'rgba(165,205,85,.35)',c:'rgba(95,130,40,.55)',w:2,seed:i+c.R,streak:false})}
+  dot(c.x+Math.sin(c.ph*2)*c.r*.3,c.y,3,'rgba(95,130,40,.5)')}g.globalAlpha=1;
+ for(const o of FT.fx){const k=1-o.life;g.globalAlpha=Math.max(0,o.life);mc(o.x,o.y,o.r*(1+k*1.6),{c:o.c,w:3*o.life+1,seed:o.r,streak:false});
+  for(let i=0;i<6;i++){const b=i/6*TAU+o.r;dot(o.x+Math.cos(b)*o.r*(.6+k*2.4),o.y+Math.sin(b)*o.r*(.6+k*2.4),3*o.life,o.c)}}g.globalAlpha=1;
+ g.textAlign='center';for(const o of FT.num){g.globalAlpha=Math.min(1,o.life*2);g.font=(o.big?30:22)+'px '+HF;g.lineWidth=4;g.strokeStyle=TP;g.strokeText(o.txt,o.x,o.y);g.fillStyle=o.c;g.fillText(o.txt,o.x,o.y)}g.globalAlpha=1;g.textAlign='left';
+ g.restore();
+ // крупная надпись
+ let big=null;if(FT.st==='warm')big='ВОЛНА '+FT.wave;else if(FT.st==='dead')big='съели!';
+ if(big){g.save();g.textAlign='center';g.font='46px '+HF;g.lineWidth=7;g.strokeStyle=TP;const y=H*.42+Math.sin(A.t*6)*3;g.strokeText(big,W/2,y);g.fillStyle=FT.st==='dead'?GUM:MK;g.fillText(big,W/2,y);
+  if(FT.st==='warm'&&FT.wave===1){g.font='17px '+HF;const t1='веди пальцем · кусай ртом · бок и спина уязвимы';g.strokeText(t1,W/2,y+30);g.fillStyle=MK;g.fillText(t1,W/2,y+30)}g.restore()}
+ if(FT.inv>.5){g.fillStyle=`rgba(217,69,95,${(FT.inv-.5)*.35})`;g.fillRect(0,0,W,H)}}
+// окошки вверху вместо «энергии» и «деления»
+function fightBoxes(bx,y0,ch,lab){
+ {const[x,w]=bx[0];lab('ВОЛНА '+FT.wave,x+10,y0+21);g.font='22px '+HF;g.fillStyle=MK;g.textAlign='right';
+  const tx=FT.st==='wave'?Math.ceil(FT.t)+' с':FT.st==='warm'?'готовься':FT.st==='dead'?'конец':'—';g.fillText(tx,x+w-10,y0+24);g.textAlign='left';
+  const v=FT.st==='wave'?FT.t/fDur(FT.wave):FT.st==='warm'?1:0;mk(rrPts(x+10,y0+34,w-20,13,6.5),{closed:true,fill:'#fff',w:2,j:.5,seed:260,streak:false});if(v>.02)mk(rrPts(x+12,y0+36.5,Math.max(8,(w-24)*v),8,4),{closed:true,fill:'#b48be8',c:null,j:.4,seed:261});
+  g.font='11px '+HF;g.fillStyle=MK2;g.fillText(`рекорд: волна ${FT.best}`,x+10,y0+ch-6)}
+ {const[x,w]=bx[1],lo=FT.hp<=FT.max*.3;lab('ЗДОРОВЬЕ',x+10,y0+21);g.font='22px '+HF;g.fillStyle=lo?GUM:MK;g.textAlign='right';g.fillText(FT.hp+'/'+FT.max,x+w-10,y0+24);g.textAlign='left';
+  mk(rrPts(x+10,y0+34,w-20,13,6.5),{closed:true,fill:'#fff',w:2,j:.5,seed:270,streak:false});if(FT.hp>0)mk(rrPts(x+12,y0+36.5,Math.max(8,(w-24)*FT.hp/FT.max),8,4),{closed:true,fill:lo?GUM:PINKM,c:null,j:.4,seed:271});
+  g.font='11px '+HF;g.fillStyle=MK2;g.fillText(`мутация через ${fNeed()-FT.xp} еды`+(FT.pend?` · ждёт: ${FT.pend}`:''),x+10,y0+ch-6)}}
+function fightRow(){const m=Object.keys(FT.mut).map(k=>MUTS[k].n+(FT.mut[k]>1?' ×'+FT.mut[k]:'')).join(' · ');return m?'МУТАЦИИ: '+m:'мутаций пока нет — ешь то, что выпадает из врагов'}
+document.getElementById('fight').onclick=()=>FT.on?fightStop():fightStart();
+
 // ---------- самообновление: сверяет версию с сайтом и перезагружается мимо кэша, если вышла новая ----------
 // APP_VER меняется при каждом изменении проекта
-const APP_VER='20261203120000';
+const APP_VER='20261203130000';
 {let last=0;
  async function check(){if(Date.now()-last<20000)return;last=Date.now();
   try{const r=await fetch('index.html?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;
