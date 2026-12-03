@@ -1256,7 +1256,7 @@ function toonDraw(dt){
     q.vx=(q.vx+R(-.04,.04)+(cx-q.rx)*.02)*.8;q.vy=(q.vy+R(-.04,.04)+(cy-q.ry)*.02)*.8;
     for(const o of MU.gas)if(o!==q&&o.inSac&&!o.go){const dx=q.rx-o.rx,dy=q.ry-o.ry,d=Math.hypot(dx,dy)||1,m=q.r+o.r+1.2-d;if(m>0){q.vx+=dx/d*m*.15;q.vy+=dy/d*m*.15}}
     q.rx+=q.vx;q.ry+=q.vy;const ox=q.rx-cx,oy=q.ry-cy,od=Math.hypot(ox,oy)||1,lim=Math.max(.5,G.R-q.r-1);if(od>lim){q.rx=cx+ox/od*lim;q.ry=cy+oy/od*lim}}
-   if(MU.big&&MU.big.vol>0){const B=MU.big,br=Math.sqrt(B.vol)*1.05*(1+.04*Math.sin(A.t*3));mc(B.x,B.y,br,{fill:'rgba(255,255,255,.6)',c:'rgba(79,151,227,.85)',w:1.8,streak:false,seed:77});dot(B.x-br*.35,B.y-br*.38,br*.22,'#fff');dot(B.x+br*.3,B.y+br*.25,br*.08,'rgba(255,255,255,.8)')}
+   if(MU.big&&MU.big.vol>0){const B=MU.big,br=Math.sqrt(B.vol)*1.05*(1+.04*Math.sin(A.t*3));mc(B.x,B.y,br,{fill:'rgba(255,255,255,.5)',c:'rgba(120,175,225,.35)',w:1.2,streak:false,seed:77});dot(B.x-br*.35,B.y-br*.38,br*.22,'#fff');dot(B.x+br*.3,B.y+br*.25,br*.08,'rgba(255,255,255,.8)')}
    // позыв: перед пуком попа дрожит, потом — выброс и рывок вперёд
    if(MU.urge>0){MU.urge-=dt;if(MU.urge<=0){MU.urge=0;fart()}}}
   if(TSX.dv>.15){const[nx0,ny0,nr0]=nucC(),ux=Math.cos(TSX.ma),uy=Math.sin(TSX.ma),R2=toonR(TSX.ma)*.42,x2=A.x+ux*R2,y2=A.y+uy*R2;g.globalAlpha=Math.min(1,(TSX.dv-.15)*2);
@@ -1286,7 +1286,7 @@ function toonDraw(dt){
    mk([[hx,hy],[hx-ux*s*.08,hy-uy*s*.08],[ix+ux*RR,iy+uy*RR]],{w:2.6,j:.15,seed:73,streak:false,c:TSX.skin});
    {const sk=TSX.skin,h2=k=>parseInt(sk.slice(k,k+2),16);mc(ix,iy,RR,{fill:`rgba(${h2(1)},${h2(3)},${h2(5)},${.25+sf*.35})`,c:TSX.skin,w:2.4,seed:70,streak:false})}
    for(let i=0,n=Math.round(sf*9);i<n;i++){const an=i*2.399+A.t*.2,rr=Math.sqrt((i+.5)/9)*RR*.7;dot(ix+Math.cos(an)*rr,iy+Math.sin(an)*rr,2,mixC(TSX.skin,'#3a1608',.55))}
-   for(const q of(MU.gas||[])){const x=A.x+q.rx,y=A.y+q.ry;mc(x,y,q.r,{fill:'rgba(255,255,255,.65)',c:'rgba(79,151,227,.85)',w:1.4,streak:false,seed:q.R*7});dot(x-q.r*.35,y-q.r*.35,q.r*.22,'#fff')}
+   for(const q of(MU.gas||[])){const x=A.x+q.rx,y=A.y+q.ry;mc(x,y,q.r,{fill:'rgba(255,255,255,.55)',c:'rgba(120,175,225,.3)',w:1,streak:false,seed:q.R*7});dot(x-q.r*.35,y-q.r*.35,q.r*.22,'rgba(255,255,255,.9)')}
    if(op>.05)dot(hx-ux*2,hy-uy*2,op*4,mixC(TSX.skin,'#2a0e04',.6));
    if(sf>.45){g.globalAlpha=Math.min(1,(sf-.45)*2.5)*.8;for(const k of[-1,0,1]){const ba=a+k*.3,P=[];for(let j=0;j<=6;j++){const d=Math.hypot(hx-A.x,hy-A.y)+s*.2+j*4+((A.t*8)%4),w2=Math.sin(j*1.3-A.t*4)*3;P.push([A.x+Math.cos(ba)*d-Math.sin(ba)*w2,A.y+Math.sin(ba)*d+Math.cos(ba)*w2])}
     mk(P,{c:'#7fae3a',w:2,j:.4,seed:74+k,streak:false})}g.globalAlpha=1}}
@@ -1499,11 +1499,14 @@ document.getElementById('reset').onclick=()=>{S=fresh(S);MU.birth=1;
 S.rv=[12,12,16];save();prey.length=0;SWF=false;A.vac=[];A.res=[];spawnRes();makeEnv();if(ac)A.pods.forEach(podKill);A.pods=[];makePaper()};
 const ptr={down:0,drag:0,x:0,y:0,ox:0,oy:0,sx:0,sy:0,inside:0};
 cv.addEventListener('pointerdown',e=>{ptr.down=1;ptr.drag=0;ptr.sx=ptr.x=e.clientX;ptr.sy=ptr.y=e.clientY;{const[wx,wy]=toW(e.clientX,e.clientY);ptr.inside=F(wx,wy)>.7||nearButt(wx,wy)}ptr.steer=swimOn()&&!ptr.inside?1:0;
- {const[wx,wy]=toW(e.clientX,e.clientY);ptr.ox=A.x-wx;ptr.oy=A.y-wy}try{cv.setPointerCapture(e.pointerId)}catch(_){}});
+ {const[wx,wy]=toW(e.clientX,e.clientY);ptr.ox=A.x-wx;ptr.oy=A.y-wy;ptr.kid=null;
+  if(bowlOn()&&!ptr.inside&&MU.kids){let bd=1e9;for(const k of MU.kids){if(k.dead)continue;const d=Math.hypot(k.x-wx,k.y-wy);if(d<k.r*1.2&&d<bd){bd=d;ptr.kid=k;ptr.kox=k.x-wx;ptr.koy=k.y-wy}}}}try{cv.setPointerCapture(e.pointerId)}catch(_){}});
 cv.addEventListener('pointermove',e=>{if(!ptr.down)return;const now=performance.now(),dtp=Math.max(8,now-(ptr.t||now-16));ptr.vx=(ptr.vx||0)*.6+(e.clientX-ptr.x)/dtp*16*.4;ptr.vy=(ptr.vy||0)*.6+(e.clientY-ptr.y)/dtp*16*.4;ptr.t=now;ptr.x=e.clientX;ptr.y=e.clientY;
+ if(ptr.kid){const k=ptr.kid,[wx,wy]=toW(ptr.x,ptr.y);k.vx=(wx+ptr.kox-k.x)*.3;k.vy=(wy+ptr.koy-k.y)*.3;ptr.kmv=1;return} // тащим дочку
  if(swimOn()){const jx=ptr.x-ptr.sx,jy=ptr.y-ptr.sy,jd=Math.hypot(jx,jy);if(!ptr.steer&&jd>6)ptr.steer=1;if(jd>JR){ptr.sx=ptr.x-jx/jd*JR;ptr.sy=ptr.y-jy/jd*JR}return} // центр джойстика едет за пальцем
  if(ptr.inside&&!ptr.drag&&Math.hypot(ptr.x-ptr.sx,ptr.y-ptr.sy)>(nearButt(ptr.sx,ptr.sy)?16:6)){ptr.drag=1;A.pods.forEach(p=>{if(!p.food)p.tl=0})}});
 const up=e=>{if(!ptr.down)return;ptr.down=0;
+ if(ptr.kid){const k=ptr.kid;ptr.kid=null;if(ptr.kmv){k.vx=Math.max(-5,Math.min(5,(ptr.vx||0)*.4/ZM));k.vy=Math.max(-5,Math.min(5,(ptr.vy||0)*.4/ZM))}ptr.kmv=0;ptr.vx=ptr.vy=0;return}
  if(swimOn()||ptr.steer){const mv=Math.hypot(ptr.x-ptr.sx,ptr.y-ptr.sy);ptr.steer=0;ptr.drag=0;ptr.vx=ptr.vy=0; // плавание: тап по телу — вздрогнуть
   if(mv<6&&swimOn()&&ptr.inside)poke(...toW(ptr.x,ptr.y));return}if(ptr.drag){const k=.55,mx=8;A.mvx=Math.max(-mx,Math.min(mx,A.mvx*.5+(ptr.vx||0)*k));A.mvy=Math.max(-mx,Math.min(mx,A.mvy*.5+(ptr.vy||0)*k))}ptr.vx=ptr.vy=0;if(!ptr.drag){const[wx,wy]=toW(ptr.x,ptr.y);if(ptr.inside)poke(wx,wy);else{addPrey(wx,wy,feedKind());
   if(bowlOn()){const B=bowlGeo();if(wy<B.top){const q=prey[prey.length-1],ox=Math.sin(B.op)*B.r-10;q.x=Math.max(B.x-ox,Math.min(B.x+ox,wx));q.fall=1;q.vx=0;q.vy=0}}}}ptr.drag=0}; // тап над водой — корм падает в аквариум
