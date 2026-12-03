@@ -407,8 +407,10 @@ const DPART=[];const DALG=Array.from({length:6},(_,i)=>({st:'live',tt:R(0,70),g:
 // крупинки бульона: мелкие точки и кусочки в тон, медленно дрейфуют
 const DBITS=Array.from({length:150},()=>{const a=R(0,TAU),d=Math.sqrt(Math.random())*.95;return{u:Math.cos(a)*d,v:Math.sin(a)*d,s:R(.8,3),k:Math.random()<.35?1:0,rot:R(0,TAU),ph:R(0,9),c:Math.random()<.5?'rgba(196,168,104,':'rgba(170,150,110,',al:R(.35,.7)}});
 function bowlBack(){const B=bowlGeo(),t=A.t;g.save();g.beginPath();g.arc(B.x,B.y,B.r,0,TAU);g.clip();
- {const gr=g.createRadialGradient(B.x,B.y,B.r*.2,B.x,B.y,B.r);gr.addColorStop(0,'#faeec8');gr.addColorStop(1,'#f3e2b4');g.fillStyle=gr;g.fillRect(B.x-B.r,B.y-B.r,B.r*2,B.r*2)} // бульон
+ {const gr=g.createRadialGradient(B.x,B.y,B.r*.2,B.x,B.y,B.r);gr.addColorStop(0,'#f9f1da');gr.addColorStop(.82,'#f2e6c6');gr.addColorStop(1,'#e6d6ae');g.fillStyle=gr;g.fillRect(B.x-B.r,B.y-B.r,B.r*2,B.r*2)} // бульон
  if(MU.spl){for(const q of MU.spl){q.life-=1/50;const e=1-q.life;g.globalAlpha=Math.max(0,q.life)*.6;mc(q.x,q.y,4+e*22,{c:'rgba(150,170,150,.9)',w:1.4,j:.3,streak:false});g.globalAlpha=1}MU.spl=MU.spl.filter(q=>q.life>0)} // кружок, где упал корм
+ {const sh=(x,y,r)=>{const gr=g.createRadialGradient(x+5,y+8,r*.3,x+5,y+8,r*1.35);gr.addColorStop(0,'rgba(120,90,50,.16)');gr.addColorStop(1,'rgba(120,90,50,0)');g.fillStyle=gr;g.beginPath();g.arc(x+5,y+8,r*1.35,0,TAU);g.fill()};
+  sh(A.x,A.y,(MU.mR||S.size)*1.05);for(const k of(MU.kids||[]))if(!k.dead)sh(k.x,k.y,k.r*1.1)} // тень под клетками
  for(const b of DBITS){b.u+=Math.sin(t*.13+b.ph)*.00012;b.v+=Math.cos(t*.11+b.ph*1.3)*.00012;const ru=Math.hypot(b.u,b.v);if(ru>.96){b.u*=.96/ru;b.v*=.96/ru}
   let x=B.x+b.u*B.r,y=B.y+b.v*B.r;const ex=x-A.x,ey=y-A.y,ed=Math.hypot(ex,ey),rr=S.size*1.3;if(ed<rr){const f=1-ed/rr;b.u+=ex/(ed||1)*f*.004;b.v+=ey/(ed||1)*f*.004} // клетка расталкивает крупинки
   g.fillStyle=b.c+b.al+')';if(b.k){g.save();g.translate(x,y);g.rotate(b.rot+t*.05);g.fillRect(-b.s*1.6,-b.s*.5,b.s*3.2,b.s);g.restore()}else{g.beginPath();g.arc(x,y,b.s,0,TAU);g.fill()}}
@@ -1161,7 +1163,7 @@ function toonDraw(dt){
   // тело: заливка маркером, тень-полумесяц, блик, прожилки, крапинки
   const BP=TB.BP;
   if(TSX.plo>.05){g.globalAlpha=1-.4*TSX.plo}
-  TSX.flesh=mixC(mixC(mixC(mixC(mixC(FLESH,'#fde39c',.3),'#d3cfc8',TSX.thin*.85),'#d9d4cc',TSX.slo*.85),'#fbc4c0',TSX.shi*.6),'#fff3e6',TSX.plo*.5);
+  TSX.flesh=mixC(mixC(mixC(mixC(mixC(FLESH,'#f8c6a0',.32),'#d3cfc8',TSX.thin*.85),'#d9d4cc',TSX.slo*.85),'#fbc4c0',TSX.shi*.6),'#fff3e6',TSX.plo*.5);
   mk(BP,{closed:true,c:null,fill:TSX.flesh,tex:1-.6*TSX.plo,tx:A.x,ty:A.y,j:.5*(1-.8*TSX.bal),seed:1});g.globalAlpha=1;
   g.save();mpath(BP,true);g.clip();
   {const k=TSX.slo,cx=A.x-s*.2,cy=A.y-s*.24,col=`${Math.round(232-82*k)},${Math.round(140+5*k)},${Math.round(95+40*k)}`,gr=g.createRadialGradient(cx,cy,s*.8,cx,cy,s*1.45); // тень по краю — мягкий размытый переход
