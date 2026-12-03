@@ -1171,7 +1171,7 @@ function toonDraw(dt){
   {const k=TSX.slo,cx=A.x-s*.2,cy=A.y-s*.24,col=`${Math.round(232-82*k)},${Math.round(140+5*k)},${Math.round(95+40*k)}`,gr=g.createRadialGradient(cx,cy,s*.8,cx,cy,s*1.45); // тень по краю — мягкий размытый переход
    gr.addColorStop(0,`rgba(${col},0)`);gr.addColorStop(.45,`rgba(${col},.2)`);gr.addColorStop(1,`rgba(${col},.4)`);g.fillStyle=gr;g.fillRect(A.x-s*4,A.y-s*4,s*8,s*8)}
   g.beginPath();g.arc(A.x-s*.08,A.y-s*.1,s*.66,Math.PI*1.08,Math.PI*1.42);g.strokeStyle='rgba(255,255,255,.75)';g.lineWidth=4;g.lineCap='round';g.stroke();
-  for(const v of VEINS){const a=v.a+(A.rot||0),r=memR2(a),P=[];for(let k=0;k<=8;k++){const t=k/8,rr=r*(1-v.l*t),aa=a+Math.sin(t*9+v.a*3)*.08*t;P.push([A.x+Math.cos(aa)*rr,A.y+Math.sin(aa)*rr])}
+  for(const v of VEINS){const a=v.a+(A.rot||0),r=toonR(a)+2,P=[];for(let k=0;k<=8;k++){const t=k/8,rr=r*(1-v.l*t),aa=a+Math.sin(t*9+v.a*3)*.08*t;P.push([A.x+Math.cos(aa)*rr,A.y+Math.sin(aa)*rr])}
    mk(P,{c:VEIN,w:1.4,j:.5,streak:false,seed:v.a});const q=P[5];mk([q,[q[0]+Math.cos(a+2)*7,q[1]+Math.sin(a+2)*7]],{c:VEIN,w:1.1,j:.4,streak:false})}
   if(TSX.thin>.05){const ux=Math.cos(TSX.ma),uy=Math.sin(TSX.ma),vx=-uy,vy=ux;g.globalAlpha=Math.min(1,TSX.thin*1.3);
    for(const sd of[1,-1])for(let j=0;j<5;j++){const u=(-.5+j*.2)*s,P=[];for(let k=0;k<=4;k++){const t=k/4,base=toonR(TSX.ma+sd*Math.PI/2)*(.92-.4*t);P.push([A.x+ux*(u+Math.sin(t*Math.PI)*s*.06)+vx*sd*base,A.y+uy*(u+Math.sin(t*Math.PI)*s*.06)+vy*sd*base])}
