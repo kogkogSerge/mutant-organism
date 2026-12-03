@@ -70,7 +70,7 @@ const swimOn=()=>TOON&&SWIM;
 // аквариум (мульт, режим кормления): камера отъезжает, организм плавает в круглом аквариуме, как рыбка; на дне песок и водоросли
 const BOWL=true,BZ=.62,BW={x:0,y:0};let BZOOM=false;const bowlOn=()=>BOWL&&TOON&&!SWIM&&!(typeof FT!=='undefined'&&FT.on);
 function bowlGeo(){const cx=W/2,cy=(H+90)/2,sy0=232,sy1=H-188,scx=W/2,scy=(sy0+sy1)/2,sr=Math.max(120,Math.min(W/2-10,(sy1-sy0)/2));
- const X=cx+(scx-cx)/BZ+BW.x,Y=cy+(scy-cy)/BZ+BW.y,Rr=sr/BZ;return{x:X,y:Y,r:Rr,top:Y-Rr*.78,sand:Y+Rr*.6,op:.62}} // op — полуширина горлышка (рад)
+ const X=cx+(scx-cx)/BZ+BW.x,Y=cy+(scy-cy)/BZ+BW.y,Rr=sr/BZ;return{x:X,y:Y,r:Rr,top:Y-Rr*.68,sand:Y+Rr*.8,op:.62}} // op — полуширина горлышка (рад)
 // в плавании камера отъезжает: всё мельче, вокруг больше места. ZM — текущий масштаб, ZC — точка, вокруг которой масштабируем (там держится организм)
 const SZ=.6;let ZM=1;const ZC=()=>[W/2,(H+90)/2];
 const VB=()=>{const[cx,cy]=ZC();return[cx-cx/ZM,cy-cy/ZM,cx+(W-cx)/ZM,cy+(H-cy)/ZM]}; // видимая часть мира
@@ -379,11 +379,18 @@ let stamp=0;
 function bowlKeep(){const B=bowlGeo(),s=S.size;
  {let ex=0,nx=0,ny=0,low=-1e9,high=1e9;const tr=a=>TOON&&TBc?toonR(a):S.size*1.1;
   for(let k=0;k<32;k++){const a=k/32*TAU,r=tr(a)+3,px=A.x+Math.cos(a)*r,py=A.y+Math.sin(a)*r,dx=px-B.x,dy=py-B.y,d=Math.hypot(dx,dy)||1,e=d-(B.r-9);if(e>ex){ex=e;nx=dx/d;ny=dy/d}if(py>low)low=py;if(py<high)high=py}
-  if(ex>0){A.x-=nx*ex*.8;A.y-=ny*ex*.8;const vn=A.mvx*nx+A.mvy*ny;if(vn>0){A.mvx-=nx*vn*1.5;A.mvy-=ny*vn*1.5}}
-  if(low>B.sand-2){A.y-=(low-B.sand+2)*.8;if(A.mvy>0)A.mvy*=-.4}
-  if(high<B.top+2){A.y+=(B.top+2-high)*.8;if(A.mvy<0)A.mvy*=-.4}}
+  // тело — мягко: упругая сила и гашение скорости к стеклу; жёсткая поправка — только если всё же влезло глубоко
+  if(ex>0){A.mvx-=nx*ex*.05;A.mvy-=ny*ex*.05;const vn=A.mvx*nx+A.mvy*ny;if(vn>0){A.mvx-=nx*vn*.25;A.mvy-=ny*vn*.25}if(ex>7){A.x-=nx*(ex-7)*.5;A.y-=ny*(ex-7)*.5}}
+  if(low>B.sand-2){const e=low-B.sand+2;A.mvy-=e*.05;if(A.mvy>0)A.mvy*=.75;if(e>7)A.y-=(e-7)*.5}
+  if(high<B.top+2){const e=B.top+2-high;A.mvy+=e*.05;if(A.mvy<0)A.mvy*=.75;if(e>7)A.y+=(e-7)*.5}}
+ // иглы: кончик упирается в стекло или песок — игла мягко пружинит (поджимается и чуть гнётся вдоль стенки) и отталкивает тело
+ if(MU.ax)for(const x of MU.ax){const xa=x.a+(A.rot||0),c=Math.cos(xa),sn=Math.sin(xa),r=TOON&&TBc?toonR(xa):s,L0=s*.9*(x.len??1)+4,bx=A.x+c*r,by=A.y+sn*r,tx=bx+c*L0,ty=by+sn*L0,
+   dx=tx-B.x,dy=ty-B.y,d=Math.hypot(dx,dy)||1;let pen=Math.max(0,d-(B.r-8)),wnx=dx/d,wny=dy/d;const ps=ty-(B.sand-2);if(ps>pen){pen=ps;wnx=0;wny=1}
+  const tk=pen>0?Math.max(.5,(L0-pen)/L0):1;x.wk=(x.wk??1)+(tk-(x.wk??1))*.12;
+  const tg=c*wny-sn*wnx,wb=pen>0?-Math.sign(tg||1)*Math.min(1,pen/L0*2):0;x.wb=(x.wb||0)+(wb-(x.wb||0))*.1;
+  if(pen>0){A.mvx-=c*pen*.012;A.mvy-=sn*pen*.012}}
  for(const p of prey){if(p.gulp!==undefined||p.carry!==undefined||p.slide!==undefined||p.st!==undefined)continue;
-  if(p.fall){p.vx*=.6;p.vy=Math.min(9,(p.vy||0)+.55);if(p.y+p.vy>=B.top){p.fall=0;p.sink=1;p.vy*=.18;p.y=B.top+1;MU.spl=MU.spl||[];MU.spl.push({x:p.x,life:1});blup(p.x,.05);nz1(.08,{type:'highpass',f:2500,q:.7,vol:.03,pan:panX(p.x),wet:false})}continue}
+  if(p.fall){p.vx*=.6;p.vy=Math.min(9,(p.vy||0)+.55);if(p.y+p.vy>=B.top){p.fall=0;p.sink=1;p.vy*=.18;p.y=B.top+1;MU.spl=MU.spl||[];for(let i=0;i<5;i++)MU.spl.push({x:p.x+R(-3,3),y:B.top,vx:R(-1.4,1.4),vy:R(-3.6,-1.8),r:R(1.6,2.8),life:1});blup(p.x,.05);nz1(.08,{type:'highpass',f:2500,q:.7,vol:.03,pan:panX(p.x),wet:false})}continue}
   if(p.sink>0){p.sink-=1/200;p.vy+=.03}
   const ex=p.x-B.x,ey=p.y-B.y,ed=Math.hypot(ex,ey)||1,pl=B.r-10;
   if(ed>pl){p.x=B.x+ex/ed*pl;p.y=B.y+ey/ed*pl;const vn=(p.vx*ex+p.vy*ey)/ed;if(vn>0){p.vx-=ex/ed*vn*2;p.vy-=ey/ed*vn*2}}
@@ -392,7 +399,7 @@ function bowlKeep(){const B=bowlGeo(),s=S.size;
 function bowlBack(){const B=bowlGeo(),t=A.t;g.save();g.beginPath();g.arc(B.x,B.y,B.r,0,TAU);g.clip();
  g.fillStyle='rgba(120,190,235,.13)';g.fillRect(B.x-B.r,B.top,B.r*2,B.r*2);
  mk([[B.x-B.r,B.top],[B.x-B.r*.5,B.top+2*Math.sin(t*.8)],[B.x,B.top-1.5*Math.sin(t*.7+1)],[B.x+B.r*.5,B.top+2*Math.sin(t*.9+2)],[B.x+B.r,B.top]],{c:'rgba(90,160,215,.55)',w:2.2,j:.4,seed:801,streak:false}); // поверхность воды
- if(MU.spl){for(const q of MU.spl){q.life-=1/60;const e=1-q.life;g.globalAlpha=Math.max(0,q.life)*.8;mk(ring(q.x,B.top,6+e*26,2+e*5),{closed:true,c:'rgba(90,160,215,.9)',w:1.8,j:.3,streak:false});g.globalAlpha=1}MU.spl=MU.spl.filter(q=>q.life>0)}
+ if(MU.spl){for(const q of MU.spl){q.x+=q.vx;q.y+=q.vy;q.vy+=.22;if(q.y>B.top+2&&q.vy>0)q.life=0;q.life-=1/70;g.globalAlpha=Math.max(0,q.life);dot(q.x,q.y,q.r,'rgba(120,180,230,.9)');dot(q.x-q.r*.3,q.y-q.r*.3,q.r*.35,'#fff');g.globalAlpha=1}MU.spl=MU.spl.filter(q=>q.life>0)}
  const SP=[[B.x-B.r,B.y+B.r]];for(let i=0;i<=10;i++){const x=B.x-B.r+i/10*B.r*2;SP.push([x,B.sand+Math.sin(i*1.7)*5])}SP.push([B.x+B.r,B.y+B.r]);
  mk(SP,{closed:true,fill:'#f2d79c',c:null,j:.4,seed:802});mk(SP.slice(1,-1),{c:'#d8b26a',w:2.4,j:.5,seed:803,streak:false});
  for(let i=0;i<26;i++){const x=B.x-B.r*.9+((i*97)%100)/100*B.r*1.8,y=B.sand+10+((i*37)%100)/100*B.r*.3;dot(x,y,1.4+(i%3),i%4?'#c99a52':'#e8c27a')} // крупинки
@@ -412,6 +419,7 @@ function bowlFront(){if(!bowlOn())return;const B=bowlGeo(),[zcx,zcy]=ZC();g.save
  g.globalAlpha=.45;const H1=[];for(let i=0;i<=10;i++){const a=Math.PI*1.08+i/10*.55;H1.push([B.x+Math.cos(a)*B.r*.86,B.y+Math.sin(a)*B.r*.86])}mk(H1,{c:'#ffffff',w:5,j:.3,seed:832,streak:false});
  const H2=[];for(let i=0;i<=4;i++){const a=Math.PI*1.7+i/4*.15;H2.push([B.x+Math.cos(a)*B.r*.88,B.y+Math.sin(a)*B.r*.88])}mk(H2,{c:'#ffffff',w:3.5,j:.3,seed:833,streak:false});g.globalAlpha=1;
  g.restore()}
+function bowlRelax(){if(MU.ax)for(const x of MU.ax){x.wk=(x.wk??1)+(1-(x.wk??1))*.1;x.wb=(x.wb||0)*.9}}
 function camFollow(){const ck=swimOn()?.045:.025,cx=W/2,cy=(H+90)/2;let dx=(cx-A.x)*ck,dy=(cy-A.y)*ck;
  if(bowlOn()&&!BZOOM){dx=-BW.x*.06;dy=-BW.y*.06} // аквариум целиком: камера возвращает его в середину
  if(Math.abs(dx)+Math.abs(dy)<.001)return;BW.x+=dx;BW.y+=dy;
@@ -426,7 +434,7 @@ function camFollow(){const ck=swimOn()?.045:.025,cx=W/2,cy=(H+90)/2;let dx=(cx-A
 }
 function update(dt){
  ZM+=((swimOn()?SZ:bowlOn()&&!BZOOM?BZ:1)-ZM)*Math.min(1,dt*2.5);
- if(bowlOn())bowlKeep();if(!(ptr.down&&ptr.drag)||(bowlOn()&&!BZOOM))camFollow();
+ if(bowlOn())bowlKeep();else bowlRelax();if(!(ptr.down&&ptr.drag)||(bowlOn()&&!BZOOM))camFollow();
  const h=hunger();A.t+=dt*(.5+(1-h)*.4);
  let tgt=null,d=1e9;for(const p of prey){const dd=Math.hypot(p.x-A.x,p.y-A.y);if(dd<d){d=dd;tgt=p}}
  if(tgt&&d<S.size*4.5){const a=Math.atan2(tgt.y-A.y,tgt.x-A.x);let p=A.pods.find(p=>p.food===tgt);
@@ -1117,8 +1125,8 @@ function toonDraw(dt){
    mk([[bx,by],[(bx+tx)/2+Math.cos(ta+1.57)*2,(by+ty)/2+Math.sin(ta+1.57)*2],[tx,ty]],{w:2.6*(1+.6*TSX.phi),j:.5,seed:410+ea*10,c:'#6a35d8'});
    }
   // иглы-аксоподии с шариками на концах
-  for(const x of MU.ax){const xa0=x.a+(A.rot||0),xa=xa0+(x.sw||0),r=toonR(xa0),bx=A.x+Math.cos(xa0)*(r-4),by=A.y+Math.sin(xa0)*(r-4),brk=Math.round(x.a*10)%2===0?Math.max(0,Math.min(1,(TSX.plo-.25)/.45)):0,L=(s*.9*(x.len??1)+4)*(1-.4*TSX.plo)*(1-.45*brk),nx=-Math.sin(xa),ny=Math.cos(xa),P=[];
-   for(let k=0;k<=6;k++){const t=k/6,v=Math.sin(t*Math.PI)*Math.sin(A.t*40+k)*x.vib*4+(x.bend||0)*t*t*s*.16;P.push([bx+Math.cos(xa)*L*t+nx*v,by+Math.sin(xa)*L*t+ny*v+TSX.slo*t*t*s*.35])}
+  for(const x of MU.ax){const xa0=x.a+(A.rot||0),xa=xa0+(x.sw||0),r=toonR(xa0),bx=A.x+Math.cos(xa0)*(r-4),by=A.y+Math.sin(xa0)*(r-4),brk=Math.round(x.a*10)%2===0?Math.max(0,Math.min(1,(TSX.plo-.25)/.45)):0,L=(s*.9*(x.len??1)+4)*(1-.4*TSX.plo)*(1-.45*brk)*(x.wk??1),nx=-Math.sin(xa),ny=Math.cos(xa),P=[];
+   for(let k=0;k<=6;k++){const t=k/6,v=Math.sin(t*Math.PI)*Math.sin(A.t*40+k)*x.vib*4+(x.bend||0)*t*t*s*.16+(x.wb||0)*t*t*s*.3;P.push([bx+Math.cos(xa)*L*t+nx*v,by+Math.sin(xa)*L*t+ny*v+TSX.slo*t*t*s*.35])}
    mk(P,{w:2.6*(1+.9*TSX.phi)*(1-.3*TSX.plo),c:x.hold?GUM:mixC('#7b45e0','#aaa3b0',TSX.plo*.9),j:.7,seed:x.a*10});
    if(brk>.05){const[tx,ty]=P[P.length-1];g.globalAlpha=brk;mk([[tx+ny*3,ty-nx*3],[tx+Math.cos(xa)*3,ty+Math.sin(xa)*3],[tx-ny*2,ty+nx*2]],{w:2,j:.3,streak:false});g.globalAlpha=1}
    if(MU.protP&&MU.protP.length&&!x.hold){const n=P.length,nw=2.6*(1+.9*TSX.phi)*(1-.3*TSX.plo);for(const pp of MU.protP){const c0=pp.t*(n+3)-1,fade=Math.min(1,pp.t*8)*(1-pp.t);g.lineCap='round';
