@@ -66,6 +66,10 @@ const TK='mutant-toon';let TOON=false;try{TOON=localStorage.getItem(TK)==='1'}ca
 // режим «плавать» (только в мульте): еда разбросана по карте, организмом правят пальцем
 const SK='mutant-swim';let SWIM=false,SWT=0,SWF=false;try{SWIM=localStorage.getItem(SK)==='1'}catch(_){}
 const swimOn=()=>TOON&&SWIM;
+// аквариум (мульт, режим кормления): камера отъезжает, организм плавает в круглом аквариуме, как рыбка; на дне песок и водоросли
+const BOWL=true,BZ=.62;const bowlOn=()=>BOWL&&TOON&&!SWIM&&!(typeof FT!=='undefined'&&FT.on);
+function bowlGeo(){const cx=W/2,cy=(H+90)/2,sy0=232,sy1=H-188,scx=W/2,scy=(sy0+sy1)/2,sr=Math.max(120,Math.min(W/2-10,(sy1-sy0)/2));
+ const X=cx+(scx-cx)/BZ,Y=cy+(scy-cy)/BZ,Rr=sr/BZ;return{x:X,y:Y,r:Rr,top:Y-Rr*.78,sand:Y+Rr*.6,op:.62}} // op — полуширина горлышка (рад)
 // в плавании камера отъезжает: всё мельче, вокруг больше места. ZM — текущий масштаб, ZC — точка, вокруг которой масштабируем (там держится организм)
 const SZ=.6;let ZM=1;const ZC=()=>[W/2,(H+90)/2];
 const VB=()=>{const[cx,cy]=ZC();return[cx-cx/ZM,cy-cy/ZM,cx+(W-cx)/ZM,cy+(H-cy)/ZM]}; // видимая часть мира
@@ -371,6 +375,30 @@ function nucPts(){const n=S.notes.length,[nx,ny,nr]=nucC();
  return S.notes.map((d,i)=>{const a=i/n*TAU-Math.PI/2+A.t*.12+(A.irot||0)+.16*Math.sin(A.t*.37+i*1.9),rr=nr*(.78+((((d%5)+5)%5)-2)*.025+.045*Math.sin(A.t*.5+i*2.3));return[nx+Math.cos(a)*rr,ny+Math.sin(a)*rr,nx,ny,nr,a,rr]})}
 let stamp=0;
 // камера плавно догоняет организм: сдвигаем на одну и ту же величину всё — его самого, его «желе», еду и среду
+function bowlKeep(){const B=bowlGeo(),s=S.size,lim=B.r-s*1.2,dx=A.x-B.x,dy=A.y-B.y,d=Math.hypot(dx,dy)||1;
+ if(d>lim){const k=Math.min(1,(d-lim)/d*.35);A.x-=dx*k;A.y-=dy*k;const vn=(A.mvx*dx+A.mvy*dy)/d;if(vn>0){A.mvx-=dx/d*vn*1.6;A.mvy-=dy/d*vn*1.6}}
+ if(A.y>B.sand-s*.95){A.y+=(B.sand-s*.95-A.y)*.35;if(A.mvy>0)A.mvy*=-.5}if(A.y<B.top+s*.9){A.y+=(B.top+s*.9-A.y)*.35;if(A.mvy<0)A.mvy*=-.5}
+ for(const p of prey){if(p.gulp!==undefined||p.carry!==undefined||p.slide!==undefined||p.st!==undefined)continue;const ex=p.x-B.x,ey=p.y-B.y,ed=Math.hypot(ex,ey)||1,pl=B.r-10;
+  if(ed>pl){p.x=B.x+ex/ed*pl;p.y=B.y+ey/ed*pl;const vn=(p.vx*ex+p.vy*ey)/ed;if(vn>0){p.vx-=ex/ed*vn*2;p.vy-=ey/ed*vn*2}}
+  if(p.y>B.sand-6){p.y=B.sand-6;if(p.vy>0)p.vy*=-.5}if(p.y<B.top+6){p.y=B.top+6;if(p.vy<0)p.vy*=-.5}}}
+// задняя часть аквариума: вода, песок, водоросли
+function bowlBack(){const B=bowlGeo(),t=A.t;g.save();g.beginPath();g.arc(B.x,B.y,B.r,0,TAU);g.clip();
+ g.fillStyle='rgba(120,190,235,.13)';g.fillRect(B.x-B.r,B.top,B.r*2,B.r*2);
+ mk([[B.x-B.r,B.top],[B.x-B.r*.5,B.top+2*Math.sin(t*.8)],[B.x,B.top-1.5*Math.sin(t*.7+1)],[B.x+B.r*.5,B.top+2*Math.sin(t*.9+2)],[B.x+B.r,B.top]],{c:'rgba(90,160,215,.55)',w:2.2,j:.4,seed:801,streak:false}); // поверхность воды
+ const SP=[[B.x-B.r,B.y+B.r]];for(let i=0;i<=10;i++){const x=B.x-B.r+i/10*B.r*2;SP.push([x,B.sand+Math.sin(i*1.7)*5])}SP.push([B.x+B.r,B.y+B.r]);
+ mk(SP,{closed:true,fill:'#f2d79c',c:null,j:.4,seed:802});mk(SP.slice(1,-1),{c:'#d8b26a',w:2.4,j:.5,seed:803,streak:false});
+ for(let i=0;i<26;i++){const x=B.x-B.r*.9+((i*97)%100)/100*B.r*1.8,y=B.sand+10+((i*37)%100)/100*B.r*.3;dot(x,y,1.4+(i%3),i%4?'#c99a52':'#e8c27a')} // крупинки
+ for(const[bx,ph,hh]of[[-.42,0,.55],[-.3,1.7,.38],[.36,3.1,.48]]){const x0=B.x+B.r*bx,y0=B.sand+4,H2=B.r*hh,P=[];for(let k=0;k<=8;k++){const u=k/8;P.push([x0+Math.sin(t*1.1+ph+u*2.4)*u*u*B.r*.06,y0-H2*u])}
+  mk(P,{c:'#5fb04a',w:4.2,j:.5,seed:810+ph,streak:false});for(let k=2;k<8;k+=2){const[x,y]=P[k],sd=k%4?1:-1;mk([[x,y],[x+sd*10+Math.sin(t*1.3+k)*3,y-7],[x+sd*14,y-3]],{c:'#7fcc5c',w:2.6,j:.3,seed:820+k+ph,streak:false})}}
+ g.restore()}
+// передняя часть: стекло с горлышком и блики
+function bowlFront(){if(!bowlOn())return;const B=bowlGeo(),[zcx,zcy]=ZC();g.save();g.translate(zcx,zcy);g.scale(ZM,ZM);g.translate(-zcx,-zcy);
+ const a0=-Math.PI/2+B.op,a1=-Math.PI/2-B.op+TAU,P=[];for(let i=0;i<=60;i++){const a=a0+(a1-a0)*i/60;P.push([B.x+Math.cos(a)*B.r,B.y+Math.sin(a)*B.r])}
+ mk(P,{c:'#7fb2d9',w:4,j:.6,seed:830});
+ const rx=Math.sin(B.op)*B.r,ry=B.y-Math.cos(B.op)*B.r;mk(ring(B.x,ry-3,rx+6,7),{closed:true,c:'#7fb2d9',w:3.4,j:.5,seed:831,streak:false}); // горлышко
+ g.globalAlpha=.7;const H1=[];for(let i=0;i<=10;i++){const a=Math.PI*1.08+i/10*.55;H1.push([B.x+Math.cos(a)*B.r*.86,B.y+Math.sin(a)*B.r*.86])}mk(H1,{c:'#ffffff',w:5,j:.3,seed:832,streak:false});
+ const H2=[];for(let i=0;i<=4;i++){const a=Math.PI*1.7+i/4*.15;H2.push([B.x+Math.cos(a)*B.r*.88,B.y+Math.sin(a)*B.r*.88])}mk(H2,{c:'#ffffff',w:3.5,j:.3,seed:833,streak:false});g.globalAlpha=1;
+ g.restore()}
 function camFollow(){const ck=swimOn()?.045:.025,cx=W/2,cy=(H+90)/2,dx=(cx-A.x)*ck,dy=(cy-A.y)*ck;if(Math.abs(dx)+Math.abs(dy)<.001)return;
  const mv=o=>{if(o&&o.x!==undefined){o.x+=dx;o.y+=dy}};
  A.x+=dx;A.y+=dy;CAM.x+=dx;CAM.y+=dy;fightShift(dx,dy);
@@ -382,8 +410,8 @@ function camFollow(){const ck=swimOn()?.045:.025,cx=W/2,cy=(H+90)/2,dx=(cx-A.x)*
   if(a.p)for(const q of a.p){q[0]+=dx+sx;q[1]+=dy+sy;q[2]+=dx+sx;q[3]+=dy+sy}}
 }
 function update(dt){
- ZM+=((swimOn()?SZ:1)-ZM)*Math.min(1,dt*2.5);
- if(!ptr.drag)camFollow();
+ ZM+=((swimOn()?SZ:bowlOn()?BZ:1)-ZM)*Math.min(1,dt*2.5);
+ if(bowlOn())bowlKeep();else if(!ptr.drag)camFollow();
  const h=hunger();A.t+=dt*(.5+(1-h)*.4);
  let tgt=null,d=1e9;for(const p of prey){const dd=Math.hypot(p.x-A.x,p.y-A.y);if(dd<d){d=dd;tgt=p}}
  if(tgt&&d<S.size*4.5){const a=Math.atan2(tgt.y-A.y,tgt.x-A.x);let p=A.pods.find(p=>p.food===tgt);
@@ -1005,8 +1033,8 @@ function toonDraw(dt){
  // всё, что на заднем плане (течения, водоросли, песчинки, пузырьки), рисуется отдельно и кладётся вполовину прозрачным
  if(!ENVC||ENVC.width!==Math.round(W*D)||ENVC.height!==Math.round(H*D)){ENVC=document.createElement('canvas');ENVC.width=Math.round(W*D);ENVC.height=Math.round(H*D);ENVG=ENVC.getContext('2d')}
  ENVG.setTransform(1,0,0,1,0,0);ENVG.clearRect(0,0,ENVC.width,ENVC.height);ENVG.setTransform(D*ZM,0,0,D*ZM,D*zcx*(1-ZM),D*zcy*(1-ZM));
- if(!MU.noBg){const g0=g;g=ENVG;try{toonEnv()}finally{g=g0};g.globalAlpha=.5;g.drawImage(ENVC,0,0,W,H);g.globalAlpha=1}
- g.save();zt();
+ if(!MU.noBg&&!bowlOn()){const g0=g;g=ENVG;try{toonEnv()}finally{g=g0};g.globalAlpha=.5;g.drawImage(ENVC,0,0,W,H);g.globalAlpha=1}
+ g.save();zt();if(!MU.noBg&&bowlOn())bowlBack();
  const s=S.size,h=hunger(),M=MU.memb,ma=MU.mouthA??0;
  // губы: тянутся к близкой добыче и пока глотает, потом медленно втягиваются
  {let lt=0;if(MU.tgt){const d=Math.hypot(MU.tgt.x-A.x,MU.tgt.y-A.y)-s;lt=Math.max(0,Math.min(1,1-(d-s*.5)/(s*2.6)))}if(prey.some(p=>p.gulp!==undefined))lt=Math.max(lt,.85);
@@ -1374,7 +1402,7 @@ function drawParty(){const P=MU.party;if(!P)return;const d=MU.dau,C=[[A.x,A.y,S.
    c=`hsl(${RBW[Math.round(b/.3)%RBW.length]},${TOON?80:65}%,${TOON?62:58}%)`,w=TOON?5:3;g.globalAlpha=al*(TOON?.7:.5);
   if(TOON)mk(ring(cx,cy,r),{c,w,closed:true,j:.8,seed:31+b*13,streak:false});else{g.beginPath();g.arc(cx,cy,r,0,TAU);g.strokeStyle=c;g.lineWidth=w;g.stroke()}});
  g.restore();g.globalAlpha=1;P.rings=P.rings.filter(b=>P.t-b<life)}
-function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;update(dt);mutUpdate(dt);fightUpdate(dt);drawDauPre();if(TOON){const sk=FT.shake*7;g.save();if(sk>.2)g.translate(R(-sk,sk),R(-sk,sk));toonDraw(dt);fightDraw();g.restore();if(swimOn()){if(!FT.on)swimHints();swimJoy()}drawDau();drawParty();toonInfo(dt)}else{draw();mutDraw();drawDau();drawParty();drawInfo(dt)}requestAnimationFrame(loop)}requestAnimationFrame(loop);
+function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;update(dt);mutUpdate(dt);fightUpdate(dt);drawDauPre();if(TOON){const sk=FT.shake*7;g.save();if(sk>.2)g.translate(R(-sk,sk),R(-sk,sk));toonDraw(dt);fightDraw();bowlFront();g.restore();if(swimOn()){if(!FT.on)swimHints();swimJoy()}drawDau();drawParty();toonInfo(dt)}else{draw();mutDraw();drawDau();drawParty();drawInfo(dt)}requestAnimationFrame(loop)}requestAnimationFrame(loop);
 
 // звук включается от первого касания экрана или любой кнопки (браузеры не дают играть звук без жеста)
 {const wake=()=>{if(!ac){try{initAudio()}catch(_){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{})};['pointerdown','keydown','touchstart'].forEach(ev=>addEventListener(ev,wake,{capture:true,passive:true}))}
