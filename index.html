@@ -1163,7 +1163,7 @@ function toonDraw(dt){
   // тело: заливка маркером, тень-полумесяц, блик, прожилки, крапинки
   const BP=TB.BP;
   if(TSX.plo>.05){g.globalAlpha=1-.4*TSX.plo}
-  TSX.flesh=mixC(mixC(mixC(mixC(mixC(FLESH,'#f8c6a0',.32),'#d3cfc8',TSX.thin*.85),'#d9d4cc',TSX.slo*.85),'#fbc4c0',TSX.shi*.6),'#fff3e6',TSX.plo*.5);
+  TSX.flesh=mixC(mixC(mixC(mixC(mixC(mixC(FLESH,'#f7bfae',.42),'#ffffff',.12),'#d3cfc8',TSX.thin*.85),'#d9d4cc',TSX.slo*.85),'#fbc4c0',TSX.shi*.6),'#fff3e6',TSX.plo*.5);
   mk(BP,{closed:true,c:null,fill:TSX.flesh,tex:1-.6*TSX.plo,tx:A.x,ty:A.y,j:.5*(1-.8*TSX.bal),seed:1});g.globalAlpha=1;
   g.save();mpath(BP,true);g.clip();
   {const k=TSX.slo,cx=A.x-s*.2,cy=A.y-s*.24,col=`${Math.round(232-82*k)},${Math.round(140+5*k)},${Math.round(95+40*k)}`,gr=g.createRadialGradient(cx,cy,s*.8,cx,cy,s*1.45); // тень по краю — мягкий размытый переход
