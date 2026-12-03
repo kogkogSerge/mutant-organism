@@ -1241,7 +1241,7 @@ function toonDraw(dt){
    {const hk=Math.min(1,(MU.heat||0)*.7+(MU.redP||0)*(MU.heat||0)*.6);if(hk>.03){g.globalAlpha=hk;mpath(CP,true);g.strokeStyle=(S.over||0)>TSX.shi?'#d0204a':'#e8406e';g.lineWidth=cw*(.85+.4*(MU.redP||0));g.lineJoin='round';g.stroke();g.globalAlpha=1}}}
   // избыток белка: шипы-наросты по коже
   if(TSX.phi>.05)for(let k=0;k<12;k++){const a=k/12*TAU+.3+(A.rot||0);if(Math.abs(angD(a,TSX.ma))<TB.w0+.2||Math.abs(angD(a,TSX.pa))<.5)continue;const[x,y]=shapePt(a),z=s*.42*TSX.phi,ux=Math.cos(a),uy=Math.sin(a),cv=.35*(k%2?1:-1);
-   mk([[x-uy*z*.4-ux*4,y+ux*z*.4-uy*4],[x+ux*z*.55-uy*z*cv*.3,y+uy*z*.55+ux*z*cv*.3],[x+ux*z-uy*z*cv,y+uy*z+ux*z*cv],[x+uy*z*.4-ux*4,y-ux*z*.4-uy*4]],{closed:true,fill:'#efe2c4',w:2.4,j:.3,seed:360+k,streak:false})}
+   mk([[x-uy*z*.4-ux*4,y+ux*z*.4-uy*4],[x+ux*z*.55-uy*z*cv*.3,y+uy*z*.55+ux*z*cv*.3],[x+ux*z-uy*z*cv,y+uy*z+ux*z*cv],[x+uy*z*.4-ux*4,y-ux*z*.4-uy*4]],{closed:true,fill:'#efe2c4',c:'#bba98c',w:2.4,j:.3,seed:360+k,streak:false})}
   // зубы — внутри кармана, там, где начинается тёмное: полукруглые, растут из стенок к середине
   if(TB.rv>3){const s2=S.size;for(const sd of[1,-1])for(let k=0;k<3;k++){const tf=Math.max(0,Math.min(1,(TSX.plo-(.2+((k*2+(sd>0?0:1))%6)*.13))/.15));if(tf>=1)continue;const th0k=TB.th0+.18+k*.42,uu=TB.cu0+TB.ru0*Math.cos(th0k),th=sd*Math.acos(Math.max(-1,Math.min(1,(uu-TB.cu)/TB.ru))),c=Math.cos(th),sn=Math.sin(th),pu=TB.cu+TB.ru*c,pv=TB.rv*sn;
    let nu=-c/TB.ru,nv=-sn/TB.rv;const nl=Math.hypot(nu,nv)||1;nu/=nl;nv/=nl;let tu=-TB.ru*sn,tv=TB.rv*c;const tl=Math.hypot(tu,tv)||1;tu/=tl;tv/=tl;
