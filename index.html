@@ -375,7 +375,7 @@ function nucPts(){const n=S.notes.length,[nx,ny,nr]=nucC();
  return S.notes.map((d,i)=>{const a=i/n*TAU-Math.PI/2+A.t*.12+(A.irot||0)+.16*Math.sin(A.t*.37+i*1.9),rr=nr*(.78+((((d%5)+5)%5)-2)*.025+.045*Math.sin(A.t*.5+i*2.3));return[nx+Math.cos(a)*rr,ny+Math.sin(a)*rr,nx,ny,nr,a,rr]})}
 let stamp=0;
 // камера плавно догоняет организм: сдвигаем на одну и ту же величину всё — его самого, его «желе», еду и среду
-function bowlKeep(){const B=bowlGeo(),s=S.size,lim=B.r-s*1.2,dx=A.x-B.x,dy=A.y-B.y,d=Math.hypot(dx,dy)||1;
+function bowlKeep(){const B=bowlGeo(),s=S.size,lim=B.r-s*1.55,dx=A.x-B.x,dy=A.y-B.y,d=Math.hypot(dx,dy)||1;
  if(d>lim){const k=Math.min(1,(d-lim)/d*.35);A.x-=dx*k;A.y-=dy*k;const vn=(A.mvx*dx+A.mvy*dy)/d;if(vn>0){A.mvx-=dx/d*vn*1.6;A.mvy-=dy/d*vn*1.6}}
  if(A.y>B.sand-s*.95){A.y+=(B.sand-s*.95-A.y)*.35;if(A.mvy>0)A.mvy*=-.5}if(A.y<B.top+s*.9){A.y+=(B.top+s*.9-A.y)*.35;if(A.mvy<0)A.mvy*=-.5}
  for(const p of prey){if(p.gulp!==undefined||p.carry!==undefined||p.slide!==undefined||p.st!==undefined)continue;const ex=p.x-B.x,ey=p.y-B.y,ed=Math.hypot(ex,ey)||1,pl=B.r-10;
@@ -418,7 +418,7 @@ function camFollow(){const ck=swimOn()?.045:.025,cx=W/2,cy=(H+90)/2;let dx=(cx-A
 }
 function update(dt){
  ZM+=((swimOn()?SZ:bowlOn()&&!BZOOM?BZ:1)-ZM)*Math.min(1,dt*2.5);
- if(bowlOn())bowlKeep();if(!ptr.drag||(bowlOn()&&!BZOOM))camFollow();
+ if(bowlOn())bowlKeep();if(!(ptr.down&&ptr.drag)||(bowlOn()&&!BZOOM))camFollow();
  const h=hunger();A.t+=dt*(.5+(1-h)*.4);
  let tgt=null,d=1e9;for(const p of prey){const dd=Math.hypot(p.x-A.x,p.y-A.y);if(dd<d){d=dd;tgt=p}}
  if(tgt&&d<S.size*4.5){const a=Math.atan2(tgt.y-A.y,tgt.x-A.x);let p=A.pods.find(p=>p.food===tgt);
@@ -435,7 +435,7 @@ function update(dt){
  A.pods=A.pods.filter(p=>!(p.dead&&(p.fd??0)<.02));
  let mx=0,my=0;for(const p of A.pods){mx+=Math.cos(p.a)*p.len;my+=Math.sin(p.a)*p.len}
  const px=A.x,py=A.y;
- if(ptr.drag){A.mvx=(A.mvx+(ptr.x+ptr.ox-A.x)*.018)*.9;A.mvy=(A.mvy+(ptr.y+ptr.oy-A.y)*.018)*.9}
+ if(ptr.drag){const[wx,wy]=toW(ptr.x,ptr.y);A.mvx=(A.mvx+(wx+ptr.ox-A.x)*.018)*.9;A.mvy=(A.mvy+(wy+ptr.oy-A.y)*.018)*.9}
  else if(swimOn()&&ptr.steer&&Math.hypot(ptr.x-ptr.sx,ptr.y-ptr.sy)>JD){ // джойстик: сначала разворачивается ртом в нужную сторону, потом плывёт
   const jx=ptr.x-ptr.sx,jy=ptr.y-ptr.sy,jd=Math.hypot(jx,jy),ja=Math.atan2(jy,jx),k=Math.min(1,(jd-JD)/(JR-JD)),ma=MU.mouthA??ja,al=Math.max(0,Math.cos(angD(ja,ma))),sp=swimV()*k*al*al;
   A.joy=ja;A.mvx+=(Math.cos(ma)*sp-A.mvx)*.05;A.mvy+=(Math.sin(ma)*sp-A.mvy)*.05}
@@ -977,7 +977,9 @@ const angD=(a,b)=>{let d=a-b;while(d>Math.PI)d-=TAU;while(d<-Math.PI)d+=TAU;retu
 const EYES=[{da:-.9,rr:.52,sz:.32,bl:0,bt:R(1,4),lag:0,vn:Array.from({length:5},()=>[R(0,TAU),R(.3,.55),R(-.6,.6)])},
  {da:.95,rr:.5,sz:.23,bl:0,bt:R(1,4),lag:.55,vn:Array.from({length:4},()=>[R(0,TAU),R(.3,.55),R(-.6,.6)])}];
 const TEETH=[0,1].map(()=>Array.from({length:6},()=>({l:R(.45,.9),w:R(.8,1.3),rot:R(-.35,.35),bad:Math.random()<.2,gone:Math.random()<.12})));
-const WARTS=[{a:2.15,s:.085,hair:R(-1,1)},{a:4.55,s:.07,hair:R(-1,1)},{a:5.35,s:.055,hair:R(-1,1),pimple:1}];
+// бородавки: у каждой новой бактерии своё случайное число (1–3), места и формы; u — угол от рта (рот и попу обходим при рисовании)
+const mkWarts=()=>Array.from({length:1+Math.floor(Math.random()*3)},()=>({u:R(.9,TAU-.9),s:R(.045,.095),ry:R(.65,1.1),rot:R(0,TAU),lumps:Array.from({length:5},()=>R(-.18,.18)),pimple:Math.random()<.25}));
+const WARTS=()=>{if(!S.warts)S.warts=mkWarts();return S.warts};
 const VEINS=[{a:1.3,l:.4},{a:2.9,l:.5},{a:4.4,l:.35},{a:3.5,l:.3}];
 
 function toonEnv(){
@@ -1181,9 +1183,12 @@ function toonDraw(dt){
    for(let q=0;q<=12;q++){const f=Math.PI*q/12,x=Math.cos(f),pr=Math.sin(f)*(1-ph)+Math.pow(1-Math.abs(x),1.7)*ph;P.push(TB.Wp(pu+tu*x*bw/2+nu*pr*hh,pv+tv*x*bw/2+nv*pr*hh))}
    mk(P,{closed:true,fill:k===1&&sd<0?mixC('#efe0a8','#8a6a2a',TSX.shi*.6):mixC('#fffaf0',(k+sd)%2?'#e3c45a':'#fffaf0',TSX.shi*.8),w:1.5,j:.3,seed:120+k+sd*5,streak:false,c:mixC(TSX.skin||'#ee9147','#4a1c0c',.5)})}}
   // бородавки с волосками и прыщик
-  for(const wt of WARTS){const a=wt.a+(A.rot||0),r=toonR(a),x=A.x+Math.cos(a)*(r-1),y=A.y+Math.sin(a)*(r-1),z=s*wt.s;
-   mc(x,y,z,{fill:mixC(TSX.skin||'#ee9147','#ffffff',.35),c:TSX.skin||'#ee9147',w:2.2,seed:wt.a});if(wt.pimple){dot(x,y,z*.45,'#f6e27a');dot(x-z*.15,y-z*.15,z*.15,'#fff')}
-   else mk([[x+Math.cos(a)*z*.6,y+Math.sin(a)*z*.6],[x+Math.cos(a+wt.hair*.4)*(z+7),y+Math.sin(a+wt.hair*.4)*(z+7)],[x+Math.cos(a+wt.hair)*(z+11),y+Math.sin(a+wt.hair)*(z+11)]],{w:1.6,j:.3,streak:false,c:mixC('#8a52f0','#dcd6de',TSX.plo*.9)})}
+  for(const wt of WARTS()){let a=TSX.ma+wt.u;const pa=TSX.pa,dp=angD(a,pa);if(Math.abs(dp)<.75)a=pa+(dp<0?-.75:.75); // не на попе
+   if(Math.abs(angD(a,TSX.ma))<TB.w0+.3)continue; // и не во рту
+   const r=toonR(a),x=A.x+Math.cos(a)*(r-1),y=A.y+Math.sin(a)*(r-1),z=s*wt.s,P=[];
+   for(let k=0;k<20;k++){const b=k/20*TAU,l=wt.lumps[k%5]*Math.sin(b*2+wt.rot),u=Math.cos(b)*z*(1+l),v=Math.sin(b)*z*wt.ry*(1+l),c=Math.cos(wt.rot+a),sn=Math.sin(wt.rot+a);P.push([x+u*c-v*sn,y+u*sn+v*c])}
+   mk(P,{closed:true,fill:mixC(TSX.skin||'#ee9147','#ffffff',.35),c:TSX.skin||'#ee9147',w:2.2,j:.4,seed:wt.u*10,streak:false});
+   if(wt.pimple){dot(x,y,z*.42,'#f6e27a');dot(x-z*.15,y-z*.15,z*.14,'#fff')}}
   // от сахара — россыпь прыщей: красные бугорки с жёлтой головкой
   if(TSX.shi>.05)for(let k=0;k<9;k++){const a=k*2.399+.7+(A.rot||0),rr=toonR(a)*(.55+.3*((k*37)%10)/10),x=A.x+Math.cos(a)*rr,y=A.y+Math.sin(a)*rr,z=s*.065*TSX.shi*(.7+.5*((k*13)%5)/5);
    mc(x,y,z*1.5,{fill:'rgba(232,80,100,.35)',c:null,seed:380+k});mc(x,y,z,{fill:'#ee6f7e',c:'#b8384e',w:1.4,seed:390+k,streak:false});dot(x,y-z*.15,z*.45,'#f7e07a');dot(x-z*.25,y-z*.35,z*.18,'#fff')}
@@ -1435,13 +1440,13 @@ document.getElementById('reset').onclick=()=>{S=fresh(S);MU.birth=1;
 S.rv=[12,12,16];save();prey.length=0;SWF=false;A.vac=[];A.res=[];spawnRes();makeEnv();if(ac)A.pods.forEach(podKill);A.pods=[];makePaper()};
 const ptr={down:0,drag:0,x:0,y:0,ox:0,oy:0,sx:0,sy:0,inside:0};
 cv.addEventListener('pointerdown',e=>{ptr.down=1;ptr.drag=0;ptr.sx=ptr.x=e.clientX;ptr.sy=ptr.y=e.clientY;{const[wx,wy]=toW(e.clientX,e.clientY);ptr.inside=F(wx,wy)>.7||nearButt(wx,wy)}ptr.steer=swimOn()&&!ptr.inside?1:0;
- ptr.ox=A.x-e.clientX;ptr.oy=A.y-e.clientY;try{cv.setPointerCapture(e.pointerId)}catch(_){}});
+ {const[wx,wy]=toW(e.clientX,e.clientY);ptr.ox=A.x-wx;ptr.oy=A.y-wy}try{cv.setPointerCapture(e.pointerId)}catch(_){}});
 cv.addEventListener('pointermove',e=>{if(!ptr.down)return;const now=performance.now(),dtp=Math.max(8,now-(ptr.t||now-16));ptr.vx=(ptr.vx||0)*.6+(e.clientX-ptr.x)/dtp*16*.4;ptr.vy=(ptr.vy||0)*.6+(e.clientY-ptr.y)/dtp*16*.4;ptr.t=now;ptr.x=e.clientX;ptr.y=e.clientY;
  if(swimOn()){const jx=ptr.x-ptr.sx,jy=ptr.y-ptr.sy,jd=Math.hypot(jx,jy);if(!ptr.steer&&jd>6)ptr.steer=1;if(jd>JR){ptr.sx=ptr.x-jx/jd*JR;ptr.sy=ptr.y-jy/jd*JR}return} // центр джойстика едет за пальцем
  if(ptr.inside&&!ptr.drag&&Math.hypot(ptr.x-ptr.sx,ptr.y-ptr.sy)>(nearButt(ptr.sx,ptr.sy)?16:6)){ptr.drag=1;A.pods.forEach(p=>{if(!p.food)p.tl=0})}});
 const up=e=>{if(!ptr.down)return;ptr.down=0;
  if(swimOn()||ptr.steer){const mv=Math.hypot(ptr.x-ptr.sx,ptr.y-ptr.sy);ptr.steer=0;ptr.drag=0;ptr.vx=ptr.vy=0; // плавание: тап по телу — вздрогнуть
-  if(mv<6&&swimOn()&&ptr.inside)poke(...toW(ptr.x,ptr.y));return}if(ptr.drag){const k=.55,mx=8;A.mvx=Math.max(-mx,Math.min(mx,A.mvx*.5+(ptr.vx||0)*k));A.mvy=Math.max(-mx,Math.min(mx,A.mvy*.5+(ptr.vy||0)*k))}ptr.vx=ptr.vy=0;if(!ptr.drag){if(ptr.inside)poke(ptr.x,ptr.y);else addPrey(ptr.x,ptr.y,feedKind())}ptr.drag=0};
+  if(mv<6&&swimOn()&&ptr.inside)poke(...toW(ptr.x,ptr.y));return}if(ptr.drag){const k=.55,mx=8;A.mvx=Math.max(-mx,Math.min(mx,A.mvx*.5+(ptr.vx||0)*k));A.mvy=Math.max(-mx,Math.min(mx,A.mvy*.5+(ptr.vy||0)*k))}ptr.vx=ptr.vy=0;if(!ptr.drag){const[wx,wy]=toW(ptr.x,ptr.y);if(ptr.inside)poke(wx,wy);else addPrey(wx,wy,feedKind())}ptr.drag=0};
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 // ---------- режим «плавать»: карта с едой ----------
 // предельная скорость: сахар даёт силы жгутику, лишний жир утяжеляет, перебор энергии разгоняет
