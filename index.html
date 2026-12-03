@@ -665,7 +665,7 @@ function mutUpdate(dt){
  let tg=null,d=1e9;for(const p of prey){const dd=Math.hypot(p.x-A.x,p.y-A.y);if(dd<d){d=dd;tg=p}}MU.want=prey.length?Math.max(.75,(MU.want||0)):(MU.want||0)*Math.pow(.25,dt);if(d>S.size*(6+30*(MU.want||0)))tg=null;if(swimOn()){MU.want=d<S.size*5?1:(MU.want||0)*Math.pow(.25,dt);if(d>S.size*4)tg=null}MU.tgt=tg;MU.near=prey.length?prey.reduce((b,p)=>Math.hypot(p.x-A.x,p.y-A.y)<Math.hypot(b.x-A.x,b.y-A.y)?p:b):null;
  const fwd=swimOn()&&A.joy!=null,hold=swimOn()&&!fwd&&!(tg&&d<S.size*2.2);
  const want=fwd?A.joy+Math.PI:hold?(MU.flagA??Math.PI):tg?Math.atan2(A.y-tg.y,A.x-tg.x):(A.hd??0)+Math.PI+Math.sin(A.t*.21)*.55+Math.sin(A.t*.083+2)*.4;
- let da=want-(MU.flagA??Math.PI);while(da>Math.PI)da-=TAU;while(da<-Math.PI)da+=TAU;MU.flagA=(MU.flagA??Math.PI)+da*(fwd?.06:.008);MU.eye*=.95;
+ let da=want-(MU.flagA??Math.PI);while(da>Math.PI)da-=TAU;while(da<-Math.PI)da+=TAU;{const tr=fwd?.06:(MU.tgt?Math.min(.05,.02+.03*Math.abs(da)/Math.PI):.008);MU.flagA=(MU.flagA??Math.PI)+da*tr;MU.turn=(MU.turn||0)+((MU.tgt||fwd?Math.max(-1,Math.min(1,da*2)):0)-(MU.turn||0))*.1}MU.eye*=.95;
  A.rot=MU.flagA-Math.PI;A.irotv=((A.irotv||0)+(A.rot-(A.irot??A.rot))*.012)*.9;A.irot=(A.irot??A.rot)+A.irotv; // внутренности доворачиваются с запаздыванием
  // рот (от туфельки) — напротив жгутика, смотрит на еду
  MU.mouthA=(MU.flagA??Math.PI)+Math.PI;
@@ -683,7 +683,7 @@ function mutUpdate(dt){
  // аксоподии (от солнечника): добыча прилипает намертво, игла вспыхивает и втягивается вместе с ней, потом отрастает
  // гребля иглами: волна бежит по кругу; резкий гребок назад толкает тело вперёд (к рту), медленный возврат — игла изогнута
  {const ma0=MU.mouthA??((MU.flagA??Math.PI)+Math.PI),en=.45+.55*(A.lv?A.lv.s:1);const[sLo,sHi]=sugar();MU.row=(MU.row||0)+dt*(2.6+(1-h)*1.2)*en*(1-.55*sLo+.8*sHi+1.2*(S.over||0));
-  MU.ax.forEach((x,i)=>{const sg=Math.sign(angD(x.a+(A.rot||0),ma0))||1,u=(((MU.row+i*1.05)/TAU)%1+1)%1,pw=u<.35,e=pw?u/.35:(u-.35)/.65,sm=e*e*(3-2*e),ss=pw?-1+2*sm:1-2*sm;
+  MU.ax.forEach((x,i)=>{const sg=Math.sign(angD(x.a+(A.rot||0),ma0))||1;x.rp=(x.rp??i*1.05)+dt*(2.6+(1-h)*1.2)*en*(1-.55*sLo+.8*sHi+1.2*(S.over||0))*(1+2.2*Math.max(0,-sg*(MU.turn||0)));const u=((x.rp/TAU)%1+1)%1,pw=u<.35,e=pw?u/.35:(u-.35)/.65,sm=e*e*(3-2*e),ss=pw?-1+2*sm:1-2*sm;
    const xa0=x.a+(A.rot||0),bx0=A.x+Math.cos(xa0)*memR2(xa0),by0=A.y+Math.sin(xa0)*memR2(xa0),Lr=S.size*.9;let aim=null,ad=1e9;
    if(!x.hold&&!TOON)for(const p of prey){if(p.carry!==undefined||p.gulp!==undefined||p.st!==undefined||p.slide!==undefined)continue;const d=Math.hypot(p.x-bx0,p.y-by0),da2=angD(Math.atan2(p.y-by0,p.x-bx0),xa0);
     if(d<Lr*1.5&&Math.abs(da2)<1.1&&d<ad){ad=d;aim=Math.max(-.9,Math.min(.9,da2))}}
@@ -942,11 +942,11 @@ function lipPath(T,sd){const c=T.Wp(T.Lt,sd*T.vL),P=[shapePt(MU.mouthA+sd*(T.w0+
  P.push(T.Wp(T.Lt-T.lipR*.2,0));return P}
 function sacGeom(TB){const s=S.size,[,,,,a,sr]=procT(),[hx,hy]=shapePt(a),n=(MU.gas||[]).filter(q=>!q.go).length,ur=MU.urge>0?Math.sin(A.t*80)*1.5:0,
  pk=(MU.gas||[]).filter(q=>q.inSac&&!q.go).reduce((a,q)=>a+(q.r+1.3)**2,0),R0=Math.max(sr*.95+2,Math.sqrt(pk)*1.18)+ur,d=Math.hypot(hx-A.x,hy-A.y)-s*.1-R0;return{x:A.x+Math.cos(a)*d,y:A.y+Math.sin(a)*d,R:R0,n}}
-function toonBody(){const T=TSX,s=S.size,ma=T.ma,R0=(MU.mR||s)*.97*(1+.22*(T.fk||0))*(1+.55*(T.dv||0)+.35*(T.st||0)),ux=Math.cos(ma),uy=Math.sin(ma),vx=-uy,vy=ux,Ex=A.x+ux*R0,Ey=A.y+uy*R0,Wp=(u,v)=>[Ex+ux*u+vx*v,Ey+uy*u+vy*v];
+function toonBody(){const T=TSX,s=S.size,ma=T.ma,R0=(MU.mR||s)*.97*(1+.22*(T.fk||0))*(1+.55*(T.dv||0)+.35*(T.st||0)),ux=Math.cos(ma),uy=Math.sin(ma),vx=-uy,vy=ux,Ex=A.x+ux*R0,Ey=A.y+uy*R0,Wp=(u,v)=>{if(u>0&&MU.lipB){const b=MU.lipB*Math.min(1,u/(s*.45)),c=Math.cos(b),sn=Math.sin(b);[u,v]=[u*c-v*sn,u*sn+v*c]}return[Ex+ux*u+vx*v,Ey+uy*u+vy*v]};
  const op=T.op,hO=Math.max(.5,s*(.09+.17*Math.min(1,op))*(1-T.shut)),lipR=s*(.2+.04*T.lp),Lt=s*(.02+.38*T.lp),vL=hO+lipR,depth=s*(.36+.1*Math.min(1,op)),th0=1.05,
   ru=(Lt+depth)/(1+Math.cos(th0)),cu=ru-depth,rv=hO/Math.sin(th0),w0=Math.asin(Math.min(.95,(vL+lipR*1.4)/R0))+.12,N=120,BP=[];
  for(let k=0;k<=N;k++)BP.push(shapePt(ma+w0+k/N*(TAU-2*w0)));
- const bump=(k,ph)=>1+.16*Math.max(.25,T.lp)*Math.sin(k*1.9+ph); // губы бугристые
+ const bump=(k,ph)=>1+.04*T.lp*Math.sin(k*1.9+ph); // губы бугристые
  BP.push(Wp(Lt*.35-lipR*.3,-(vL+lipR)*1.04));
  const LO=[],UP=[];
  for(let k=0;k<=10;k++){const f=-Math.PI/2+k/10*Math.PI,rr=lipR*bump(k,1);LO.push(Wp(Lt+Math.cos(f)*rr,-vL+Math.sin(f)*rr))}
@@ -977,7 +977,8 @@ function toonDraw(dt){
   let sh=0;if(MU.chew>0){MU.chewE+=dt;const cd=MU.chewCd,ph=MU.chewE/cd*TAU,n=Math.floor((ph+Math.PI)/TAU);
    if(MU.chewE>=MU.chewTot*cd)MU.chew=0;else{sh=.5+.5*Math.cos(ph);lt*=.4}
    if(n>MU.chewN&&n<=MU.chewTot){MU.chewN=n;chap();bodyPush(ma,-1.4,.6)}}
-  MU.lip=(MU.lip||0)+(lt-(MU.lip||0))*(lt>(MU.lip||0)?.16:.08);
+  MU.lip=(MU.lip||0)+(lt-(MU.lip||0))*(lt>(MU.lip||0)?.3:.1);
+  {let bd=0;const f=MU.tgt;if(f){const R0=(MU.mR||s);bd=Math.max(-.7,Math.min(.7,angD(Math.atan2(f.y-(A.y+Math.sin(ma)*R0),f.x-(A.x+Math.cos(ma)*R0)),ma)))*MU.lip}MU.lipB=(MU.lipB||0)+(bd-(MU.lipB||0))*.15}
   MU.burp=(MU.burp||0)*.93;if(MU.burp>.1){sh*=.2;lt=Math.max(lt,.3)}
   const op=Math.min(1.3,(MU.open||.3)+(MU.burp||0)*.9),HWs=s*(.17+.14*Math.min(1,op))*(1-sh*.95);
   const FF=(A.lv&&A.lv.F)??1;
@@ -1342,7 +1343,7 @@ function poke(x,y){
 
 // ---------- самообновление: сверяет версию с сайтом и перезагружается мимо кэша, если вышла новая ----------
 // APP_VER меняется при каждом изменении проекта
-const APP_VER='20261203119000';
+const APP_VER='20261203120000';
 {let last=0;
  async function check(){if(Date.now()-last<20000)return;last=Date.now();
   try{const r=await fetch('index.html?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;
