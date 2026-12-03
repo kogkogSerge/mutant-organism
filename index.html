@@ -1062,8 +1062,8 @@ function toonDraw(dt){
     mk([[x0+nx2*hw-dx/dl*2.5,y0+ny2*hw-dy/dl*2.5],[x0+nx2*(hw+z)+dx/dl*z*.6,y0+ny2*(hw+z)+dy/dl*z*.6],[x0+nx2*hw+dx/dl*2.5,y0+ny2*hw+dy/dl*2.5]],{closed:true,fill:'#efe2c4',w:1.4,j:.2,seed:400+i,streak:false})}
    if(MU.tailP&&MU.tailP.length){for(const tp of MU.tailP)tp.t+=dt/1.1;MU.tailP=MU.tailP.filter(tp=>tp.t<1);const n=P.length;
      for(const tp of MU.tailP){const c0=tp.t*(n+6)-3,fade=Math.sin(Math.min(1,tp.t*1.15)*Math.PI*.5+.0)*(1-tp.t*.6),[cr,cg,cb]=tp.c;
-      for(let i=0;i<n-1;i++){const b=Math.exp(-Math.pow((i-c0)/3.2,2));if(b<.04)continue;g.beginPath();g.moveTo(P[i][0],P[i][1]);g.lineTo(P[i+1][0],P[i+1][1]);g.lineCap='round';
-       g.strokeStyle=`rgba(${cr},${cg},${cb},${.22*b*fade})`;g.lineWidth=4*th+16*b;g.stroke();g.strokeStyle=`rgba(${Math.min(255,cr+60)},${Math.min(255,cg+40)},${Math.min(255,cb+70)},${.85*b*fade})`;g.lineWidth=4*th+2.5*b;g.stroke()}}}
+      for(let i=0;i<n-1;i++){const dd=i-c0,b=Math.exp(-Math.pow(dd/(dd<0?6:1.6),2));if(b<.04)continue;g.beginPath();g.moveTo(P[i][0],P[i][1]);g.lineTo(P[i+1][0],P[i+1][1]);g.lineCap='round';
+       g.strokeStyle=`rgba(${cr},${cg},${cb},${.09*b*fade})`;g.lineWidth=4*th+6*b;g.stroke();g.strokeStyle=`rgba(${Math.min(255,cr+50)},${Math.min(255,cg+35)},${Math.min(255,cb+60)},${.8*b*fade})`;g.lineWidth=Math.max(1.5,4*th*.55);g.stroke()}}}
    if(false&&gl>.05){const c0=(1-gl)*26-2;for(let i=0;i<P.length-1;i++){const b=Math.max(0,1-Math.abs(i-c0)/4);if(b<=0)continue;g.beginPath();g.moveTo(P[i][0],P[i][1]);g.lineTo(P[i+1][0],P[i+1][1]);g.lineCap='round';
      g.globalAlpha=gl*b*.55;g.strokeStyle='#b6ff6a';g.lineWidth=4*th+12*b;g.stroke();g.globalAlpha=gl*b;g.strokeStyle='#f4ffe0';g.lineWidth=4*th+3*b;g.stroke()}g.globalAlpha=1}}
   if(TSX.phi>.05)for(const ea of[1.15,2.1,4.55,5.35]){const xa=ea+(A.rot||0);if(Math.abs(angD(xa,TSX.ma))<1.05||Math.abs(angD(xa,TSX.pa))<.5)continue;
@@ -1075,7 +1075,7 @@ function toonDraw(dt){
    for(let k=0;k<=6;k++){const t=k/6,v=Math.sin(t*Math.PI)*Math.sin(A.t*40+k)*x.vib*4+(x.bend||0)*t*t*s*.16;P.push([bx+Math.cos(xa)*L*t+nx*v,by+Math.sin(xa)*L*t+ny*v+TSX.slo*t*t*s*.35])}
    mk(P,{w:2.6*(1+.9*TSX.phi)*(1-.3*TSX.plo),c:x.hold?GUM:mixC('#7b45e0','#aaa3b0',TSX.plo*.9),j:.7,seed:x.a*10});
    if(brk>.05){const[tx,ty]=P[P.length-1];g.globalAlpha=brk;mk([[tx+ny*3,ty-nx*3],[tx+Math.cos(xa)*3,ty+Math.sin(xa)*3],[tx-ny*2,ty+nx*2]],{w:2,j:.3,streak:false});g.globalAlpha=1}
-   x.nb=(x.nb||0)*Math.pow(.08,dt);{const nbk=(x.nb||0)*TSX.bal;if(nbk>.05){const n=P.length;g.globalAlpha=Math.min(1,nbk*1.3);mk(P.slice(Math.floor(n/2)),{c:'#c9a8ff',w:3.4,j:.5,seed:x.a*10+1,streak:false});g.globalAlpha=1}}}
+   x.nb=(x.nb||0)*Math.pow(.08,dt);{const nbk=(x.nb||0)*TSX.bal;if(nbk>.05){const n=P.length;g.globalAlpha=Math.min(.7,nbk);mk(P.slice(Math.floor(n/2)),{c:'#d9c2ff',w:1.6,j:.5,seed:x.a*10+1,streak:false});g.globalAlpha=1}}}
   const TB=toonBody();TBc=TB;
   // реснички-шипы (у рта их нет — там зубы)
   {const rb=TSX.bal>.03,CIL=mixC('#8a52f0','#dcd6de',TSX.plo*.9);g.beginPath();for(let k=0;k<140;k+=3){const a=k/140*TAU;if(Math.abs(angD(a,TSX.ma))<TB.w0+.12||Math.abs(angD(a,TSX.pa))<.55)continue;const[x,y]=shapePt(a),w=Math.sin(A.t*(6+14*TSX.shi)-k*.18)*.35*(MU.cil||.3)*(1+TSX.shi)+TSX.slo*.9,L2=(7+(MU.cil||.3)*4+hs(k,11)*1.5)*(1-.35*TSX.slo);
@@ -1126,7 +1126,7 @@ function toonDraw(dt){
   // перебор сахара: на коже розово-красные пятна-раздражения
   if(TSX.shi>.05){g.save();mpath(BP,true);g.clip();for(let k=0;k<6;k++){const a=k*1.7+.9+(A.rot||0),[x,y]=shapePt(a),r=s*(.25+.1*(k%3))*TSX.shi,gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,`rgba(232,72,96,${.45*TSX.shi})`);gr.addColorStop(1,'rgba(232,72,96,0)');g.fillStyle=gr;g.beginPath();g.arc(x,y,r,0,TAU);g.fill()}g.restore()}
   if(TSX.plo<.95){g.globalAlpha=1-TSX.plo;for(let k=0;k<14;k++){const a=k*2.399+(A.rot||0);if(Math.abs(angD(a,TSX.ma))<TB.w0+.2)continue;const[x,y]=shapePt(a),f=.9-.05*(k%3);dot(A.x+(x-A.x)*f,A.y+(y-A.y)*f,1.7+.5*(k%2),'#8a52f0')}g.globalAlpha=1} // белки, вкраплённые в мембрану
-  {const cw=3.8*(1-.45*TSX.plo)*(1+.25*TSX.phi),CP=mk(BP,{closed:true,w:cw,j:.9*(1-.8*TSX.bal),seed:2,c:mixC(mixC(mixC('#d66f24','#c95a18',TSX.fk),'#c8403f',TSX.shi*.5),'#8a827b',TSX.thin*.9)});membPulse(CP,cw*.6);
+  {const cw=3.8*(1-.45*TSX.plo)*(1+.25*TSX.phi),CP=mk(BP,{closed:true,w:cw,j:.9*(1-.8*TSX.bal),seed:2,c:mixC(mixC(mixC('#ee9147','#e27f36',TSX.fk),'#c8403f',TSX.shi*.5),'#8a827b',TSX.thin*.9)});membPulse(CP,cw*.6);
    // перегрев: контур краснеет и вспыхивает с каждой волной
    {const hk=Math.min(1,(MU.heat||0)*.7+(MU.redP||0)*(MU.heat||0)*.6);if(hk>.03){g.globalAlpha=hk;mpath(CP,true);g.strokeStyle=(S.over||0)>TSX.shi?'#d0204a':'#e8406e';g.lineWidth=cw*(.85+.4*(MU.redP||0));g.lineJoin='round';g.stroke();g.globalAlpha=1}}}
   // избыток белка: шипы-наросты по коже
@@ -1314,9 +1314,9 @@ function drawDau(){const d=MU.dau;if(!d)return;const al=Math.max(0,Math.min(1,d.
 function membPulse(P,wd){if(!MU.membP||!MU.membP.length||!P||P.length<3)return;const n=P.length;g.lineCap='round';
  for(const m of MU.membP){const fade=Math.min(1,m.t*6)*(1-m.t),off=m.t*Math.PI*1.05;
   for(const sd of[1,-1]){const ha=m.a+sd*off;
-   for(let i=0;i<n;i++){const p=P[i],q=P[(i+1)%n],a=Math.atan2((p[1]+q[1])/2-A.y,(p[0]+q[0])/2-A.x),b=Math.exp(-Math.pow(angD(a,ha)/.22,2));if(b<.05)continue;
-    g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(q[0],q[1]);g.strokeStyle=`rgba(255,200,40,${.3*b*fade})`;g.lineWidth=wd+12*b;g.stroke();
-    g.strokeStyle=`rgba(255,240,150,${.9*b*fade})`;g.lineWidth=wd+1.5*b;g.stroke()}}}}
+   for(let i=0;i<n;i++){const p=P[i],q=P[(i+1)%n],a=Math.atan2((p[1]+q[1])/2-A.y,(p[0]+q[0])/2-A.x),dA=angD(a,ha)*sd,b=Math.exp(-Math.pow(dA/(dA<0?.45:.1),2));if(b<.05)continue;
+    g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(q[0],q[1]);g.strokeStyle=`rgba(255,200,40,${.1*b*fade})`;g.lineWidth=wd+5*b;g.stroke();
+    g.strokeStyle=`rgba(255,226,110,${.85*b*fade})`;g.lineWidth=Math.max(1.2,wd*.6);g.stroke()}}}}
 // волны прибытия: белок в ядре — фиолетово-белые кольца от контура ядра; сахар у хвоста — зелёное кольцо;
 // жир — мягкое жёлтое пятно-градиент, которое расплывается по месту, где он сгорел
 function drawWaves(){if(!A.waves||!A.waves.length)return;const T=TOON;
