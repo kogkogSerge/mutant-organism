@@ -38,6 +38,7 @@ button.fd::before{content:'';display:inline-block;width:10px;height:10px;border-
 body.toon button.fd{padding:6px 14px}
 body:not(.toon) #swim{display:none}body.toon #toon{display:none}#zoom{display:none}body.toon:not(.swim) #zoom{display:inline-block}
 body.toon.swim button.fd{display:none}
+body.toon #mute,body.toon #dbg{position:fixed;top:max(10px,env(safe-area-inset-top));min-height:34px;padding:3px 14px;font-size:17px;z-index:3}body.toon #mute{right:12px}body.toon #dbg{right:96px}
 #fight{display:none}body.toon.swim #fight{display:inline-block}
 #fpick{position:fixed;inset:0;z-index:4;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(253,243,230,.84)}
 #fpick .fbox{max-width:380px;width:100%;text-align:center;font-family:'Neucha','Patrick Hand',cursive;color:#46203f}
@@ -614,7 +615,7 @@ function draw(){
  for(const q of A.parts){const a=q.a+A.t*.35*q.s+(A.irot||0),r=q.r*s*.95,x=A.x+A.ox*(1-q.r)*1.2+Math.cos(a)*r+nz(q.a*90,q.r*90,A.t)*6,y=A.y+A.oy*(1-q.r)*1.2+Math.sin(a)*r;
   if(F(x,y)<1.05)continue;{const [nx,ny,nr]=nucC();if(Math.hypot(x-nx,y-ny)<nr*1.6)continue}const fa=a+Math.PI/2+nz(x,y,A.t)*.6;q.x=x;q.y=y;g.moveTo(x,y);g.lineTo(x+Math.cos(fa)*3,y+Math.sin(fa)*3)}g.stroke();
  // зёрна, которые сейчас звучат
- for(const q of A.parts)if(q.hl>.05&&q.x){g.beginPath();g.arc(q.x,q.y,1.5+(1-q.hl)*7,0,TAU);g.strokeStyle=`rgba(216,49,43,${q.hl})`;g.lineWidth=.7;g.stroke();g.fillStyle=RED;g.fillRect(q.x-1,q.y-1,2,2)}
+ for(const q of A.parts)if(q.hl>.05&&q.x){g.beginPath();g.arc(q.x,q.y,1.5+(1-q.hl)*7,0,TAU);g.strokeStyle=`rgba(255,255,255,${q.hl*.6})`;g.lineWidth=.7;g.stroke();g.fillStyle='rgba(255,255,255,.6)';g.fillRect(q.x-1,q.y-1,2,2)}
  // кончики ложноножек звучат
  for(const p of A.pods)if(p.amp>.1){const L=S.size*.45+p.len,x=A.x+Math.cos(p.a)*L,y=A.y+Math.sin(p.a)*L;
   g.beginPath();g.arc(x,y,3+p.amp*4+Math.sin(A.t*8)*1.2,0,TAU);g.strokeStyle=`rgba(17,17,17,${.3+p.amp*.5})`;g.lineWidth=.8;g.stroke();tiny('ψ '+p.amp.toFixed(2),x+10,y-6,.5)}
@@ -764,7 +765,7 @@ function mouth(){const ma=MU.mouthA??0,r=memR2(ma),c=Math.cos(ma),s2=Math.sin(ma
 function gullet(m,t){const px=-Math.sin(m.a),py=Math.cos(m.a),off=0,
  mx=(m.ox+m.cx)/2+px*off,my=(m.oy+m.cy)/2+py*off,u=1-t;
  return[u*u*m.ox+2*u*t*mx+t*t*m.cx,u*u*m.oy+2*u*t*my+t*t*m.cy]}
-function memR2(a){if(!MU.memb.length)return S.size;const f=((a%TAU)+TAU)%TAU/TAU*56,i=Math.floor(f)%56,k=f-Math.floor(f);return MU.memb[i][3]*(1-k)+MU.memb[(i+1)%56][3]*k}
+function memR2(a){if(!MU.memb.length)return S.size;if(!Number.isFinite(a))a=0;const f=((a%TAU)+TAU)%TAU/TAU*56,i=Math.floor(f)%56,k=f-Math.floor(f);return MU.memb[i][3]*(1-k)+MU.memb[(i+1)%56][3]*k}
 // выброс воды: канал до ближайшей мембраны, капли вылетают наружу
 // звуки мульта: отрыжка (низкий булькающий рык) и пук (дребезжащий низкий гудок)
 function gasSnd(burp){if(!ac||muted)return;const t=ac.currentTime,o=ac.createOscillator(),lf=ac.createOscillator(),lg=ac.createGain(),f=ac.createBiquadFilter(),e=ac.createGain(),p=ac.createStereoPanner(),d=burp?.45:R(.35,.6),f0=burp?R(95,120):R(60,80);
@@ -978,7 +979,7 @@ function rrPts(x,y,w,h,r){r=Math.max(1,Math.min(r,w/2,h/2));const P=[];
 function wbox(x,y,w,h,r,seed,fill){mk(rrPts(x,y,w,h,r),{closed:true,w:2.4,j:1,seed,fill,streak:false});mk(rrPts(x+3,y+3,w-6,h-6,r-2),{closed:true,w:1,j:1.4,seed:seed+9,c:MK2,streak:false})}
 const hsl2hex=(h,s=.75,l=.55)=>{const f=n=>{const k=(n+h/30)%12,c=l-s*Math.min(l,1-l)*Math.max(-1,Math.min(k-3,9-k,1));return Math.round(c*255).toString(16).padStart(2,'0')};return'#'+f(0)+f(8)+f(4)};
 const mixC=(a,b,t)=>{const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),A1=p(a),B1=p(b);return'#'+A1.map((v,i)=>Math.round(v+(B1[i]-v)*t).toString(16).padStart(2,'0')).join('')};
-const angD=(a,b)=>{let d=a-b;while(d>Math.PI)d-=TAU;while(d<-Math.PI)d+=TAU;return d};
+const angD=(a,b)=>{let d=a-b;if(!Number.isFinite(d))return 0;while(d>Math.PI)d-=TAU;while(d<-Math.PI)d+=TAU;return d};
 
 // уродливые детали: разные глаза с прожилками, кривые зубы (пара гнилых, пары нет), бородавки с волосками
 const EYES=[{da:-.9,rr:.52,sz:.32,bl:0,bt:R(1,4),lag:0,vn:Array.from({length:5},()=>[R(0,TAU),R(.3,.55),R(-.6,.6)])},
@@ -1030,7 +1031,7 @@ function sacGeom(TB){const s=S.size,[,,,,a,sr]=procT(),[hx,hy]=shapePt(a),n=(MU.
  pk=(MU.gas||[]).filter(q=>q.inSac&&!q.go).reduce((a,q)=>a+(q.r+1.3)**2,0),R0=Math.max(sr*.95+2,Math.sqrt(pk)*1.18)+ur,d=Math.hypot(hx-A.x,hy-A.y)-s*.1-R0;return{x:A.x+Math.cos(a)*d,y:A.y+Math.sin(a)*d,R:R0,n}}
 function toonBody(){const T=TSX,s=S.size,ma=T.ma,R0=(MU.mR||s)*.97*(1+.22*(T.fk||0))*(1+.55*(T.dv||0)+.35*(T.st||0)),ux=Math.cos(ma),uy=Math.sin(ma),vx=-uy,vy=ux,Ex=A.x+ux*R0,Ey=A.y+uy*R0,Wp=(u,v)=>{if(u>0&&MU.lipB){const b=MU.lipB*Math.min(1,u/(s*.45)),c=Math.cos(b),sn=Math.sin(b);[u,v]=[u*c-v*sn,u*sn+v*c]}return[Ex+ux*u+vx*v,Ey+uy*u+vy*v]};
  const op=T.op,hO=Math.max(.5,s*(.09+.17*Math.min(1,op))*(1-T.shut)),lipR=s*(.2+.04*T.lp),Lt=s*(.02+.38*T.lp),vL=hO+lipR,depth=s*(.36+.1*Math.min(1,op)),th0=1.05,
-  ru=(Lt+depth)/(1+Math.cos(th0)),cu=ru-depth,rv=hO/Math.sin(th0),w0=Math.asin(Math.min(.95,(vL+lipR*1.4)/R0))+.12,N=120,BP=[];
+  ru=(Lt+depth)/(1+Math.cos(th0)),cu=ru-depth,rv=hO/Math.sin(th0),w0=(Math.asin(Math.max(0,Math.min(.95,(vL+lipR*1.4)/R0)))||.5)+.12,N=120,BP=[];
  for(let k=0;k<=N;k++)BP.push(shapePt(ma+w0+k/N*(TAU-2*w0)));
  const bump=(k,ph)=>1+.04*T.lp*Math.sin(k*1.9+ph); // губы бугристые
  BP.push(Wp(Lt*.35-lipR*.3,-(vL+lipR)*1.04));
@@ -1311,7 +1312,7 @@ function toonDraw(dt){
     mc(x,y,er,{w:2.2,seed:152+da,c:mixC(TSX.skin||'#ee9147','#3a1608',.3),streak:false})}}
   // трихоцисты
   for(const t of MU.tri){const bx=A.x+Math.cos(t.a)*t.r,by=A.y+Math.sin(t.a)*t.r;g.globalAlpha=Math.max(0,t.life);mk([[bx+Math.cos(t.a)*t.l*.3,by+Math.sin(t.a)*t.l*.3],[bx+Math.cos(t.a)*t.l,by+Math.sin(t.a)*t.l]],{w:2,j:.4,streak:false});g.globalAlpha=1}
-  for(const q of A.parts)if(q.hl>.05&&q.x)dot(q.x,q.y,1.5+q.hl*2,`rgba(217,69,95,${q.hl})`);
+  for(const q of A.parts)if(q.hl>.05&&q.x)dot(q.x,q.y,1.2+q.hl*1.2,`rgba(255,255,255,${q.hl*.6})`);
  }
  if(MU.noBg){g.restore();return}
  {const[x0,y0,x1,y1]=VB();for(const p of prey)if(p.gulp===undefined&&p.x>x0-40&&p.x<x1+40&&p.y>y0-40&&p.y<y1+40)toonPrey(p)}
@@ -1336,11 +1337,6 @@ function toonInfo(dt){JM=1;
  g.font='30px '+HF;const tt='STUDY № '+S.no;g.fillText(tt,16,36);const tw=g.measureText(tt).width;
  g.font='14px '+HF;const sub='FOR ONE SELF-PLAYING AMOEBA';g.fillText(sub,16,53);const sw=g.measureText(sub).width;
  g.font='15px '+HF;g.fillStyle=MK2;g.fillText(h<.3?'cantabile':h<.65?'moderato':'lento, pianissimo',16,70);g.fillStyle=MK;
- // плашка справа
- {const txt='ad libitum · tempo depends on hunger',room=W-12-(16+tw+18);let fs=13;g.font=fs+'px '+HF;while(fs>8&&g.measureText(txt).width+22>room){fs--;g.font=fs+'px '+HF}
-  const pw=g.measureText(txt).width+22,px=W-12-pw,ph=fs+13;mk(rrPts(px,10,pw,ph,ph/2),{closed:true,fill:TP,w:2.2,j:.8,seed:150,streak:false});mk(rrPts(px+3,13,pw-6,ph-6,ph/2-3),{closed:true,c:MK2,w:1,j:1,seed:151,streak:false});
-  g.fillStyle=MK;g.fillText(txt,px+11,10+ph/2+fs*.35);
-  }
  // два окошка: энергия и геном
  const y0=80,ch=62,gap=6,av=W-24-gap,fr=[.5,.5];let xx=12;const bx=fr.map(f=>{const r=[xx,f*av];xx+=f*av+gap;return r});
  const lab=(t,x,y,fs=13)=>{g.font=fs+'px '+HF;g.fillStyle=MK;g.fillText(t,x,y)};
