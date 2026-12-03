@@ -1311,7 +1311,7 @@ function toonDraw(dt){
    if(TSX.fk>.03){const fw=s*.16*TSX.fk;g.globalAlpha=Math.min(1,TSX.fk*6);mc(nx,ny,nr*1.3+fw/2+1,{c:mixC('#ffcc1a','#ffdf3d',TSX.fk),w:fw,seed:59,streak:false}); // при ожирении ядро обрастает жиром
     for(let k=0;k<7;k++){const a=k*2.399+A.t*.05;dot(nx+Math.cos(a)*(nr*1.3+fw*.55),ny+Math.sin(a)*(nr*1.3+fw*.55),1.2+fw*.12,'rgba(255,246,190,.85)')}g.globalAlpha=1}
    const vc2=TSX.skin||'#ee9147';
-   mc(nx,ny,nr*1.3,{fill:mixC(mixC('#fff6e8','#ffeeb8',Math.max(0,Math.min(1,TSX.bal*1.2))),'#d6cfc6',TSX.plo),c:vc2,w:(3.6+nucFlash*1.5)*(1-.3*TSX.plo),seed:50,streak:false});
+   mc(nx,ny,nr*1.3,{fill:mixC(mixC('#fff4cc','#ffeca8',Math.max(0,Math.min(1,TSX.bal*1.2))),'#e6e0d8',TSX.plo*.6),c:vc2,w:(3.6+nucFlash*1.5)*(1-.3*TSX.plo),seed:50,streak:false});
    if(nucFlash>.05){g.globalAlpha=nucFlash;mc(nx,ny,nr*1.3+(1-nucFlash)*22,{c:GUM,w:2,streak:false});g.globalAlpha=1}
    const n=pts.length,P=[];for(let i=0;i<n;i++){const p=pts[i],q=pts[(i+1)%n];let a0=p[5],a1=q[5];while(a1<=a0)a1+=TAU;for(let k=0;k<6;k++){const t=k/6,e=(1-Math.cos(Math.PI*t))/2,a=a0+(a1-a0)*t,r=p[6]+(q[6]-p[6])*e;P.push([p[2]+Math.cos(a)*r,p[3]+Math.sin(a)*r])}}
    mk(P,{closed:true,c:'rgba(125,79,224,.45)',w:1.5,j:.5,seed:51,streak:false}); // нить генома — тонкая светло-фиолетовая
