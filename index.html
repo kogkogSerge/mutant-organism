@@ -1215,8 +1215,10 @@ function toonDraw(dt){
     for(let k=0;k<9;k++){const a=k*2.399+(A.rot||0)+.4,[x,y]=shapePt(a),d=Math.hypot(x-A.x,y-A.y)||1,o=2.5+fw*(.3+.4*((k*7)%3)/3),kk=1-o/d;dot(A.x+(x-A.x)*kk,A.y+(y-A.y)*kk,1.5+fw*.12,'rgba(255,246,190,.85)')}} // блестящие жировые капли в прослойке
    g.globalAlpha=1;
   // вены — поверх жировой прослойки
-   for(const v of VEINS){const a=v.a+(A.rot||0),r=toonR(a)+2,P=[];for(let k=0;k<=8;k++){const t=k/8,rr=r*(1-v.l*t),aa=a+Math.sin(t*9+v.a*3)*.08*t;P.push([A.x+Math.cos(aa)*rr,A.y+Math.sin(aa)*rr])}
-   mk(P,{c:VEIN,w:1.5,j:.5,streak:false,seed:v.a});const q=P[5];mk([q,[q[0]+Math.cos(a+2)*7,q[1]+Math.sin(a+2)*7]],{c:VEIN,w:1.5,j:.4,streak:false})}
+   const vstr=Math.max(0,(hunger()-.5)*1.6,Math.min(1,S.over||0),TSX.shi,TSX.fk,TSX.thin,MU.heat||0);
+   for(const v of VEINS){v.t=(v.t??R(0,20))-dt;if(v.t<0){v.t=R(8,20);v.flash=Math.random()<.35?1:0}v.vis=(v.vis??0)+((Math.max(vstr,v.flash&&v.t>4?.5:0))-(v.vis??0))*Math.min(1,dt*.6);if(v.vis<.03)continue;g.globalAlpha=v.vis*.6;
+    const a=v.a+(A.rot||0),r=toonR(a)+2,P=[];for(let k=0;k<=8;k++){const t=k/8,rr=r*(1-v.l*t),aa=a+Math.sin(t*9+v.a*3)*.08*t;P.push([A.x+Math.cos(aa)*rr,A.y+Math.sin(aa)*rr])}
+   mk(P,{c:VEIN,w:1.5,j:.5,streak:false,seed:v.a});const q=P[5];mk([q,[q[0]+Math.cos(a+2)*7,q[1]+Math.sin(a+2)*7]],{c:VEIN,w:1.5,j:.4,streak:false})}g.globalAlpha=1;
    g.restore()} // жировой слой мембраны: при переборе жира толстеет и становится ярко-жёлтым
   // перебор сахара: на коже розово-красные пятна-раздражения
   if(TSX.shi>.05){g.save();mpath(BP,true);g.clip();for(let k=0;k<6;k++){const a=k*1.7+.9+(A.rot||0),[x,y]=shapePt(a),r=s*(.25+.1*(k%3))*TSX.shi,gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,`rgba(232,72,96,${.45*TSX.shi})`);gr.addColorStop(1,'rgba(232,72,96,0)');g.fillStyle=gr;g.beginPath();g.arc(x,y,r,0,TAU);g.fill()}g.restore()}
@@ -1322,8 +1324,9 @@ function toonDraw(dt){
   {const ux=Math.cos(ma),uy=Math.sin(ma),vx=-uy,vy=ux,[nx0,ny0,nr0]=nucC(),bx0=A.x+A.ox*.4,by0=A.y+A.oy*.4,
     nf=((nx0-bx0)*ux+(ny0-by0)*uy)/s,nl=((nx0-bx0)*vx+(ny0-by0)*vy)/s,nR=nr0*1.3/s,F0=nf+nR*.9+.1,n=EYES.length;
    const okAt=(f,l,z)=>!(f>.3&&Math.abs(l)<.32)&&Math.hypot(f-nf,l-nl)>nR+z+.06;
-   EYES.forEach((e,i)=>{if(e.f===undefined){e.f=.18;e.l=(e.da<0?-1:1)*.42}e.wt=(e.wt??R(1,5))-dt;
-    if(e.wt<0||e.tf===undefined){e.wt=R(5,12);for(let k=0;k<10;k++){const tf=R(Math.max(F0,.16),.56),tl=R(-.62,.62);if(okAt(tf,tl,e.sz)){e.tf=tf;e.tl=tl;break}}if(e.tf===undefined){e.tf=.2;e.tl=e.l}}});
+   EYES.forEach(e=>{if(e.f===undefined){e.f=.3;e.l=(e.da<0?-1:1)*.42}});
+   MU.eyeT=(MU.eyeT??0)-dt;if(MU.eyeT<=0||EYES.some(e=>e.tf===undefined)){MU.eyeT=R(6,13); // раз в несколько секунд: то разъезжаются, то съезжаются
+    const L=Math.random()<.5?R(.42,.6):R(.17,.27),S2=[...EYES].sort((a,b)=>a.l-b.l);S2.forEach((e,i)=>{e.tf=R(Math.max(F0,.26),.56);e.tl=n>1?(i/(n-1)*2-1)*L+R(-.05,.05):R(-.3,.3);e.wt=99})}
    if(TSX.dv>.1){const L=[...EYES].sort((a,b)=>a.l-b.l);L.forEach((e,i)=>{e.tf=.28;e.tl=n>1?-.45+.9*i/(n-1):.4;e.wt=R(3,6)})} // делимся: свои глаза — к нашей половинке у рта
    for(const e of EYES){const k=Math.min(1,dt*(TSX.dv>.1?.6:.22));e.f+=(e.tf-e.f)*k;e.l+=(e.tl-e.l)*k}
    for(let it=0;it<4;it++){
