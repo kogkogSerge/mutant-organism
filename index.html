@@ -887,7 +887,7 @@ function mutBeat(){ if(!S.mut)return;
  if(beat%8===3){const c=MU.chl[Math.floor(R(0,MU.chl.length))];c.gl=1;tone(freq(5+[0,2,4][Math.floor(R(0,3))]),{vol:.022,dub:.2,len:6,bright:.35,att:1.5,pan:panX(A.x)})}
 }
 function mutPoke(x,y){ if(!S.mut)return;
- if(TOON){MU.tapW=MU.tapW||[];for(let i=0;i<3;i++)MU.tapW.push({x:x-A.x,y:y-A.y,life:1,dl:i*.12});MU.eye=1;return} // мульт: от пальца расходятся светлые круги
+ if(TOON){MU.tapW=MU.tapW||[];for(let i=0;i<2;i++)MU.tapW.push({life:1,dl:i*.16});bodyVol(.025);MU.eye=1;return} // мульт: чуть вздувается, от контура расходятся лёгкие волны // мульт: от пальца расходятся светлые круги
  const a0=Math.atan2(y-A.y,x-A.x); // трихоцисты выстреливают в сторону пальца
  for(let i=0;i<10;i++){const a=a0+R(-.7,.7),r=memR2(a);MU.tri.push({a,r,l:0,L:R(18,40),life:1});
   crackle(2,.05,x,.02+i*.025)}
@@ -1478,7 +1478,7 @@ function membPulse(P,wd){if(!MU.membP||!MU.membP.length||!P||P.length<3)return;c
 // волны прибытия: белок в ядре — фиолетово-белые кольца от контура ядра; сахар у хвоста — зелёное кольцо;
 // жир — мягкое жёлтое пятно-градиент, которое расплывается по месту, где он сгорел
 function drawWaves(){
- if(MU.tapW&&MU.tapW.length){for(const q of MU.tapW){if(q.dl>0){q.dl-=1/60;continue}q.life-=1/45;const e=1-q.life,r=6+e*S.size*1.1;g.globalAlpha=Math.max(0,q.life)*.85;mc(A.x+q.x,A.y+q.y,r,{c:'#fff6e4',w:2.6*(1-e*.5)+1.5,j:.4,streak:false,seed:71})}g.globalAlpha=1;MU.tapW=MU.tapW.filter(q=>q.life>0)}
+ if(MU.tapW&&MU.tapW.length){for(const q of MU.tapW){if(q.dl>0){q.dl-=1/60;continue}q.life-=1/40;const e=1-q.life,o=6+e*S.size*.45,P=[];for(let k=0;k<48;k++){const a=k/48*TAU,r=toonR(a)+o;P.push([A.x+Math.cos(a)*r,A.y+Math.sin(a)*r])}g.globalAlpha=Math.max(0,q.life)*.6;mk(P,{closed:true,c:'#fff6e4',w:2.2*(1-e*.4)+.5,j:.5,streak:false,seed:71})}g.globalAlpha=1;MU.tapW=MU.tapW.filter(q=>q.life>0)}
  if(MU.nucIn&&MU.nucIn.length){const[,,nx,ny,nr]=nucPts()[0],R0=nr*(TOON?1.3:1.25);for(const q of MU.nucIn){q.life-=1/40;const e=1-q.life,r=R0*(1.15-e*.75),x=nx+Math.cos(q.a)*r,y=ny+Math.sin(q.a)*r;
   g.globalAlpha=Math.max(0,Math.min(1,q.life*1.6));dot(x,y,(TOON?3.2:2.2)*(1-e*.4),'#ffffff');if(TOON){g.beginPath();g.arc(x,y,(3.2)*(1-e*.4),0,TAU);g.strokeStyle='rgba(125,79,224,.5)';g.lineWidth=1;g.stroke()}g.globalAlpha=1}MU.nucIn=MU.nucIn.filter(q=>q.life>0)}
  if(!A.waves||!A.waves.length)return;const T=TOON;
