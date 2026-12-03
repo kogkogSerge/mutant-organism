@@ -1235,7 +1235,7 @@ function toonDraw(dt){
    g.restore()} // жировой слой мембраны: при переборе жира толстеет и становится ярко-жёлтым
   // перебор сахара: на коже розово-красные пятна-раздражения
   if(TSX.shi>.05){g.save();mpath(BP,true);g.clip();for(let k=0;k<6;k++){const a=k*1.7+.9+(A.rot||0),[x,y]=shapePt(a),r=s*(.25+.1*(k%3))*TSX.shi,gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,`rgba(232,72,96,${.45*TSX.shi})`);gr.addColorStop(1,'rgba(232,72,96,0)');g.fillStyle=gr;g.beginPath();g.arc(x,y,r,0,TAU);g.fill()}g.restore()}
-  if(TSX.plo<.95){g.globalAlpha=1-TSX.plo;for(let k=0;k<14;k++){const a=k*2.399+(A.rot||0);if(Math.abs(angD(a,TSX.ma))<TB.w0+.2)continue;const[x,y]=shapePt(a),f=.9-.05*(k%3);dot(A.x+(x-A.x)*f,A.y+(y-A.y)*f,1.7+.5*(k%2),'#8768c2')}g.globalAlpha=1} // белки, вкраплённые в мембрану
+  if(TSX.plo<.95){g.globalAlpha=1-TSX.plo;for(let k=0;k<14;k++){const a=k*2.399+(A.rot||0);if(Math.abs(angD(a,TSX.ma))<TB.w0+.2)continue;const[x,y]=shapePt(a),f=.9-.05*(k%3);dot(A.x+(x-A.x)*f,A.y+(y-A.y)*f,1.7+.5*(k%2),'#ab95de')}g.globalAlpha=1} // белки, вкраплённые в мембрану
   {const cw=3.8*(1-.45*TSX.plo)*(1+.25*TSX.phi),CP=MU.CP=mk(BP,{closed:true,w:cw,j:.9*(1-.8*TSX.bal),seed:2,c:TSX.skin});membPulse(CP,cw*.6);
    // перегрев: контур краснеет и вспыхивает с каждой волной
    {const hk=Math.min(1,(MU.heat||0)*.7+(MU.redP||0)*(MU.heat||0)*.6);if(hk>.03){g.globalAlpha=hk;mpath(CP,true);g.strokeStyle=(S.over||0)>TSX.shi?'#d0204a':'#e8406e';g.lineWidth=cw*(.85+.4*(MU.redP||0));g.lineJoin='round';g.stroke();g.globalAlpha=1}}}
@@ -1263,7 +1263,7 @@ function toonDraw(dt){
   for(const b of A.burns){g.globalAlpha=Math.max(0,b.life);mc(b.x,b.y,3+(1-b.life)*9,{c:b.c,w:2,streak:false});g.globalAlpha=1}
   for(const q of A.res){if(q.chl)continue;const x=A.x+q.rx,y=A.y+q.ry,col=RES[q.k][1];g.globalAlpha=Math.min(1,q.life*2);{const rim=(r,c)=>{g.beginPath();g.arc(x,y,r,0,TAU);g.strokeStyle=c;g.lineWidth=1.5;g.stroke()}; // лёгкий контур того же цвета, чуть темнее
    const RB=3.4; // размер как у бусин ДНК
-   if(q.k==='диатомея'){dot(x,y,RB,'#ffd61f');rim(RB-.5,'rgba(250,180,0,.55)')}else if(q.k==='жгутиконосец'){dot(x,y,RB,'#22b83c');rim(RB,'rgba(20,120,40,.35)')}else{dot(x,y,RB,col);rim(RB,'rgba(80,50,160,.32)')}}}g.globalAlpha=1;
+   if(q.k==='диатомея'){dot(x,y,RB,'#ffd61f');rim(RB-.5,'rgba(250,180,0,.55)')}else if(q.k==='жгутиконосец'){dot(x,y,RB,'#22b83c');rim(RB,'rgba(20,120,40,.35)')}else{dot(x,y,RB,'#ab95de');rim(RB-.5,'rgba(130,100,200,.4)')}}}g.globalAlpha=1;
   // пищеварительные вакуоли: пузырь, внутри обломки еды
   for(const v of A.vac){if(v.out)continue;const[x,y]=vacPos(v),r=6+v.dig*9;
    {const fc=mixC(TFOODD[v.kind]||'#b07a50','#8b6a48',Math.max(0,Math.min(1,(.12-v.dig)/.12)));mc(x,y,r+3,{fill:mixC(fc,'#fffaf0',.72),c:fc,w:2,seed:v.id,streak:false})} // светлое непрозрачное пятно оттенка еды // стенка напитана цветом еды; переварилось — буреет
