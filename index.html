@@ -1037,7 +1037,8 @@ function toonEnv(){
   if(q.hit>.05){g.globalAlpha=q.hit;mc(q.x,q.y,z+(1-q.hit)*10,{c:PINKM,w:1.8,streak:false});g.globalAlpha=1}}
  for(const b of E.bub){const r=b.pop?b.r+(1-b.life)*8:b.r+1;g.globalAlpha=Math.max(0,b.life);mc(b.x,b.y,r,{fill:b.pop?null:'rgba(255,255,255,.7)',c:'#6a3a8a',w:2,streak:false,seed:b.ph|0});if(!b.pop)dot(b.x-r*.35,b.y-r*.35,r*.25,'#fff');g.globalAlpha=1}
 }
-function toonPrey(p){const col=TFOOD[p.k],oc=TFOODD[p.k];g.save();g.translate(p.x,p.y);
+function toonPrey(p,a1){const bf0=BF,jm0=JM;BF=Math.floor(performance.now()/130)%3;JM=1;try{toonPrey0(p,a1)}finally{BF=bf0;JM=jm0}} // еда не трясётся вместе с клеткой
+function toonPrey0(p){const col=TFOOD[p.k],oc=TFOODD[p.k];g.save();g.translate(p.x,p.y);
  if(p.k==='палочка'){g.rotate(p.ph*.15);mk(rrPts(-8,-3.8,16,7.6,3.8),{closed:true,fill:col,c:oc,w:2,j:.6,seed:p.deg});dot(3,-1,1.4,oc);dot(5.4,-1,1.1,oc)}
  else if(p.k==='жгутиконосец'){g.rotate(Math.atan2(p.vy,p.vx)||0);const T=[];for(let i=0;i<=8;i++)T.push([5+i*1.9,Math.sin(p.ph*4+i*.8)*2.8*(i/8)]);mk(T,{c:oc,w:2,j:.4,seed:p.deg+1,streak:false});
   mc(0,0,6.5,{ry:4.6,fill:col,c:oc,w:2,seed:p.deg});dot(-2.6,-1,1.7,'#fff');dot(-2.4,-.9,.9,oc)}
