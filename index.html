@@ -1247,7 +1247,8 @@ function toonDraw(dt){
   // запасы и вспышки сгорания
   for(const b of A.burns){g.globalAlpha=Math.max(0,b.life);mc(b.x,b.y,3+(1-b.life)*9,{c:b.c,w:2,streak:false});g.globalAlpha=1}
   for(const q of A.res){if(q.chl)continue;const x=A.x+q.rx,y=A.y+q.ry,col=RES[q.k][1];g.globalAlpha=Math.min(1,q.life*2);{const rim=(r,c)=>{g.beginPath();g.arc(x,y,r,0,TAU);g.strokeStyle=c;g.lineWidth=1.5;g.stroke()}; // лёгкий контур того же цвета, чуть темнее
-   if(q.k==='диатомея'){dot(x,y,3,'#ffb000');rim(3,'rgba(205,130,0,.4)');dot(x-.9,y-.9,.9,'rgba(255,255,235,.9)')}else if(q.k==='жгутиконосец'){dot(x,y,2.5,'#22b83c');rim(2.5,'rgba(20,120,40,.35)');dot(x-.7,y-.7,.7,'rgba(235,255,235,.9)')}else{dot(x,y,2.2,col);rim(2.2,'rgba(80,50,160,.32)')}}}g.globalAlpha=1;
+   const RB=3.4; // размер как у бусин ДНК
+   if(q.k==='диатомея'){dot(x,y,RB,'#ffb000');rim(RB,'rgba(205,130,0,.4)')}else if(q.k==='жгутиконосец'){dot(x,y,RB,'#22b83c');rim(RB,'rgba(20,120,40,.35)')}else{dot(x,y,RB,col);rim(RB,'rgba(80,50,160,.32)')}}}g.globalAlpha=1;
   // пищеварительные вакуоли: пузырь, внутри обломки еды
   for(const v of A.vac){if(v.out)continue;const[x,y]=vacPos(v),r=6+v.dig*9;
    {const fc=mixC(TFOODD[v.kind]||'#b07a50','#8b6a48',Math.max(0,Math.min(1,(.12-v.dig)/.12))),h2=k=>parseInt(fc.slice(k,k+2),16);mc(x,y,r+3,{fill:`rgba(${h2(1)},${h2(3)},${h2(5)},.16)`,c:fc,w:2,seed:v.id,streak:false})} // стенка напитана цветом еды; переварилось — буреет
@@ -1303,7 +1304,7 @@ function toonDraw(dt){
    mk(P,{closed:true,c:'rgba(125,79,224,.45)',w:1.5,j:.5,seed:51,streak:false}); // нить генома — тонкая светло-фиолетовая
    MU.beadF=MU.beadF||[];pts.forEach(([x,y],i)=>{const p=A.pulse[i],f=MU.beadF[i]=(MU.beadF[i]||0)*Math.pow(.25,dt),sw=f>.02?Math.sin((1-f)*Math.PI*3)*f:0; // ген наполняется белком: пару раз пульсирует
     const BF0=mixC(mixC(mixC('#8463c8','#c79bff',Math.min(1,p*1.2)),'#e6d6ff',f*.7),'#c4bec8',TSX.plo*.85);
-    mc(x,y,(3.4+p*2.6+TSX.bal*.8)*(.8+.2*(1-TSX.plo))*(1+.5*Math.abs(sw)),{fill:BF0,c:mixC(BF0,'#2a1450',.18),w:1.5,j:.2,seed:52+i,streak:false})})}
+    const br=(3.4+p*2.6+TSX.bal*.8)*(.8+.2*(1-TSX.plo))*(1+.5*Math.abs(sw));mc(x,y,br,{fill:BF0,c:mixC(BF0,'#2a1450',.18),w:1.5,j:.2,seed:52+i,streak:false});dot(x-br*.35,y-br*.35,br*.3,'rgba(255,255,255,.45)')})}
   drawWaves();
   // ПОПА: сама мембрана образует две ягодицы со щелью; чуть выше — мешок, где копятся бурые комки
   {let[hx,hy]=shapePt(procT()[4]);const[,,,,a,sr]=procT(),sf=MU.sac||0,op=MU.proct||0,ux=Math.cos(a),uy=Math.sin(a),G=sacGeom(TB),ix=G.x,iy=G.y,RR=G.R;
