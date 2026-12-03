@@ -69,7 +69,7 @@ const swimOn=()=>TOON&&SWIM;
 // аквариум (мульт, режим кормления): камера отъезжает, организм плавает в круглом аквариуме, как рыбка; на дне песок и водоросли
 const BOWL=true,BZ=.62,BW={x:0,y:0};let BZOOM=false;const bowlOn=()=>BOWL&&TOON&&!SWIM&&!(typeof FT!=='undefined'&&FT.on);
 function bowlGeo(){const cx=W/2,cy=(H+90)/2,sy0=232,sy1=H-188,scx=W/2,scy=(sy0+sy1)/2,sr=Math.max(120,Math.min(W/2-10,(sy1-sy0)/2));
- const X=cx+(scx-cx)/BZ,Y=cy+(scy-cy)/BZ,Rr=sr/BZ;return{x:X+BW.x,y:Y+BW.y,r:Rr,top:Y-Rr*.78,sand:Y+Rr*.6,op:.62}} // op — полуширина горлышка (рад)
+ const X=cx+(scx-cx)/BZ+BW.x,Y=cy+(scy-cy)/BZ+BW.y,Rr=sr/BZ;return{x:X,y:Y,r:Rr,top:Y-Rr*.78,sand:Y+Rr*.6,op:.62}} // op — полуширина горлышка (рад)
 // в плавании камера отъезжает: всё мельче, вокруг больше места. ZM — текущий масштаб, ZC — точка, вокруг которой масштабируем (там держится организм)
 const SZ=.6;let ZM=1;const ZC=()=>[W/2,(H+90)/2];
 const VB=()=>{const[cx,cy]=ZC();return[cx-cx/ZM,cy-cy/ZM,cx+(W-cx)/ZM,cy+(H-cy)/ZM]}; // видимая часть мира
@@ -406,7 +406,7 @@ function bowlBack(){const B=bowlGeo(),t=A.t;g.save();g.beginPath();g.arc(B.x,B.y
 // передняя часть: стекло с горлышком и блики
 function bowlFront(){if(!bowlOn())return;const B=bowlGeo(),[zcx,zcy]=ZC();g.save();g.translate(zcx,zcy);g.scale(ZM,ZM);g.translate(-zcx,-zcy);
  const a0=-Math.PI/2+B.op,a1=-Math.PI/2-B.op+TAU,P=[];for(let i=0;i<=60;i++){const a=a0+(a1-a0)*i/60;P.push([B.x+Math.cos(a)*B.r,B.y+Math.sin(a)*B.r])}
- g.globalAlpha=.32;mk(P,{c:'#7fb2d9',w:11,j:.5,seed:830,streak:false});g.globalAlpha=.55;mk(P,{c:'#6ea6d2',w:2,j:.5,seed:834,streak:false});g.globalAlpha=1;
+ g.globalAlpha=.32;mk(P,{c:'#7fb2d9',w:11,j:.5,seed:830,streak:false});g.globalAlpha=1;
  const rx=Math.sin(B.op)*B.r,ry=B.y-Math.cos(B.op)*B.r;g.globalAlpha=.45;mk(ring(B.x,ry-3,rx+6,7),{closed:true,c:'#7fb2d9',w:6,j:.5,seed:831,streak:false});g.globalAlpha=1; // горлышко
  g.globalAlpha=.45;const H1=[];for(let i=0;i<=10;i++){const a=Math.PI*1.08+i/10*.55;H1.push([B.x+Math.cos(a)*B.r*.86,B.y+Math.sin(a)*B.r*.86])}mk(H1,{c:'#ffffff',w:5,j:.3,seed:832,streak:false});
  const H2=[];for(let i=0;i<=4;i++){const a=Math.PI*1.7+i/4*.15;H2.push([B.x+Math.cos(a)*B.r*.88,B.y+Math.sin(a)*B.r*.88])}mk(H2,{c:'#ffffff',w:3.5,j:.3,seed:833,streak:false});g.globalAlpha=1;
