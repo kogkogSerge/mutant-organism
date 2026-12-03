@@ -1250,7 +1250,7 @@ function toonDraw(dt){
    if(q.k==='диатомея'){dot(x,y,3,'#ffb000');rim(3,'rgba(205,130,0,.4)');dot(x-.9,y-.9,.9,'rgba(255,255,235,.9)')}else if(q.k==='жгутиконосец'){dot(x,y,2.5,'#22b83c');rim(2.5,'rgba(20,120,40,.35)');dot(x-.7,y-.7,.7,'rgba(235,255,235,.9)')}else{dot(x,y,2.2,col);rim(2.2,'rgba(80,50,160,.32)')}}}g.globalAlpha=1;
   // пищеварительные вакуоли: пузырь, внутри обломки еды
   for(const v of A.vac){if(v.out)continue;const[x,y]=vacPos(v),r=6+v.dig*9;
-   {const fc=mixC(TFOODD[v.kind]||'#b07a50','#8b6a48',Math.min(1,(1-v.dig)*1.15)),h2=k=>parseInt(fc.slice(k,k+2),16);mc(x,y,r+3,{fill:`rgba(${h2(1)},${h2(3)},${h2(5)},.16)`,c:fc,w:2,seed:v.id,streak:false})} // стенка напитана цветом еды; переварилось — буреет
+   {const fc=mixC(TFOODD[v.kind]||'#b07a50','#8b6a48',Math.max(0,Math.min(1,(.12-v.dig)/.12))),h2=k=>parseInt(fc.slice(k,k+2),16);mc(x,y,r+3,{fill:`rgba(${h2(1)},${h2(3)},${h2(5)},.16)`,c:fc,w:2,seed:v.id,streak:false})} // стенка напитана цветом еды; переварилось — буреет
    const n=1+Math.floor((1-v.dig)*4),col=TFOOD[v.kind]||PINKM;for(let i=0;i<n;i++){const a=v.rot+v.id+i*2.3,d=n>1?(1-v.dig)*r*.5:0;
     mc(x+Math.cos(a)*d,y+Math.sin(a)*d,(r*.7)/Math.sqrt(n),{ry:(r*.38)/Math.sqrt(n),rot:a,fill:col,c:TFOODD[v.kind]||GUM,w:1.5,seed:v.id+i,streak:false})}
    if(v.hit>.05){g.globalAlpha=v.hit;mc(x,y,r+5+(1-v.hit)*16,{c:MK2,w:1.5,streak:false});g.globalAlpha=1}}
