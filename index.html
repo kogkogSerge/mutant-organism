@@ -1017,18 +1017,18 @@ function toonDraw(dt){
    MU.flagGlow=(MU.flagGlow||0)*Math.pow(.15,dt);const gl=MU.flagGlow,th=pw,col=mixC(mixC('#b9b3aa','#6cc24a',1-TSX.slo),'#c8ff8a',gl*.7);
    {const n=P.length;for(let i=0;i<n-1;i++){const t=i/(n-1);g.beginPath();g.moveTo(P[i][0],P[i][1]);g.lineTo(P[i+1][0],P[i+1][1]);g.strokeStyle=col;g.lineWidth=4*th*(1.35-.85*t);g.lineCap='round';g.stroke()}} // толще у основания, сужается к кончику
    if(TSX.phi>.05)for(let i=3;i<P.length-2;i+=3){const t=i/(P.length-1),[x0,y0]=P[i],[x1,y1]=P[i+1],dx=x1-x0,dy=y1-y0,dl=Math.hypot(dx,dy)||1,sd=(i/3)%2?1:-1,nx2=-dy/dl*sd,ny2=dx/dl*sd,hw=4*th*(1.35-.85*t)/2,z=(5+6*(1-t))*TSX.phi;
-    mk([[x0+nx2*hw-dx/dl*2.5,y0+ny2*hw-dy/dl*2.5],[x0+nx2*(hw+z)-dx/dl*z*.5,y0+ny2*(hw+z)-dy/dl*z*.5],[x0+nx2*hw+dx/dl*2.5,y0+ny2*hw+dy/dl*2.5]],{closed:true,fill:'#efe2c4',w:1.4,j:.2,seed:400+i,streak:false})}
+    mk([[x0+nx2*hw-dx/dl*2.5,y0+ny2*hw-dy/dl*2.5],[x0+nx2*(hw+z)+dx/dl*z*.6,y0+ny2*(hw+z)+dy/dl*z*.6],[x0+nx2*hw+dx/dl*2.5,y0+ny2*hw+dy/dl*2.5]],{closed:true,fill:'#efe2c4',w:1.4,j:.2,seed:400+i,streak:false})}
    if(gl>.05){const i=Math.min(24,Math.floor((1-gl)*24)),[gx,gy]=P[i];g.globalAlpha=gl;dot(gx,gy,3*th+2,'#e6ffc4');g.globalAlpha=1}}
   if(TSX.phi>.05)for(const ea of[1.15,2.1,4.55,5.35]){const xa=ea+(A.rot||0);if(Math.abs(angD(xa,TSX.ma))<1.05||Math.abs(angD(xa,TSX.pa))<.5)continue;
    const r=toonR(xa),bx=A.x+Math.cos(xa)*(r-3),by=A.y+Math.sin(xa)*(r-3),L=s*.62*TSX.phi,sw=Math.sin(A.t*2+ea*3)*.12,ta=xa+sw,tx=bx+Math.cos(ta)*L,ty=by+Math.sin(ta)*L;
    mk([[bx,by],[(bx+tx)/2+Math.cos(ta+1.57)*2,(by+ty)/2+Math.sin(ta+1.57)*2],[tx,ty]],{w:2.6*(1+.6*TSX.phi),j:.5,seed:410+ea*10});
-   g.beginPath();for(let q=0;q<5;q++){const a=q/5*TAU+ea,l=5+5*TSX.phi;g.moveTo(tx+Math.cos(a-.4)*3,ty+Math.sin(a-.4)*3);g.lineTo(tx+Math.cos(a)*l,ty+Math.sin(a)*l);g.lineTo(tx+Math.cos(a+.4)*3,ty+Math.sin(a+.4)*3)}g.closePath();g.fillStyle='#efe2c4';g.fill();g.strokeStyle=MK;g.lineWidth=1.4;g.stroke();dot(tx,ty,3.4,MK)}
+   {const ux=Math.cos(ta),uy=Math.sin(ta),l=6+10*TSX.phi;mk([[tx-uy*3.5,ty+ux*3.5],[tx+ux*l,ty+uy*l],[tx+uy*3.5,ty-ux*3.5]],{closed:true,fill:'#efe2c4',w:1.6,j:.2,seed:430+ea,streak:false})}}
   // иглы-аксоподии с шариками на концах
   for(const x of MU.ax){const xa0=x.a+(A.rot||0),xa=xa0+(x.sw||0),r=toonR(xa0),bx=A.x+Math.cos(xa0)*(r-4),by=A.y+Math.sin(xa0)*(r-4),brk=Math.round(x.a*10)%2===0?Math.max(0,Math.min(1,(TSX.plo-.25)/.45)):0,L=(s*.9*(x.len??1)+4)*(1-.4*TSX.plo)*(1-.45*brk),nx=-Math.sin(xa),ny=Math.cos(xa),P=[];
    for(let k=0;k<=6;k++){const t=k/6,v=Math.sin(t*Math.PI)*Math.sin(A.t*40+k)*x.vib*4+(x.bend||0)*t*t*s*.16;P.push([bx+Math.cos(xa)*L*t+nx*v,by+Math.sin(xa)*L*t+ny*v+TSX.slo*t*t*s*.35])}
    mk(P,{w:3*(1+.9*TSX.phi)*(1-.3*TSX.plo),c:x.hold?GUM:MK,j:.7,seed:x.a*10});
    if(brk>.05){const[tx,ty]=P[P.length-1];g.globalAlpha=brk;mk([[tx+ny*3,ty-nx*3],[tx+Math.cos(xa)*3,ty+Math.sin(xa)*3],[tx-ny*2,ty+nx*2]],{w:2,j:.3,streak:false});g.globalAlpha=1}
-   if(L>8&&brk<.95&&TSX.phi>.05){const[tx,ty]=P[P.length-1],br=5.2*(1+.45*TSX.phi)*(1-brk);g.beginPath();for(let q=0;q<7;q++){const a=q/7*TAU+x.a*3,l=br+7*TSX.phi;g.moveTo(tx+Math.cos(a-.25)*br*.8,ty+Math.sin(a-.25)*br*.8);g.lineTo(tx+Math.cos(a)*l,ty+Math.sin(a)*l);g.lineTo(tx+Math.cos(a+.25)*br*.8,ty+Math.sin(a+.25)*br*.8)}g.closePath();g.fillStyle='#efe2c4';g.fill();g.strokeStyle=MK;g.lineWidth=1.6;g.lineJoin='round';g.stroke()}
+   if(L>8&&brk<.95&&TSX.phi>.05){const[tx,ty]=P[P.length-1],br=5.2*(1+.45*TSX.phi)*(1-brk);const ux=Math.cos(xa),uy=Math.sin(xa),l=br+14*TSX.phi;mk([[tx-uy*br*.75,ty+ux*br*.75],[tx+ux*l,ty+uy*l],[tx+uy*br*.75,ty-ux*br*.75]],{closed:true,fill:'#efe2c4',w:1.8,j:.2,seed:420+x.a,streak:false})}
    if(L>8&&brk<.95){const[tx,ty]=P[P.length-1];x.nb=(x.nb||0)*Math.pow(.08,dt);const nbk=(x.nb||0)*TSX.bal;mc(tx,ty,5.2*(1+.45*TSX.phi)*(1-brk)*(1+.6*nbk),{fill:x.hold||x.vib>.2?GUM:(nbk>.05?mixC(mixC(MK,hsl2hex((x.a*60+A.t*90)%360),TSX.bal),hsl2hex(x.nh||0,.9,.62),Math.min(1,nbk*1.3)):(TSX.bal>.03?mixC(MK,hsl2hex((x.a*60+A.t*90)%360),TSX.bal):MK)),w:2,seed:x.a});dot(tx-1.7,ty-1.7,1.5,'rgba(255,255,255,.85)')}}
   const TB=toonBody();TBc=TB;
   // реснички-шипы (у рта их нет — там зубы)
@@ -1333,7 +1333,7 @@ function poke(x,y){
 
 // ---------- самообновление: сверяет версию с сайтом и перезагружается мимо кэша, если вышла новая ----------
 // APP_VER меняется при каждом изменении проекта
-const APP_VER='20261203114000';
+const APP_VER='20261203115000';
 {let last=0;
  async function check(){if(Date.now()-last<20000)return;last=Date.now();
   try{const r=await fetch('index.html?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;
