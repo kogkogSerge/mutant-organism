@@ -990,7 +990,8 @@ function toonDraw(dt){
   if(MU.splitT>0&&spE>1.6&&!MU.strain){MU.strain=1;rustle(1.4,.05,A.x,200,900)}if(!(MU.splitT>0))MU.strain=0;
   MU.balV=(MU.balV??0)+(Math.max(0,Math.min(1,(SND.bal-.45)/.45))-(MU.balV??0))*Math.min(1,dt*.5);
   const rainbow=(k,l=55)=>`hsl(${(k*11+A.t*90)%360},75%,${l}%)`;
-  TSX={st,bal:MU.balV,rb:rainbow,dv,plo:sm(VS.plo),phi:sm(VS.phi),slo:sm(VS.slo),shi:sm(VS.shi),thin:sm(VS.thin),fk:sm(VS.fk),ma,pa:procT()[4],lp:MU.lip,shut:sh,op,wl:(HWs+s*.07)/Math.max(20,MU.mR||s),sp:.2+.12*(MU.proct||0)+Math.min(.08,((MU.gas||[]).filter(q=>!q.go).length)*.006),gas:(MU.gas||[]).filter(q=>!q.go).length}}
+  {const tg=Math.max(VS.thin,VS.slo*.85,VS.plo*.7,(h-.5)*1.6,(.35-energy())*2.2);MU.wrV=(MU.wrV??0)+(Math.max(0,Math.min(1,tg))-(MU.wrV??0))*Math.min(1,dt*.4)}
+  TSX={wr:MU.wrV,st,bal:MU.balV,rb:rainbow,dv,plo:sm(VS.plo),phi:sm(VS.phi),slo:sm(VS.slo),shi:sm(VS.shi),thin:sm(VS.thin),fk:sm(VS.fk),ma,pa:procT()[4],lp:MU.lip,shut:sh,op,wl:(HWs+s*.07)/Math.max(20,MU.mR||s),sp:.2+.12*(MU.proct||0)+Math.min(.08,((MU.gas||[]).filter(q=>!q.go).length)*.006),gas:(MU.gas||[]).filter(q=>!q.go).length}}
  // те же внутренние пружины, что двигает обычный рисунок (сократительная вакуоль, повороты вакуолей)
  const cr=s*.55,cvo=spr(SP.cv,...avoidNuc(A.x+A.ox*.6+Math.cos(A.cva+(A.irot||0))*cr,A.y+A.oy*.6+Math.sin(A.cva+(A.irot||0))*cr,1.9),.035,.86);
  for(const v of A.vac)if(!v.out)v.rot+=.005+v.spin*.05;
@@ -1047,6 +1048,14 @@ function toonDraw(dt){
   if(TSX.thin>.05){const ux=Math.cos(TSX.ma),uy=Math.sin(TSX.ma),vx=-uy,vy=ux;g.globalAlpha=Math.min(1,TSX.thin*1.3);
    for(const sd of[1,-1])for(let j=0;j<5;j++){const u=(-.5+j*.2)*s,P=[];for(let k=0;k<=4;k++){const t=k/4,base=toonR(TSX.ma+sd*Math.PI/2)*(.92-.4*t);P.push([A.x+ux*(u+Math.sin(t*Math.PI)*s*.06)+vx*sd*base,A.y+uy*(u+Math.sin(t*Math.PI)*s*.06)+vy*sd*base])}
     mk(P,{c:'rgba(150,80,90,.55)',w:2.2,j:.4,seed:300+j+sd*10,streak:false})}g.globalAlpha=1}
+  if(TSX.wr>.05){const wr=TSX.wr,ro=A.rot||0;g.globalAlpha=Math.min(1,wr*1.3);
+   // складки у края: короткие морщинки, идущие от контура внутрь
+   for(let k=0;k<18;k++){const a=k/18*TAU+.17+ro;if(Math.abs(angD(a,TSX.ma))<.75)continue;const r=toonR(a),L=s*(.08+.07*((k*7)%3))*(.5+.5*wr),P=[];
+    for(let q=0;q<=3;q++){const t=q/3,rr=r-2-L*t,aa=a+Math.sin(t*3+k)*.04;P.push([A.x+Math.cos(aa)*rr,A.y+Math.sin(aa)*rr])}mk(P,{c:'rgba(110,60,70,.55)',w:1.5,j:.4,seed:450+k,streak:false})}
+   // морщины по телу: волнистые дуги
+   for(let k=0;k<9;k++){const a=k*2.4+.5+ro,rf=.35+.4*((k*13)%7)/7,r=toonR(a)*rf,cx=A.x+Math.cos(a)*r,cy=A.y+Math.sin(a)*r,L=s*.22*(.5+.5*wr),pa=a+Math.PI/2,P=[];
+    for(let q=0;q<=5;q++){const t=q/5-.5;P.push([cx+Math.cos(pa)*L*t+Math.cos(a)*Math.sin(t*6.3+k)*2.2,cy+Math.sin(pa)*L*t+Math.sin(a)*Math.sin(t*6.3+k)*2.2])}mk(P,{c:'rgba(110,60,70,.5)',w:1.4,j:.4,seed:470+k,streak:false})}
+   g.globalAlpha=1}
   if(TSX.fk>.05){g.globalAlpha=Math.min(1,TSX.fk*1.4);const bR=toonR(Math.PI/2);
    for(let j=0;j<3;j++){const yy=A.y+bR*(.45+j*.17),w2=bR*(.7-j*.15),P=[];for(let k=0;k<=6;k++){const t=k/6;P.push([A.x-w2+2*w2*t,yy+Math.sin(t*Math.PI)*s*.07])}mk(P,{c:'rgba(150,80,90,.5)',w:2.2,j:.5,seed:320+j,streak:false})}
    g.globalAlpha=1}
@@ -1147,6 +1156,7 @@ function toonDraw(dt){
     rad=toonR(a)*rr,x=A.x+A.ox*.4+Math.cos(a)*rad,y=A.y+A.oy*.4+Math.sin(a)*rad;
    let la;const fo=MU.tgt||(wnt>.1?MU.near:null);if(fo)la=Math.atan2(fo.y-y,fo.x-x);else if(ptr.down){const[wx,wy]=toW(ptr.x,ptr.y);la=Math.atan2(wy-y,wx-x)}else la=ma+Math.sin(A.t*.6+e.da)*.9;la+=e.lag*Math.sin(A.t*.4);
    const pr=er*(.6-.3*A.flinch+.1*h)*(1+.45*TSX.shi)*(1-.15*TSX.slo)*(1+.25*wE)*(1+.3*(S.over||0)),px=x+Math.cos(la)*er*.32,py=y+Math.sin(la)*er*.32;
+   if(TSX.wr>.05){const wr=TSX.wr;g.save();g.globalAlpha=Math.min(1,wr*1.2);for(const[k,c,w2]of[[1.18,'rgba(120,80,140,.45)',er*.32],[1.42,'rgba(110,70,120,.3)',2]]){g.beginPath();g.arc(x,y+er*.12,er*k,Math.PI*.12,Math.PI*.88);g.strokeStyle=c;g.lineWidth=w2*(.6+.4*wr);g.lineCap='round';g.stroke()}g.restore()}
    if(TSX.thin>.1)mc(x,y,er*1.28,{fill:`rgba(120,60,70,${.3*TSX.thin})`,c:null,seed:111+e.da});
    mc(x,y,er,{fill:'#fffaf0',w:0,c:null,seed:110+e.da});
    for(const[va,vl,vb]of e.vn){const P=[];for(let k=0;k<=4;k++){const t=k/4,rr=er*(1-vl*t);P.push([x+Math.cos(va+vb*t)*rr,y+Math.sin(va+vb*t)*rr])}mk(P,{c:VEIN,w:1,j:.3,streak:false,seed:va})}
@@ -1332,7 +1342,7 @@ function poke(x,y){
 
 // ---------- самообновление: сверяет версию с сайтом и перезагружается мимо кэша, если вышла новая ----------
 // APP_VER меняется при каждом изменении проекта
-const APP_VER='20261203117000';
+const APP_VER='20261203118000';
 {let last=0;
  async function check(){if(Date.now()-last<20000)return;last=Date.now();
   try{const r=await fetch('index.html?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;
