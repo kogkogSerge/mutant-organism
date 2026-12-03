@@ -1011,10 +1011,11 @@ function toonDraw(dt){
     g.globalAlpha=z.life;mk(P,{c:'#f2b400',w:2.2,j:.3,streak:false});g.globalAlpha=1}
    if(MU.zaps)MU.zaps=MU.zaps.filter(z=>z.life>0)}
   // жгутик — за телом
-  {const fa=MU.flagA??Math.PI,fr=toonR(fa),fx=A.x+Math.cos(fa)*(fr-6),fy=A.y+Math.sin(fa)*(fr-6),FL=s*1.7,nx=-Math.sin(fa),ny=Math.cos(fa),P=[];
-   for(let k=0;k<=24;k++){const t=k/24,v=Math.sin(MU.flag.ph*2-t*7)*t*14*(1-.6*TSX.slo+.4*TSX.shi);P.push([fx+Math.cos(fa)*FL*t+nx*v,fy+Math.sin(fa)*FL*t+ny*v+TSX.slo*t*t*s*.5])}
-   MU.flagGlow=(MU.flagGlow||0)*Math.pow(.15,dt);const gl=MU.flagGlow,th=1+.9*TSX.shi,col=mixC(mixC('#b9b3aa','#6cc24a',1-TSX.slo),'#c8ff8a',gl*.7);
-   mk(P,{c:col,w:4*th,j:.8,seed:3,streak:false});
+  {const fa=MU.flagA??Math.PI,fr=toonR(fa),fx=A.x+Math.cos(fa)*(fr-6),fy=A.y+Math.sin(fa)*(fr-6),ov=Math.min(1,S.over||0),pw=(1-.5*TSX.slo)*(1+.55*TSX.bal)*(1+.7*TSX.shi+.5*ov), // сила хвоста: вялый без сахара, мощный в балансе и при переборе
+    FL=s*1.7*(1-.2*TSX.slo+.25*TSX.bal+.2*TSX.shi),nx=-Math.sin(fa),ny=Math.cos(fa),P=[];
+   for(let k=0;k<=24;k++){const t=k/24,v=Math.sin(MU.flag.ph*2-t*7)*t*14*(1-.6*TSX.slo+.4*TSX.shi+.35*TSX.bal+.3*ov);P.push([fx+Math.cos(fa)*FL*t+nx*v,fy+Math.sin(fa)*FL*t+ny*v+TSX.slo*t*t*s*.5])}
+   MU.flagGlow=(MU.flagGlow||0)*Math.pow(.15,dt);const gl=MU.flagGlow,th=pw,col=mixC(mixC('#b9b3aa','#6cc24a',1-TSX.slo),'#c8ff8a',gl*.7);
+   {const n=P.length;for(let i=0;i<n-1;i++){const t=i/(n-1);g.beginPath();g.moveTo(P[i][0],P[i][1]);g.lineTo(P[i+1][0],P[i+1][1]);g.strokeStyle=col;g.lineWidth=4*th*(1.35-.85*t);g.lineCap='round';g.stroke()}} // толще у основания, сужается к кончику
    if(gl>.05){const i=Math.min(24,Math.floor((1-gl)*24)),[gx,gy]=P[i];g.globalAlpha=gl;dot(gx,gy,3*th+2,'#e6ffc4');g.globalAlpha=1}}
   // иглы-аксоподии с шариками на концах
   for(const x of MU.ax){const xa0=x.a+(A.rot||0),xa=xa0+(x.sw||0),r=toonR(xa0),bx=A.x+Math.cos(xa0)*(r-4),by=A.y+Math.sin(xa0)*(r-4),brk=Math.round(x.a*10)%2===0?Math.max(0,Math.min(1,(TSX.plo-.25)/.45)):0,L=(s*.9*(x.len??1)+4)*(1-.4*TSX.plo)*(1-.45*brk),nx=-Math.sin(xa),ny=Math.cos(xa),P=[];
@@ -1325,7 +1326,7 @@ function poke(x,y){
 
 // ---------- самообновление: сверяет версию с сайтом и перезагружается мимо кэша, если вышла новая ----------
 // APP_VER меняется при каждом изменении проекта
-const APP_VER='20261203111000';
+const APP_VER='20261203112000';
 {let last=0;
  async function check(){if(Date.now()-last<20000)return;last=Date.now();
   try{const r=await fetch('index.html?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;
