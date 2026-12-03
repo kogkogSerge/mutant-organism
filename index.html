@@ -1039,7 +1039,6 @@ function toonDraw(dt){
  if(M.length){
   // штырит: от сахара или перебора энергии от тела расходятся дрожащие волны и проскакивают искры
   if(!MU.noBg){const ks=TSX.shi,ke=Math.min(1,S.over||0),k=Math.max(ks,ke);MU.waves=MU.waves||[];
-   if(TSX.bal>.3&&k<.08&&Math.random()<dt*.8*TSX.bal)MU.waves.push({life:1,calm:1,sd:Math.random()*99,sp:.45,hue:Math.random()*360});
    MU.redP=(MU.redP||0)*Math.pow(.05,dt);MU.heat=k;
    if(k>.08&&Math.random()<dt*(1.5+5*k)&&(MU.redP=1))MU.waves.push({life:1,col:ke>ks?'#c0397a':'#e85a8c',sd:Math.random()*99,sp:R(.8,1.3)});
    for(const w of MU.waves)w.life-=dt*.9*w.sp;MU.waves=MU.waves.filter(w=>w.life>0);
