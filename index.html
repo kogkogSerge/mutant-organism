@@ -1336,7 +1336,7 @@ function toonDraw(dt){
    const okAt=(f,l,z)=>!(f>.3&&Math.abs(l)<.32)&&Math.hypot(f-nf,l-nl)>nR+z+.06;
    EYES.forEach(e=>{if(e.f===undefined){e.f=.3;e.l=(e.da<0?-1:1)*.42}});
    MU.eyeT=(MU.eyeT??0)-dt;if(MU.eyeT<=0||EYES.some(e=>e.tf===undefined)){MU.eyeT=R(6,13); // раз в несколько секунд: то разъезжаются, то съезжаются
-    const L=Math.random()<.5?R(.42,.6):R(.17,.27),S2=[...EYES].sort((a,b)=>a.l-b.l);S2.forEach((e,i)=>{e.tf=R(Math.max(F0,.26),.56);e.tl=n>1?(i/(n-1)*2-1)*L+R(-.05,.05):R(-.3,.3);e.wt=99})}
+    const L=Math.random()<.5?R(.45,.62):R(.3,.38),S2=[...EYES].sort((a,b)=>a.l-b.l);S2.forEach((e,i)=>{e.tf=R(Math.max(F0,.42),.66);e.tl=n>1?(i/(n-1)*2-1)*L+R(-.05,.05):R(-.3,.3);e.wt=99})}
    if(TSX.dv>.1){const L=[...EYES].sort((a,b)=>a.l-b.l);L.forEach((e,i)=>{e.tf=.28;e.tl=n>1?-.45+.9*i/(n-1):.4;e.wt=R(3,6)})} // делимся: свои глаза — к нашей половинке у рта
    for(const e of EYES){const k=Math.min(1,dt*(TSX.dv>.1?.6:.22));e.f+=(e.tf-e.f)*k;e.l+=(e.tl-e.l)*k}
    for(let it=0;it<4;it++){
