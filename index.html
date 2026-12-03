@@ -1216,19 +1216,26 @@ function toonDraw(dt){
    if(sf>.45){g.globalAlpha=Math.min(1,(sf-.45)*2.5)*.8;for(const k of[-1,0,1]){const ba=a+k*.3,P=[];for(let j=0;j<=6;j++){const d=Math.hypot(hx-A.x,hy-A.y)+s*.2+j*4+((A.t*8)%4),w2=Math.sin(j*1.3-A.t*4)*3;P.push([A.x+Math.cos(ba)*d-Math.sin(ba)*w2,A.y+Math.sin(ba)*d+Math.cos(ba)*w2])}
     mk(P,{c:'#7fae3a',w:2,j:.4,seed:74+k,streak:false})}g.globalAlpha=1}}
   // ГЛАЗА: разного размера, с прожилками; моргают невпопад, при испуге зрачки сжимаются, голодная — веки тяжелеют
-  // глаза бродят по телу: угол u отсчитан от рта (0 и 2π — рот, туда не заходят), могут уплыть оба на спину или на один бок;
-  // порядок по кругу сохраняется (сквозь друг друга не проходят), между соседями всегда зазор
-  {const U0=.75,U1=TAU-.75,GAP=1.3,L=[...EYES].map(e=>{if(e.u===undefined)e.u=e.da<0?e.da+TAU:e.da;return e}).sort((a,b)=>a.u-b.u),n=L.length;
-   if(TSX.dv>.1){L[0].tg=1.05;L[n-1].tg=TAU-1.05;for(const e of L)e.wt=R(3,6)} // делимся: свои глаза — поближе ко рту, к нашей половинке
-   for(const e of L){e.wt=(e.wt??R(1,5))-dt;if(e.wt<0){e.wt=R(5,12);e.tg=R(U0,U1)}if(TSX.dv>.1)e.u+=(e.tg-e.u)*Math.min(1,dt*.5);if(e.tg!==undefined)e.u+=(e.tg-e.u)*Math.min(1,dt*.18)}
-   for(let it=0;it<3;it++){if(L[0].u<U0)L[0].u=U0;for(let i=1;i<n;i++)if(L[i].u<L[i-1].u+GAP)L[i].u=L[i-1].u+GAP;if(L[n-1].u>U1)L[n-1].u=U1;for(let i=n-2;i>=0;i--)if(L[i].u>L[i+1].u-GAP)L[i].u=L[i+1].u-GAP}
-   for(let i=0;i<n;i++){const e=L[i];if(e.tg!==undefined){const lo=i?L[i-1].u+GAP:U0,hi=i<n-1?L[i+1].u-GAP:U1;if(lo<=hi)e.tg=Math.max(lo,Math.min(hi,e.tg))}}}
+  // глаза бродят только по передней части тела: от рта и назад не дальше середины ядра; координаты в долях размера:
+  // f — вдоль оси «рот↔ядро», l — поперёк. Глаза не залезают на ядро и в рот, держат зазор между собой, не выходят за кожу
+  {const ux=Math.cos(ma),uy=Math.sin(ma),vx=-uy,vy=ux,[nx0,ny0,nr0]=nucC(),bx0=A.x+A.ox*.4,by0=A.y+A.oy*.4,
+    nf=((nx0-bx0)*ux+(ny0-by0)*uy)/s,nl=((nx0-bx0)*vx+(ny0-by0)*vy)/s,F0=Math.min(.1,nf),nR=nr0*1.3/s,n=EYES.length;
+   const okAt=(f,l,z)=>!(f>.3&&Math.abs(l)<.32)&&Math.hypot(f-nf,l-nl)>nR+z+.06;
+   EYES.forEach((e,i)=>{if(e.f===undefined){e.f=.18;e.l=(e.da<0?-1:1)*.42}e.wt=(e.wt??R(1,5))-dt;
+    if(e.wt<0||e.tf===undefined){e.wt=R(5,12);for(let k=0;k<10;k++){const tf=R(F0,.5),tl=R(-.62,.62);if(okAt(tf,tl,e.sz)){e.tf=tf;e.tl=tl;break}}if(e.tf===undefined){e.tf=.2;e.tl=e.l}}});
+   if(TSX.dv>.1){const L=[...EYES].sort((a,b)=>a.l-b.l);L.forEach((e,i)=>{e.tf=.28;e.tl=n>1?-.45+.9*i/(n-1):.4;e.wt=R(3,6)})} // делимся: свои глаза — к нашей половинке у рта
+   for(const e of EYES){const k=Math.min(1,dt*(TSX.dv>.1?.6:.22));e.f+=(e.tf-e.f)*k;e.l+=(e.tl-e.l)*k}
+   for(let it=0;it<4;it++){
+    for(const e of EYES){if(e.f<F0)e.f=F0;const d=Math.hypot(e.f-nf,e.l-nl)||1e-3,need=nR+e.sz+.06;if(d<need){e.f=nf+(e.f-nf)/d*need;e.l=nl+(e.l-nl)/d*need}
+     if(e.f>.3&&Math.abs(e.l)<.32)e.l=(e.l<0?-1:1)*.32;
+     const wx=ux*e.f+vx*e.l,wy=uy*e.f+vy*e.l,r=Math.hypot(wx,wy)*s,a=Math.atan2(wy,wx),rmax=toonR(a)-s*e.sz-4;if(r>rmax&&r>0){const q=Math.max(0,rmax)/r;e.f*=q;e.l*=q}}
+    for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){const A1=EYES[i],B1=EYES[j],df=B1.f-A1.f,dl=B1.l-A1.l,d=Math.hypot(df,dl)||1e-3,need=A1.sz+B1.sz+.12;
+     if(d<need){const m=(need-d)/2/d;A1.f-=df*m;A1.l-=dl*m;B1.f+=df*m;B1.l+=dl*m}}}
+   for(const e of EYES){e.wx=bx0+(ux*e.f+vx*e.l)*s;e.wy=by0+(uy*e.f+vy*e.l)*s}}
   for(const e of EYES){e.bt-=dt;if(e.bt<0){e.bl=1;e.bt=Math.random()<.2?.25:R(2,7)}e.bl*=.82;
    // глаза медленно плавают по телу: то к краю, то к середине, то вдоль бока (каждый в своём ритме)
    e.ph=e.ph??R(0,99);const wnt=MU.want||0,strg=Math.max(0,Math.min(1,(energy()-.12)/.35))*(1-.75*TSX.slo),wE=wnt*strg,er=s*e.sz*(1+.05*Math.sin(A.t*3+e.da))*(1+.22*wE)*(1+.3*(S.over||0)),sd0=Math.sign(e.da),
-    da=e.u+.1*Math.sin(A.t*.26+e.ph)+.06*Math.sin(A.t*.11+e.ph*2.3),a=ma+da,
-    rr=Math.max(.34,Math.min((toonR(a)-er-4)/toonR(a),e.rr+.16*Math.sin(A.t*.2+e.ph*1.7)+.1*Math.sin(A.t*.07+e.ph))),
-    rad0=toonR(a)*rr,rmax=toonR(a)-er-4,[nx0,ny0,nr0]=nucC(),bx0=A.x+A.ox*.4,by0=A.y+A.oy*.4,nd=Math.hypot(bx0+Math.cos(a)*rad0-nx0,by0+Math.sin(a)*rad0-ny0),need=nr0*1.3+er+5,rad=nd<need?Math.min(Math.max(rad0,rmax),rad0+(need-nd)):rad0,x=bx0+Math.cos(a)*rad,y=by0+Math.sin(a)*rad;
+    x=e.wx+Math.sin(A.t*.26+e.ph)*s*.02,y=e.wy+Math.cos(A.t*.21+e.ph)*s*.02,a=Math.atan2(y-A.y,x-A.x);
    let la;const fo=(FT.on&&FT.near)||MU.tgt||(wnt>.1?MU.near:null);if(fo)la=Math.atan2(fo.y-y,fo.x-x);else if(ptr.down){const[wx,wy]=toW(ptr.x,ptr.y);la=Math.atan2(wy-y,wx-x)}else la=ma+Math.sin(A.t*.6+e.da)*.9;la+=e.lag*Math.sin(A.t*.4);
    const pr=er*(.6-.3*A.flinch+.1*h)*(1+.45*TSX.shi)*(1-.15*TSX.slo)*(1+.25*wE)*(1+.3*(S.over||0)),px=x+Math.cos(la)*er*.32,py=y+Math.sin(la)*er*.32;
    if(TSX.wr>.05){const wr=TSX.wr;g.save();g.globalAlpha=Math.min(1,wr*1.2);for(const[k,c,w2]of[[1.18,'rgba(120,80,140,.45)',er*.32],[1.42,'rgba(110,70,120,.3)',2]]){g.beginPath();g.arc(x,y+er*.12,er*k,Math.PI*.12,Math.PI*.88);g.strokeStyle=c;g.lineWidth=w2*(.6+.4*wr);g.lineCap='round';g.stroke()}g.restore()}
