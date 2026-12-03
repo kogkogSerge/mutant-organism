@@ -432,7 +432,7 @@ function camFollow(){const ck=swimOn()?.045:.025,cx=W/2,cy=(H+90)/2;let dx=(cx-A
  const mv=o=>{if(o&&o.x!==undefined){o.x+=dx;o.y+=dy}};
  A.x+=dx;A.y+=dy;CAM.x+=dx;CAM.y+=dy;fightShift(dx,dy);
  [SP.c,SP.inr,SP.cv,...SP.w,...SP.m].forEach(mv);A.pods.forEach(p=>{mv(p.sa);mv(p.sb)});A.vac.forEach(v=>mv(v.s));
- if(typeof MU!=='undefined'&&MU.dau)mv(MU.dau);prey.forEach(mv);A.burns.forEach(mv);(A.pores||[]).forEach(mv);A.drops.forEach(mv);E.sand.forEach(mv);E.bub.forEach(mv);
+ if(typeof MU!=='undefined'&&MU.dau)mv(MU.dau);if(typeof MU!=='undefined'&&MU.kids)MU.kids.forEach(mv);prey.forEach(mv);A.burns.forEach(mv);(A.pores||[]).forEach(mv);A.drops.forEach(mv);E.sand.forEach(mv);E.bub.forEach(mv);
  for(const f of flash){f[0]+=dx;f[1]+=dy}
  for(const c of E.cur){c.x0+=dx;c.y+=dy;if(c.x0>W+20)c.x0-=W+c.len+40;if(c.x0+c.len<-20)c.x0+=W+c.len+40;if(c.y<-30)c.y+=H+60;if(c.y>H+30)c.y-=H+60}
  for(const a of E.alg){a.x+=dx;a.y+=dy;let sx=0,sy=0;const m=a.len+30,[x0,y0,x1,y1]=VB();if(a.x<x0-m)sx=x1-x0+2*m;if(a.x>x1+m)sx=-(x1-x0+2*m);if(a.y<y0-m)sy=y1-y0+2*m;if(a.y>y1+m)sy=-(y1-y0+2*m);a.x+=sx;a.y+=sy;
@@ -477,7 +477,9 @@ function update(dt){
  {const E=energy(),ok=SND.bal>.55&&E>.4&&E<1.05;if(!(MU.splitT>0)&&!MU.divHold)S.div=Math.max(0,Math.min(1,(S.div||0)+dt*(ok?1/150:-1/400)));
   if(S.div>=1&&!(MU.splitT>0))MU.splitT=3.2;if(MU.splitT>0){MU.splitT-=dt;if(MU.splitT<1.6&&!MU.strain){MU.strain=1;stretchSnd(MU.splitT,A.x)}if(MU.splitT<=0)divide()}else MU.strain=0;
   if(MU.party){MU.party.t+=dt;if(MU.party.t>MU.party.dur)MU.party=null}
-  if(MU.dau){const d=MU.dau;d.x+=d.vx;d.y+=d.vy;d.vx*=.985;d.vy*=.985;d.rot+=d.vr;d.life-=dt/9;if(d.life<=0)MU.dau=null}}
+  if(MU.dau){const d=MU.dau;d.x+=d.vx;d.y+=d.vy;d.vx*=.985;d.vy*=.985;d.rot+=d.vr;
+   if(bowlOn()){d.age=(d.age||0)+dt;if(d.age>2.5){kidAdopt(d);MU.dau=null}}else{d.life-=dt/9;if(d.life<=0)MU.dau=null}}}
+  kidsUpdate(dt);
  if(MU.holdNorm){const tg={'палочка':12,'жгутиконосец':12,'диатомея':16};for(const k in tg){const have=A.res.filter(q=>q.k===k&&!q.go);
    if(have.length<tg[k]){const a=R(0,TAU),d=Math.sqrt(Math.random())*S.size*.5;A.res.push({rx:Math.cos(a)*d,ry:Math.sin(a)*d,vx:0,vy:0,k,life:1})}
    else if(have.length>tg[k]+2){const q=have[0];A.res.splice(A.res.indexOf(q),1)}}
@@ -840,8 +842,8 @@ function partyMusic(x=W/2){if(!ac||muted)return;const st=.115,ns=(S.notes&&S.not
  at(23,()=>magicSnd())}
 // деление: дочка (снимок организма) уплывает и тает, а мы ведём вторую половинку — новое поколение с унаследованной мелодией
 function divide(){MU.splitT=0;MU.strain=0;const ma=MU.mouthA??0,ux=Math.cos(ma),uy=Math.sin(ma),R0=(MU.mR||S.size);
- MU.dau={x:A.x-ux*R0*.7,y:A.y-uy*R0*.7,r:S.size*.78,vx:-ux*1.8+R(-.3,.3),vy:-uy*1.8+R(-.3,.3),life:1,rot:ma+Math.PI,vr:R(-.003,.003),ph:R(0,9),bl:0,bt:R(1,3),snap:1};
- const par=S;S=fresh(par);S.div=0;S.fed=par.fed;S.over=0;S.rv=par.rv?par.rv.map(v=>Math.round(v/2)):undefined;S.eaten=0;
+ MU.dau={ima:ma,x:A.x-ux*R0*.7,y:A.y-uy*R0*.7,r:S.size*.78,vx:-ux*1.8+R(-.3,.3),vy:-uy*1.8+R(-.3,.3),life:1,rot:ma+Math.PI,vr:R(-.003,.003),ph:R(0,9),bl:0,bt:R(1,3),snap:1};
+ const par=S;S=fresh(par);S.kids=par.kids;S.div=0;S.fed=par.fed;S.over=0;S.rv=par.rv?par.rv.map(v=>Math.round(v/2)):undefined;S.eaten=0;
  A.res=A.res.filter((_,i)=>i%2===0);if(MU.gas)MU.gas.length=0;MU.big=null;MU.birth=1;A.mvx+=ux*1.6;A.mvy+=uy*1.6;S.size=62*.62;bodyVol(-.12);kick(3);save();
  chpok(A.x);setTimeout(()=>blup(A.x,.05),120);MU.party={t:0,dur:3.2,last:-1,rings:[]};partyMusic(A.x)}
 function fart(){const pa=procT()[4],ma=MU.mouthA??pa+Math.PI,sac=(MU.gas||[]).filter(q=>!q.go&&q.inSac),big=MU.big&&!MU.big.go&&MU.big.vol>0;
@@ -1393,9 +1395,40 @@ function drawDauPre(){const d=MU.dau;if(!d||!d.snap||!TOON)return;d.snap=0;
   const[zcx,zcy]=ZC(),sx=zcx+(A.x-zcx)*ZM,sy=zcy+(A.y-zcy)*ZM,r=S.size*3*ZM,c2=document.createElement('canvas');c2.width=c2.height=Math.round(r*2*D);
   c2.getContext('2d').drawImage(c,(sx-r)*D,(sy-r)*D,r*2*D,r*2*D,0,0,c2.width,c2.height);d.img=c2;d.ir=r/ZM*.64;d.rot0=0}catch(_){}} // тело на снимке ещё полного размера — рисуем копию в размер нашей половинки
 // дочка: маленький мутант-кругляш — кожа со щетинками, два глаза, фиолетовое ядро, ротик; уплывает и тает
-function drawDau(){const d=MU.dau;if(!d)return;const al=Math.max(0,Math.min(1,d.life*2.5));
- if(d.img){const[zcx,zcy]=ZC();g.save();g.globalAlpha=al;g.translate(zcx,zcy);g.scale(ZM,ZM);g.translate(-zcx,-zcy);g.translate(d.x,d.y);g.rotate(Math.sin(A.t*.8+d.ph)*.08+d.rot-d.rot0);const k=1+.03*Math.sin(A.t*3+d.ph);g.drawImage(d.img,-d.ir*k,-d.ir*k,d.ir*2*k,d.ir*2*k);g.restore();return}
- g.save();g.globalAlpha=al;
+
+// ===== дочки в аквариуме: живут сами — ищут еду (общую на всех), едят, голодают; без сил тонут, долго без еды — умирают.
+// друг друга не едят (амёбы своего вида обычно не охотятся друг на друга). Хранятся в S.kids (без картинки — тогда рисуются кругляшом)
+const KHUNG=240000,KDIE=90000;
+function kidAdopt(d){MU.kids=MU.kids||[];const k=Object.assign(d,{r0:d.r,life:1,fed:Date.now(),born:Date.now(),hd:Math.atan2(d.vy,d.vx),gen:(S.gen||1)});MU.kids.push(k);
+ while(MU.kids.length>8){const o=MU.kids.reduce((a,b)=>a.fed<b.fed?a:b);o.dead=o.dead||1}kidsSave()}
+function kidsSave(){const B=bowlGeo();S.kids=(MU.kids||[]).filter(k=>!k.dead).map(k=>({x:k.x-B.x,y:k.y-B.y,r:k.r,fed:k.fed,born:k.born,ph:k.ph,gen:k.gen}));save()}
+function kidsUpdate(dt){if(MU.kidsOwner!==S){MU.kidsOwner=S;if(!S.kids)MU.kids=[];else if(!MU.kids||!MU.kids.length){const B=bowlGeo();MU.kids=S.kids.map(k=>({...k,x:B.x+k.x,y:B.y+k.y,vx:0,vy:0,rot:R(0,TAU),hd:R(0,TAU),life:1,bl:0,bt:R(1,3)}))}}
+ if(!bowlOn()||!MU.kids||!MU.kids.length)return;const B=bowlGeo(),now=Date.now();
+ for(const k of MU.kids){const hun=Math.min(1,(now-k.fed)/KHUNG),en=1-hun;
+  if(k.dead){k.life-=dt/4;k.vy+=.02;k.vx*=.95;k.x+=k.vx;k.y+=k.vy;continue}
+  if(now-k.fed>KHUNG+KDIE){k.dead=1;thud(.06,k.x,60);continue}
+  if(en>.03){ // плывёт к ближайшей свободной еде, иначе бродит
+   let t=null,bd=1e9;for(const p of prey){if(!freeP(p)||p.fall)continue;const d=Math.hypot(p.x-k.x,p.y-k.y);if(d<bd){bd=d;t=p}}
+   const want=t?Math.atan2(t.y-k.y,t.x-k.x):(k.hd+R(-.05,.05)+Math.sin(A.t*.3+k.ph)*.01);k.hd+=angD(want,k.hd)*.04;
+   const sp=(t?1.3:.45)*(.5+.5*en);k.vx+=(Math.cos(k.hd)*sp-k.vx)*.03;k.vy+=(Math.sin(k.hd)*sp-k.vy)*.03;
+   if(t&&bd<k.r*.95){prey.splice(prey.indexOf(t),1);k.fed=now;k.chomp=1;chap();k.r=Math.min(S.size*.95,k.r*1.03);kidsSave()}}
+  else{k.vy+=.025;k.vx*=.97} // без сил — оседает на дно
+  k.vx*=.99;k.vy*=.99;k.x+=k.vx;k.y+=k.vy;k.chomp=(k.chomp||0)*.9;
+  // не залезают на главную клетку и друг на друга
+  {const dx=k.x-A.x,dy=k.y-A.y,d=Math.hypot(dx,dy)||1,m=k.r+S.size*1.05-d;if(m>0){k.x+=dx/d*m*.15;k.y+=dy/d*m*.15;A.mvx-=dx/d*m*.004;A.mvy-=dy/d*m*.004}}
+  for(const o of MU.kids)if(o!==k&&!o.dead){const dx=k.x-o.x,dy=k.y-o.y,d=Math.hypot(dx,dy)||1,m=k.r+o.r-d;if(m>0){k.x+=dx/d*m*.1;k.y+=dy/d*m*.1}}
+  // стекло, дно, поверхность
+  {const dx=k.x-B.x,dy=k.y-B.y,d=Math.hypot(dx,dy)||1,lim=B.r-k.r*1.15-8;if(d>lim){k.x=B.x+dx/d*lim;k.y=B.y+dy/d*lim;const vn=(k.vx*dx+k.vy*dy)/d;if(vn>0){k.vx-=dx/d*vn;k.vy-=dy/d*vn}k.hd+=Math.PI*.02}}
+  if(k.y>B.sand-k.r){k.y=B.sand-k.r;if(k.vy>0)k.vy=0}if(k.y<B.top+k.r){k.y=B.top+k.r;if(k.vy<0)k.vy=0}
+  // поворачивается ртом по ходу
+  {const tgt=k.img?Math.atan2(k.vy,k.vx)-(k.ima||0):Math.atan2(k.vy,k.vx);if(Math.hypot(k.vx,k.vy)>.15)k.rot+=angD(tgt,k.rot)*.03;k.vr=0}
+  k.starve=hun>=1?Math.min(1,(now-k.fed-KHUNG)/KDIE):0}
+ MU.kids=MU.kids.filter(k=>!k.dead||k.life>0);
+ MU.kidT=(MU.kidT||0)+dt;if(MU.kidT>4){MU.kidT=0;kidsSave()}}
+function drawKids(){if(!bowlOn()||!MU.kids)return;for(const k of MU.kids){const L=k.life;k.life=Math.min(1,k.life)*(k.starve?1-.45*k.starve:1);drawDau(k);k.life=L}}
+function drawDau(d0){const d=d0||MU.dau;if(!d)return;const al=Math.max(0,Math.min(1,d.life*2.5));
+ if(d.img){const[zcx,zcy]=ZC();g.save();g.globalAlpha=al;g.translate(zcx,zcy);g.scale(ZM,ZM);g.translate(-zcx,-zcy);g.translate(d.x,d.y);g.rotate(Math.sin(A.t*.8+d.ph)*.08+d.rot-d.rot0);const k=(1+.03*Math.sin(A.t*3+d.ph))*(d.r0?d.r/d.r0:1);g.drawImage(d.img,-d.ir*k,-d.ir*k,d.ir*2*k,d.ir*2*k);g.restore();return}
+ g.save();g.globalAlpha=al;{const[zcx,zcy]=ZC();g.translate(zcx,zcy);g.scale(ZM,ZM);g.translate(-zcx,-zcy)}
  const r=d.r*(.92+.08*Math.sin(A.t*3+d.ph)),P=[];for(let i=0;i<40;i++){const a=i/40*TAU,rr=r*(1+.06*Math.sin(3*a+d.ph+A.t)+.03*Math.sin(5*a-A.t));P.push([d.x+Math.cos(a)*rr,d.y+Math.sin(a)*rr])}
  if(TOON){g.beginPath();for(let i=0;i<40;i+=2){const a=i/40*TAU,rr=r*1.02;g.moveTo(d.x+Math.cos(a)*rr,d.y+Math.sin(a)*rr);g.lineTo(d.x+Math.cos(a+.2*Math.sin(A.t*6+i))*(rr+8),d.y+Math.sin(a+.2*Math.sin(A.t*6+i))*(rr+8))}g.strokeStyle=MK;g.lineWidth=2.4;g.lineCap='round';g.stroke();
   mk(P,{closed:true,fill:FLESH,tex:.8,tx:d.x,ty:d.y,w:3.2,j:.8,seed:701});
@@ -1440,7 +1473,7 @@ function drawParty(){const P=MU.party;if(!P)return;const d=MU.dau,C=[[A.x,A.y,S.
    c=`hsl(${RBW[Math.round(b/.3)%RBW.length]},${TOON?80:65}%,${TOON?62:58}%)`,w=TOON?5:3;g.globalAlpha=al*(TOON?.7:.5);
   if(TOON)mk(ring(cx,cy,r),{c,w,closed:true,j:.8,seed:31+b*13,streak:false});else{g.beginPath();g.arc(cx,cy,r,0,TAU);g.strokeStyle=c;g.lineWidth=w;g.stroke()}});
  g.restore();g.globalAlpha=1;P.rings=P.rings.filter(b=>P.t-b<life)}
-function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;update(dt);mutUpdate(dt);fightUpdate(dt);drawDauPre();if(TOON){const sk=FT.shake*7;g.save();if(sk>.2)g.translate(R(-sk,sk),R(-sk,sk));toonDraw(dt);fightDraw();bowlFront();g.restore();if(swimOn()){if(!FT.on)swimHints();swimJoy()}drawDau();drawParty();toonInfo(dt)}else{draw();mutDraw();drawDau();drawParty();drawInfo(dt)}requestAnimationFrame(loop)}requestAnimationFrame(loop);
+function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;update(dt);mutUpdate(dt);fightUpdate(dt);drawDauPre();if(TOON){const sk=FT.shake*7;g.save();if(sk>.2)g.translate(R(-sk,sk),R(-sk,sk));toonDraw(dt);fightDraw();bowlFront();g.restore();if(swimOn()){if(!FT.on)swimHints();swimJoy()}drawKids();drawDau();drawParty();toonInfo(dt)}else{draw();mutDraw();drawDau();drawParty();drawInfo(dt)}requestAnimationFrame(loop)}requestAnimationFrame(loop);
 
 // звук включается от первого касания экрана или любой кнопки (браузеры не дают играть звук без жеста)
 {const wake=()=>{if(!ac){try{initAudio()}catch(_){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{})};['pointerdown','keydown','touchstart'].forEach(ev=>addEventListener(ev,wake,{capture:true,passive:true}))}
