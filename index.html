@@ -1111,8 +1111,9 @@ function toonDraw(dt){
    q.x=x;q.y=y;g.fillRect(x-.8,y-.8,1.6,1.6)}
   g.restore();
   // карман рта: тёмная задняя стенка, внизу язык
-  {const PK=[TB.Wp(TB.Lt,-TB.hO),...TB.POCK,TB.Wp(TB.Lt,TB.hO)];if(TB.hO>1.5){mk(PK,{closed:true,fill:'#8a6580',c:null,j:.5,seed:90});
-   g.save();mpath(PK,true);g.clip();mc(...TB.Wp(TB.cu-TB.ru*.55,-TB.rv*.25),TB.ru*.35,{ry:TB.rv*.5,rot:TSX.ma,fill:'rgba(243,154,171,.7)',c:null,seed:91});g.restore()}}
+  TSX.skin=mixC(mixC(mixC('#ee9147','#e27f36',TSX.fk),'#c8403f',TSX.shi*.5),'#8a827b',TSX.thin*.9);TSX.skinD=mixC(TSX.skin,'#3a1608',.42); // цвет кожи — от него рот и попа
+  {const PK=[TB.Wp(TB.Lt,-TB.hO),...TB.POCK,TB.Wp(TB.Lt,TB.hO)];if(TB.hO>1.5){mk(PK,{closed:true,fill:mixC(TSX.skin,'#4a1c0c',.5),c:null,j:.5,seed:90});
+   g.save();mpath(PK,true);g.clip();mc(...TB.Wp(TB.cu-TB.ru*.55,-TB.rv*.25),TB.ru*.35,{ry:TB.rv*.5,rot:TSX.ma,fill:mixC(TSX.skin,'#ffb0a0',.45),c:null,seed:91});g.restore()}}
   // проглатываемая еда идёт ПОД линией рта: в кармане и дальше в теле, уже с мягким цветным контуром;
   // к концу глотка вокруг неё собирается пузырь — будущая пищеварительная вакуоль
   {const gp=prey.filter(p=>p.gulp!==undefined);if(gp.length){const PK=[TB.Wp(TB.Lt,-TB.hO),...TB.POCK,TB.Wp(TB.Lt,TB.hO)];
@@ -1126,7 +1127,7 @@ function toonDraw(dt){
   // перебор сахара: на коже розово-красные пятна-раздражения
   if(TSX.shi>.05){g.save();mpath(BP,true);g.clip();for(let k=0;k<6;k++){const a=k*1.7+.9+(A.rot||0),[x,y]=shapePt(a),r=s*(.25+.1*(k%3))*TSX.shi,gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,`rgba(232,72,96,${.45*TSX.shi})`);gr.addColorStop(1,'rgba(232,72,96,0)');g.fillStyle=gr;g.beginPath();g.arc(x,y,r,0,TAU);g.fill()}g.restore()}
   if(TSX.plo<.95){g.globalAlpha=1-TSX.plo;for(let k=0;k<14;k++){const a=k*2.399+(A.rot||0);if(Math.abs(angD(a,TSX.ma))<TB.w0+.2)continue;const[x,y]=shapePt(a),f=.9-.05*(k%3);dot(A.x+(x-A.x)*f,A.y+(y-A.y)*f,1.7+.5*(k%2),'#8a52f0')}g.globalAlpha=1} // белки, вкраплённые в мембрану
-  {const cw=3.8*(1-.45*TSX.plo)*(1+.25*TSX.phi),CP=mk(BP,{closed:true,w:cw,j:.9*(1-.8*TSX.bal),seed:2,c:mixC(mixC(mixC('#ee9147','#e27f36',TSX.fk),'#c8403f',TSX.shi*.5),'#8a827b',TSX.thin*.9)});membPulse(CP,cw*.6);
+  {const cw=3.8*(1-.45*TSX.plo)*(1+.25*TSX.phi),CP=mk(BP,{closed:true,w:cw,j:.9*(1-.8*TSX.bal),seed:2,c:TSX.skin});membPulse(CP,cw*.6);
    // перегрев: контур краснеет и вспыхивает с каждой волной
    {const hk=Math.min(1,(MU.heat||0)*.7+(MU.redP||0)*(MU.heat||0)*.6);if(hk>.03){g.globalAlpha=hk;mpath(CP,true);g.strokeStyle=(S.over||0)>TSX.shi?'#d0204a':'#e8406e';g.lineWidth=cw*(.85+.4*(MU.redP||0));g.lineJoin='round';g.stroke();g.globalAlpha=1}}}
   // избыток белка: шипы-наросты по коже
@@ -1197,11 +1198,11 @@ function toonDraw(dt){
   drawWaves();
   // ПОПА: сама мембрана образует две ягодицы со щелью; чуть выше — мешок, где копятся бурые комки
   {const[,,,,a,sr]=procT(),sf=MU.sac||0,op=MU.proct||0,[hx,hy]=shapePt(a),ux=Math.cos(a),uy=Math.sin(a),G=sacGeom(TB),ix=G.x,iy=G.y,RR=G.R;
-   mk([[hx,hy],[hx-ux*s*.08,hy-uy*s*.08],[ix+ux*RR,iy+uy*RR]],{w:2.6,j:.4,seed:73,streak:false});
-   mc(ix,iy,RR,{fill:`rgba(176,122,74,${.3+sf*.4})`,c:'#6b3f22',w:2,seed:70,streak:false});
-   for(let i=0,n=Math.round(sf*9);i<n;i++){const an=i*2.399+A.t*.2,rr=Math.sqrt((i+.5)/9)*RR*.7;dot(ix+Math.cos(an)*rr,iy+Math.sin(an)*rr,2,'#7a4a26')}
+   mk([[hx,hy],[hx-ux*s*.08,hy-uy*s*.08],[ix+ux*RR,iy+uy*RR]],{w:2.6,j:.4,seed:73,streak:false,c:TSX.skinD});
+   {const sk=TSX.skin,h2=k=>parseInt(sk.slice(k,k+2),16);mc(ix,iy,RR,{fill:`rgba(${h2(1)},${h2(3)},${h2(5)},${.25+sf*.35})`,c:TSX.skinD,w:2,seed:70,streak:false})}
+   for(let i=0,n=Math.round(sf*9);i<n;i++){const an=i*2.399+A.t*.2,rr=Math.sqrt((i+.5)/9)*RR*.7;dot(ix+Math.cos(an)*rr,iy+Math.sin(an)*rr,2,mixC(TSX.skin,'#3a1608',.55))}
    for(const q of(MU.gas||[])){const x=A.x+q.rx,y=A.y+q.ry;mc(x,y,q.r,{fill:'rgba(255,255,255,.65)',c:'rgba(79,151,227,.85)',w:1.4,streak:false,seed:q.R*7});dot(x-q.r*.35,y-q.r*.35,q.r*.22,'#fff')}
-   if(op>.05)dot(hx-ux*2,hy-uy*2,op*4,'#4e2a14');
+   if(op>.05)dot(hx-ux*2,hy-uy*2,op*4,mixC(TSX.skin,'#2a0e04',.6));
    if(sf>.45){g.globalAlpha=Math.min(1,(sf-.45)*2.5)*.8;for(const k of[-1,0,1]){const ba=a+k*.3,P=[];for(let j=0;j<=6;j++){const d=Math.hypot(hx-A.x,hy-A.y)+s*.2+j*4+((A.t*8)%4),w2=Math.sin(j*1.3-A.t*4)*3;P.push([A.x+Math.cos(ba)*d-Math.sin(ba)*w2,A.y+Math.sin(ba)*d+Math.cos(ba)*w2])}
     mk(P,{c:'#7fae3a',w:2,j:.4,seed:74+k,streak:false})}g.globalAlpha=1}}
   // ГЛАЗА: разного размера, с прожилками; моргают невпопад, при испуге зрачки сжимаются, голодная — веки тяжелеют
