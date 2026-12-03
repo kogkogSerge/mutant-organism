@@ -1143,7 +1143,8 @@ function toonDraw(dt){
   // тело: заливка маркером, тень-полумесяц, блик, прожилки, крапинки
   const BP=TB.BP;
   if(TSX.plo>.05){g.globalAlpha=1-.4*TSX.plo}
-  mk(BP,{closed:true,c:null,fill:mixC(mixC(mixC(mixC(mixC(FLESH,'#fde39c',.3),'#d3cfc8',TSX.thin*.85),'#d9d4cc',TSX.slo*.85),'#fbc4c0',TSX.shi*.6),'#fff3e6',TSX.plo*.5),tex:1-.6*TSX.plo,tx:A.x,ty:A.y,j:.5*(1-.8*TSX.bal),seed:1});g.globalAlpha=1;
+  TSX.flesh=mixC(mixC(mixC(mixC(mixC(FLESH,'#fde39c',.3),'#d3cfc8',TSX.thin*.85),'#d9d4cc',TSX.slo*.85),'#fbc4c0',TSX.shi*.6),'#fff3e6',TSX.plo*.5);
+  mk(BP,{closed:true,c:null,fill:TSX.flesh,tex:1-.6*TSX.plo,tx:A.x,ty:A.y,j:.5*(1-.8*TSX.bal),seed:1});g.globalAlpha=1;
   g.save();mpath(BP,true);g.clip();
   {const k=TSX.slo,cx=A.x-s*.2,cy=A.y-s*.24,col=`${Math.round(232-82*k)},${Math.round(140+5*k)},${Math.round(95+40*k)}`,gr=g.createRadialGradient(cx,cy,s*.8,cx,cy,s*1.45); // тень по краю — мягкий размытый переход
    gr.addColorStop(0,`rgba(${col},0)`);gr.addColorStop(.45,`rgba(${col},.2)`);gr.addColorStop(1,`rgba(${col},.4)`);g.fillStyle=gr;g.fillRect(A.x-s*4,A.y-s*4,s*8,s*8)}
@@ -1306,9 +1307,9 @@ function toonDraw(dt){
    for(const[va,vl,vb]of e.vn){const P=[];for(let k=0;k<=4;k++){const t=k/4,rr=er*(1-vl*t);P.push([x+Math.cos(va+vb*t)*rr,y+Math.sin(va+vb*t)*rr])}mk(P,{c:VEIN,w:1,j:.3,streak:false,seed:va})}
    mc(px,py,pr,{fill:MK,c:null,seed:120+e.da});dot(px-pr*.35,py-pr*.38,pr*.3,'#fff');dot(px+pr*.3,py+pr*.3,pr*.12,'rgba(255,255,255,.8)');
    const lid=Math.min(1,Math.max(e.bl,(h>.55?(h-.55)*(e.lag?1.6:1.1):0)*(1-.9*wE),TSX.slo*.5*(1-.9*wE),(1-strg)*.5*wnt)); // нет сил — глаза полуприкрыты, зрачки всё равно ползут к еде
-   if(lid>.03){g.save();g.beginPath();g.arc(x,y,er+1,0,TAU);g.clip();const ly=y-er+2*er*lid;g.beginPath();g.rect(x-er-2,y-er-2,er*2+4,ly-(y-er)+2);g.fillStyle=FLESH;g.fill();g.restore();
-    const hw=Math.sqrt(Math.max(0,er*er-(ly-y)**2));mk([[x-hw,ly],[x,ly+1.5],[x+hw,ly]],{w:2.4,j:.3,seed:130,streak:false});
-    g.beginPath();for(const k of[-.5,0,.5]){g.moveTo(x+k*hw,ly+1);g.lineTo(x+k*hw*1.3,ly+5)}g.strokeStyle=MK;g.lineWidth=1.4;g.stroke()}
+   if(lid>.03){g.save();g.beginPath();g.arc(x,y,er+1,0,TAU);g.clip();const ly=y-er+2*er*lid;g.beginPath();g.rect(x-er-2,y-er-2,er*2+4,ly-(y-er)+2);g.fillStyle=TSX.flesh||FLESH;g.fill();g.restore();
+    const hw=Math.sqrt(Math.max(0,er*er-(ly-y)**2));mk([[x-hw,ly],[x,ly+1.5],[x+hw,ly]],{w:2.4,j:.3,seed:130,streak:false,c:mixC(TSX.skin,'#3a1608',.3)});
+    g.beginPath();for(const k of[-.5,0,.5]){g.moveTo(x+k*hw,ly+1);g.lineTo(x+k*hw*1.3,ly+5)}g.strokeStyle=mixC(TSX.skin,'#3a1608',.3);g.lineWidth=1.4;g.stroke()}
    mc(x,y,er,{w:2.8,seed:140+e.da,c:mixC(TSX.skin,'#3a1608',.3)})}
   // глаза дочки: перед делением в задней половине (она уплывёт) прорастают два новых глаза — сначала точки, потом раскрываются
   if(TSX.dv>.2){const gr=Math.min(1,(TSX.dv-.2)/.55),[nx0,ny0,nr0]=nucC();MU.bud=MU.bud||{bl:0,bt:1};MU.bud.bt-=dt;if(MU.bud.bt<0){MU.bud.bl=1;MU.bud.bt=R(1.5,4)}MU.bud.bl*=.8;
@@ -1317,7 +1318,7 @@ function toonDraw(dt){
     if(er<1)continue;mc(x,y,er,{fill:'#fffaf0',c:null,seed:150+da});const la=ma+Math.PI+Math.sin(A.t*.7+da)*.8,pr=er*.58*Math.min(1,gr*1.4);
     if(gr>.25){mc(x+Math.cos(la)*er*.3,y+Math.sin(la)*er*.3,pr,{fill:MK,c:null,seed:151+da});dot(x+Math.cos(la)*er*.3-pr*.35,y+Math.sin(la)*er*.3-pr*.38,pr*.3,'#fff')}
     const lid=Math.max(MU.bud.bl,1-Math.min(1,gr*1.6)); // сначала зажмурены, раскрываются по мере роста
-    if(lid>.03){g.save();g.beginPath();g.arc(x,y,er+1,0,TAU);g.clip();g.fillStyle=mixC(FLESH,TSX.skin||'#ee9147',.15);g.fillRect(x-er-2,y-er-2,er*2+4,2*er*lid+2);g.restore()}
+    if(lid>.03){g.save();g.beginPath();g.arc(x,y,er+1,0,TAU);g.clip();g.fillStyle=TSX.flesh||FLESH;g.fillRect(x-er-2,y-er-2,er*2+4,2*er*lid+2);g.restore()}
     mc(x,y,er,{w:2.2,seed:152+da,c:mixC(TSX.skin||'#ee9147','#3a1608',.3),streak:false})}}
   // трихоцисты
   for(const t of MU.tri){const bx=A.x+Math.cos(t.a)*t.r,by=A.y+Math.sin(t.a)*t.r;g.globalAlpha=Math.max(0,t.life);mk([[bx+Math.cos(t.a)*t.l*.3,by+Math.sin(t.a)*t.l*.3],[bx+Math.cos(t.a)*t.l,by+Math.sin(t.a)*t.l]],{w:2,j:.4,streak:false});g.globalAlpha=1}
