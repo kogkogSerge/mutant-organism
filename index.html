@@ -1189,7 +1189,13 @@ function toonDraw(dt){
    // позыв: перед пуком попа дрожит, потом — выброс и рывок вперёд
    if(MU.urge>0){MU.urge-=dt;if(MU.urge<=0){MU.urge=0;fart()}}}
   if(TSX.dv>.15){const[nx0,ny0,nr0]=nucC(),ux=Math.cos(TSX.ma),uy=Math.sin(TSX.ma),R2=toonR(TSX.ma)*.42,x2=A.x+ux*R2,y2=A.y+uy*R2;g.globalAlpha=Math.min(1,(TSX.dv-.15)*2);
-   mc(x2,y2,nr0*1.2*Math.min(1,TSX.dv*1.5),{fill:'#f1e9ff',c:'#7d4fe0',w:3,seed:55,streak:false});g.globalAlpha=1}
+   const rn=nr0*1.2*Math.min(1,TSX.dv*1.5);mc(x2,y2,rn,{fill:'#f1e9ff',c:'#7d4fe0',w:3,seed:55,streak:false});
+   {const n=Math.max(1,S.notes.length),cp=Math.max(0,Math.min(1,(TSX.dv-.3)/.55))*n,P=[]; // гены копируются: бусины появляются по одной и встают на нить
+    for(let i=0;i<n;i++){const a=i/n*TAU+A.t*.25,rr=rn*.55;P.push([x2+Math.cos(a)*rr,y2+Math.sin(a)*rr])}
+    if(cp>1){g.globalAlpha=Math.min(1,(TSX.dv-.15)*2)*Math.min(1,(cp-1)/1.5);mk(P,{closed:cp>=n-.05,c:'rgba(125,79,224,.45)',w:1.3,j:.5,seed:56,streak:false})}
+    for(let i=0;i<n;i++){const gi=Math.max(0,Math.min(1,cp-i));if(gi<=0)break;const[bx,by]=P[i],sx=x2+(bx-x2)*gi,sy=y2+(by-y2)*gi;g.globalAlpha=Math.min(1,gi*1.5);
+     mc(sx,sy,(2.4+1.4*TSX.bal)*(.4+.6*gi),{fill:hsl2hex(i*360/n,.85,.58),c:null,seed:57+i,streak:false})}}
+   g.globalAlpha=1}
   // ядро: кольцо с бусинами-нотами
   {const pts=nucPts(),[,,nx,ny,nr]=pts[0];MU.nucGlow=(MU.nucGlow||0)*Math.pow(.3,dt);const ng=MU.nucGlow,vc=mixC(mixC('#aaa3b2','#7d4fe0',1-TSX.plo),'#c9a8ff',ng*.8);
    if(ng>.03){g.globalAlpha=Math.min(1,ng*1.2);mc(nx,ny,nr*1.3,{c:'#c9a8ff',w:10+ng*6,seed:58,streak:false});g.globalAlpha=1}
@@ -1213,7 +1219,8 @@ function toonDraw(dt){
   // глаза бродят по телу: угол u отсчитан от рта (0 и 2π — рот, туда не заходят), могут уплыть оба на спину или на один бок;
   // порядок по кругу сохраняется (сквозь друг друга не проходят), между соседями всегда зазор
   {const U0=.75,U1=TAU-.75,GAP=1.3,L=[...EYES].map(e=>{if(e.u===undefined)e.u=e.da<0?e.da+TAU:e.da;return e}).sort((a,b)=>a.u-b.u),n=L.length;
-   for(const e of L){e.wt=(e.wt??R(1,5))-dt;if(e.wt<0){e.wt=R(5,12);e.tg=R(U0,U1)}if(e.tg!==undefined)e.u+=(e.tg-e.u)*Math.min(1,dt*.18)}
+   if(TSX.dv>.1){L[0].tg=1.05;L[n-1].tg=TAU-1.05;for(const e of L)e.wt=R(3,6)} // делимся: свои глаза — поближе ко рту, к нашей половинке
+   for(const e of L){e.wt=(e.wt??R(1,5))-dt;if(e.wt<0){e.wt=R(5,12);e.tg=R(U0,U1)}if(TSX.dv>.1)e.u+=(e.tg-e.u)*Math.min(1,dt*.5);if(e.tg!==undefined)e.u+=(e.tg-e.u)*Math.min(1,dt*.18)}
    for(let it=0;it<3;it++){if(L[0].u<U0)L[0].u=U0;for(let i=1;i<n;i++)if(L[i].u<L[i-1].u+GAP)L[i].u=L[i-1].u+GAP;if(L[n-1].u>U1)L[n-1].u=U1;for(let i=n-2;i>=0;i--)if(L[i].u>L[i+1].u-GAP)L[i].u=L[i+1].u-GAP}
    for(let i=0;i<n;i++){const e=L[i];if(e.tg!==undefined){const lo=i?L[i-1].u+GAP:U0,hi=i<n-1?L[i+1].u-GAP:U1;if(lo<=hi)e.tg=Math.max(lo,Math.min(hi,e.tg))}}}
   for(const e of EYES){e.bt-=dt;if(e.bt<0){e.bl=1;e.bt=Math.random()<.2?.25:R(2,7)}e.bl*=.82;
@@ -1234,6 +1241,15 @@ function toonDraw(dt){
     const hw=Math.sqrt(Math.max(0,er*er-(ly-y)**2));mk([[x-hw,ly],[x,ly+1.5],[x+hw,ly]],{w:2.4,j:.3,seed:130,streak:false});
     g.beginPath();for(const k of[-.5,0,.5]){g.moveTo(x+k*hw,ly+1);g.lineTo(x+k*hw*1.3,ly+5)}g.strokeStyle=MK;g.lineWidth=1.4;g.stroke()}
    mc(x,y,er,{w:2.8,seed:140+e.da,c:mixC(TSX.skin,'#3a1608',.3)})}
+  // глаза дочки: перед делением в задней половине (она уплывёт) прорастают два новых глаза — сначала точки, потом раскрываются
+  if(TSX.dv>.2){const gr=Math.min(1,(TSX.dv-.2)/.55),[nx0,ny0,nr0]=nucC();MU.bud=MU.bud||{bl:0,bt:1};MU.bud.bt-=dt;if(MU.bud.bt<0){MU.bud.bl=1;MU.bud.bt=R(1.5,4)}MU.bud.bl*=.8;
+   for(const[da,sz]of[[.95,.21],[-.8,.16]]){const a=ma+Math.PI+da,er=s*sz*gr*(1+.06*Math.sin(A.t*4+da)),rmax=toonR(a)-er-5;let rad=Math.min(rmax,toonR(a)*.62),x=A.x+Math.cos(a)*rad,y=A.y+Math.sin(a)*rad;
+    const nd=Math.hypot(x-nx0,y-ny0),need=nr0*1.3+er+4;if(nd<need){rad=Math.min(rmax,rad+(need-nd));x=A.x+Math.cos(a)*rad;y=A.y+Math.sin(a)*rad}
+    if(er<1)continue;mc(x,y,er,{fill:'#fffaf0',c:null,seed:150+da});const la=ma+Math.PI+Math.sin(A.t*.7+da)*.8,pr=er*.58*Math.min(1,gr*1.4);
+    if(gr>.25){mc(x+Math.cos(la)*er*.3,y+Math.sin(la)*er*.3,pr,{fill:MK,c:null,seed:151+da});dot(x+Math.cos(la)*er*.3-pr*.35,y+Math.sin(la)*er*.3-pr*.38,pr*.3,'#fff')}
+    const lid=Math.max(MU.bud.bl,1-Math.min(1,gr*1.6)); // сначала зажмурены, раскрываются по мере роста
+    if(lid>.03){g.save();g.beginPath();g.arc(x,y,er+1,0,TAU);g.clip();g.fillStyle=mixC(FLESH,TSX.skin||'#ee9147',.15);g.fillRect(x-er-2,y-er-2,er*2+4,2*er*lid+2);g.restore()}
+    mc(x,y,er,{w:2.2,seed:152+da,c:mixC(TSX.skin||'#ee9147','#3a1608',.3),streak:false})}}
   // трихоцисты
   for(const t of MU.tri){const bx=A.x+Math.cos(t.a)*t.r,by=A.y+Math.sin(t.a)*t.r;g.globalAlpha=Math.max(0,t.life);mk([[bx+Math.cos(t.a)*t.l*.3,by+Math.sin(t.a)*t.l*.3],[bx+Math.cos(t.a)*t.l,by+Math.sin(t.a)*t.l]],{w:2,j:.4,streak:false});g.globalAlpha=1}
   for(const q of A.parts)if(q.hl>.05&&q.x)dot(q.x,q.y,1.5+q.hl*2,`rgba(217,69,95,${q.hl})`);
