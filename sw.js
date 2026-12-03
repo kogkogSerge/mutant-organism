@@ -1,5 +1,5 @@
 // Офлайн-режим: страница и иконки сохраняются на телефоне, приложение открывается без интернета.
-const CACHE = 'mutant-v38';
+const CACHE = 'mutant-v39';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

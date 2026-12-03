@@ -375,16 +375,23 @@ function nucPts(){const n=S.notes.length,[nx,ny,nr]=nucC();
  return S.notes.map((d,i)=>{const a=i/n*TAU-Math.PI/2+A.t*.12+(A.irot||0)+.16*Math.sin(A.t*.37+i*1.9),rr=nr*(.78+((((d%5)+5)%5)-2)*.025+.045*Math.sin(A.t*.5+i*2.3));return[nx+Math.cos(a)*rr,ny+Math.sin(a)*rr,nx,ny,nr,a,rr]})}
 let stamp=0;
 // камера плавно догоняет организм: сдвигаем на одну и ту же величину всё — его самого, его «желе», еду и среду
-function bowlKeep(){const B=bowlGeo(),s=S.size,lim=B.r-s*1.55,dx=A.x-B.x,dy=A.y-B.y,d=Math.hypot(dx,dy)||1;
- if(d>lim){const k=Math.min(1,(d-lim)/d*.35);A.x-=dx*k;A.y-=dy*k;const vn=(A.mvx*dx+A.mvy*dy)/d;if(vn>0){A.mvx-=dx/d*vn*1.6;A.mvy-=dy/d*vn*1.6}}
- if(A.y>B.sand-s*.95){A.y+=(B.sand-s*.95-A.y)*.35;if(A.mvy>0)A.mvy*=-.5}if(A.y<B.top+s*.9){A.y+=(B.top+s*.9-A.y)*.35;if(A.mvy<0)A.mvy*=-.5}
- for(const p of prey){if(p.gulp!==undefined||p.carry!==undefined||p.slide!==undefined||p.st!==undefined)continue;const ex=p.x-B.x,ey=p.y-B.y,ed=Math.hypot(ex,ey)||1,pl=B.r-10;
+function bowlKeep(){const B=bowlGeo(),s=S.size;
+ {let ex=0,nx=0,ny=0,low=-1e9,high=1e9;const tr=a=>TOON&&TBc?toonR(a):S.size*1.1;
+  for(let k=0;k<32;k++){const a=k/32*TAU,r=tr(a)+3,px=A.x+Math.cos(a)*r,py=A.y+Math.sin(a)*r,dx=px-B.x,dy=py-B.y,d=Math.hypot(dx,dy)||1,e=d-(B.r-9);if(e>ex){ex=e;nx=dx/d;ny=dy/d}if(py>low)low=py;if(py<high)high=py}
+  if(ex>0){A.x-=nx*ex*.8;A.y-=ny*ex*.8;const vn=A.mvx*nx+A.mvy*ny;if(vn>0){A.mvx-=nx*vn*1.5;A.mvy-=ny*vn*1.5}}
+  if(low>B.sand-2){A.y-=(low-B.sand+2)*.8;if(A.mvy>0)A.mvy*=-.4}
+  if(high<B.top+2){A.y+=(B.top+2-high)*.8;if(A.mvy<0)A.mvy*=-.4}}
+ for(const p of prey){if(p.gulp!==undefined||p.carry!==undefined||p.slide!==undefined||p.st!==undefined)continue;
+  if(p.fall){p.vx*=.6;p.vy=Math.min(9,(p.vy||0)+.55);if(p.y+p.vy>=B.top){p.fall=0;p.sink=1;p.vy*=.18;p.y=B.top+1;MU.spl=MU.spl||[];MU.spl.push({x:p.x,life:1});blup(p.x,.05);nz1(.08,{type:'highpass',f:2500,q:.7,vol:.03,pan:panX(p.x),wet:false})}continue}
+  if(p.sink>0){p.sink-=1/200;p.vy+=.03}
+  const ex=p.x-B.x,ey=p.y-B.y,ed=Math.hypot(ex,ey)||1,pl=B.r-10;
   if(ed>pl){p.x=B.x+ex/ed*pl;p.y=B.y+ey/ed*pl;const vn=(p.vx*ex+p.vy*ey)/ed;if(vn>0){p.vx-=ex/ed*vn*2;p.vy-=ey/ed*vn*2}}
   if(p.y>B.sand-6){p.y=B.sand-6;if(p.vy>0)p.vy*=-.5}if(p.y<B.top+6){p.y=B.top+6;if(p.vy<0)p.vy*=-.5}}}
 // задняя часть аквариума: вода, песок, водоросли
 function bowlBack(){const B=bowlGeo(),t=A.t;g.save();g.beginPath();g.arc(B.x,B.y,B.r,0,TAU);g.clip();
  g.fillStyle='rgba(120,190,235,.13)';g.fillRect(B.x-B.r,B.top,B.r*2,B.r*2);
  mk([[B.x-B.r,B.top],[B.x-B.r*.5,B.top+2*Math.sin(t*.8)],[B.x,B.top-1.5*Math.sin(t*.7+1)],[B.x+B.r*.5,B.top+2*Math.sin(t*.9+2)],[B.x+B.r,B.top]],{c:'rgba(90,160,215,.55)',w:2.2,j:.4,seed:801,streak:false}); // поверхность воды
+ if(MU.spl){for(const q of MU.spl){q.life-=1/60;const e=1-q.life;g.globalAlpha=Math.max(0,q.life)*.8;mk(ring(q.x,B.top,6+e*26,2+e*5),{closed:true,c:'rgba(90,160,215,.9)',w:1.8,j:.3,streak:false});g.globalAlpha=1}MU.spl=MU.spl.filter(q=>q.life>0)}
  const SP=[[B.x-B.r,B.y+B.r]];for(let i=0;i<=10;i++){const x=B.x-B.r+i/10*B.r*2;SP.push([x,B.sand+Math.sin(i*1.7)*5])}SP.push([B.x+B.r,B.y+B.r]);
  mk(SP,{closed:true,fill:'#f2d79c',c:null,j:.4,seed:802});mk(SP.slice(1,-1),{c:'#d8b26a',w:2.4,j:.5,seed:803,streak:false});
  for(let i=0;i<26;i++){const x=B.x-B.r*.9+((i*97)%100)/100*B.r*1.8,y=B.sand+10+((i*37)%100)/100*B.r*.3;dot(x,y,1.4+(i%3),i%4?'#c99a52':'#e8c27a')} // крупинки
@@ -497,7 +504,7 @@ function update(dt){
   // водоворот ресничек у рта затягивает добычу по спирали
   const m=mouth(),mx=p.x-m.ox,my=p.y-m.oy,md=Math.hypot(mx,my)||1,VR=S.size*2.2;
   if(md<VR){const k=1-md/VR;p.vx+=(-mx/md*.05-my/md*.07)*k;p.vy+=(-my/md*.05+mx/md*.07)*k;MU.vort=Math.max(MU.vort,k)}
-  p.vx*=.97;p.vy*=.97;p.x+=p.vx;p.y+=p.vy;if(!swimOn()){const M=30;if(p.x<-M)p.x+=W+2*M;if(p.x>W+M)p.x-=W+2*M;if(p.y<-M)p.y+=H+2*M;if(p.y>H+M)p.y-=H+2*M}
+  p.vx*=.97;p.vy*=.97;p.x+=p.vx;p.y+=p.vy;if(!swimOn()&&!bowlOn()){const M=30;if(p.x<-M)p.x+=W+2*M;if(p.x>W+M)p.x-=W+2*M;if(p.y<-M)p.y+=H+2*M;if(p.y>H+M)p.y-=H+2*M}
   if(md<12){p.gulp=0;bodyPush(MU.mouthA,3,.5);thud(.12,p.x,140);rustle(.5,.04,p.x,600,150);continue}
   if(TOON&&TBc){ // мульт: столкновение с нарисованным контуром (с губами), а не с невидимым полем
    const a=Math.atan2(p.y-A.y,p.x-A.x),dm=angD(a,MU.mouthA),d=Math.hypot(p.x-A.x,p.y-A.y);
@@ -1446,7 +1453,8 @@ cv.addEventListener('pointermove',e=>{if(!ptr.down)return;const now=performance.
  if(ptr.inside&&!ptr.drag&&Math.hypot(ptr.x-ptr.sx,ptr.y-ptr.sy)>(nearButt(ptr.sx,ptr.sy)?16:6)){ptr.drag=1;A.pods.forEach(p=>{if(!p.food)p.tl=0})}});
 const up=e=>{if(!ptr.down)return;ptr.down=0;
  if(swimOn()||ptr.steer){const mv=Math.hypot(ptr.x-ptr.sx,ptr.y-ptr.sy);ptr.steer=0;ptr.drag=0;ptr.vx=ptr.vy=0; // плавание: тап по телу — вздрогнуть
-  if(mv<6&&swimOn()&&ptr.inside)poke(...toW(ptr.x,ptr.y));return}if(ptr.drag){const k=.55,mx=8;A.mvx=Math.max(-mx,Math.min(mx,A.mvx*.5+(ptr.vx||0)*k));A.mvy=Math.max(-mx,Math.min(mx,A.mvy*.5+(ptr.vy||0)*k))}ptr.vx=ptr.vy=0;if(!ptr.drag){const[wx,wy]=toW(ptr.x,ptr.y);if(ptr.inside)poke(wx,wy);else addPrey(wx,wy,feedKind())}ptr.drag=0};
+  if(mv<6&&swimOn()&&ptr.inside)poke(...toW(ptr.x,ptr.y));return}if(ptr.drag){const k=.55,mx=8;A.mvx=Math.max(-mx,Math.min(mx,A.mvx*.5+(ptr.vx||0)*k));A.mvy=Math.max(-mx,Math.min(mx,A.mvy*.5+(ptr.vy||0)*k))}ptr.vx=ptr.vy=0;if(!ptr.drag){const[wx,wy]=toW(ptr.x,ptr.y);if(ptr.inside)poke(wx,wy);else{addPrey(wx,wy,feedKind());
+  if(bowlOn()){const B=bowlGeo();if(wy<B.top){const q=prey[prey.length-1],ox=Math.sin(B.op)*B.r-10;q.x=Math.max(B.x-ox,Math.min(B.x+ox,wx));q.fall=1;q.vx=0;q.vy=0}}}}ptr.drag=0}; // тап над водой — корм падает в аквариум
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 // ---------- режим «плавать»: карта с едой ----------
 // предельная скорость: сахар даёт силы жгутику, лишний жир утяжеляет, перебор энергии разгоняет
