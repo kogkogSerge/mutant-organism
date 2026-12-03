@@ -1143,7 +1143,7 @@ function toonDraw(dt){
    const ph=TSX.phi,bw=Math.min(s2*.11,TB.rv*.9)*(1+.12*Math.sin(k*2.7+sd))*(1-tf)*(1+.5*ph),hh=Math.min(bw*.85,TB.rv*.75)*(1+.6*ph),P=[];
    // много белка: полукруглые зубы вытягиваются в острые клыки с вогнутыми боками
    for(let q=0;q<=12;q++){const f=Math.PI*q/12,x=Math.cos(f),pr=Math.sin(f)*(1-ph)+Math.pow(1-Math.abs(x),1.7)*ph;P.push(TB.Wp(pu+tu*x*bw/2+nu*pr*hh,pv+tv*x*bw/2+nv*pr*hh))}
-   mk(P,{closed:true,fill:k===1&&sd<0?mixC('#efe0a8','#8a6a2a',TSX.shi*.6):mixC('#fffaf0',(k+sd)%2?'#e3c45a':'#fffaf0',TSX.shi*.8),w:1.5,j:.3,seed:120+k+sd*5,streak:false})}}
+   mk(P,{closed:true,fill:k===1&&sd<0?mixC('#efe0a8','#8a6a2a',TSX.shi*.6):mixC('#fffaf0',(k+sd)%2?'#e3c45a':'#fffaf0',TSX.shi*.8),w:1.5,j:.3,seed:120+k+sd*5,streak:false,c:mixC(TSX.skin||'#ee9147','#4a1c0c',.5)})}}
   // бородавки с волосками и прыщик
   for(const wt of WARTS){const a=wt.a+(A.rot||0),r=toonR(a),x=A.x+Math.cos(a)*(r-1),y=A.y+Math.sin(a)*(r-1),z=s*wt.s;
    mc(x,y,z,{fill:mixC(TSX.skin||'#ee9147','#ffffff',.35),c:TSX.skin||'#ee9147',w:2.2,seed:wt.a});if(wt.pimple){dot(x,y,z*.45,'#f6e27a');dot(x-z*.15,y-z*.15,z*.15,'#fff')}
