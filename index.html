@@ -367,7 +367,9 @@ function clock(dt){
 // ---------- жизнь ----------
 const vacStep=v=>{v.s=v.s||{};if(v.out){const P=procT(),pa=Math.atan2(P[3]-A.y,P[2]-A.x),pd=Math.hypot(P[2]-A.x,P[3]-A.y)/S.size;v.oa=v.oa??pa;v.od=v.od??pd;
   let da=pa-v.oa;while(da>Math.PI)da-=TAU;while(da<-Math.PI)da+=TAU;const sp=v.rush?.03:.0045;v.oa+=Math.sign(da)*Math.min(Math.abs(da),sp)+.0015;v.od+=(pd-v.od)*(v.rush?.05:.006);
-  const near=Math.abs(da)<.2;const tx=near?P[2]:A.x+Math.cos(v.oa)*v.od*S.size,ty=near?P[3]:A.y+Math.sin(v.oa)*v.od*S.size;spr(v.s,tx,ty,near?.03:.02,.9);return}const [tx,ty]=avoidNuc(A.x+A.ox*(1.3-v.d)+Math.cos(v.a+(A.irot||0))*v.d*S.size,A.y+A.oy*(1.3-v.d)+Math.sin(v.a+(A.irot||0))*v.d*S.size,1.9);spr(v.s,tx,ty,.04,.87)};
+  const near=Math.abs(da)<.2;const tx=near?P[2]:A.x+Math.cos(v.oa)*v.od*S.size,ty=near?P[3]:A.y+Math.sin(v.oa)*v.od*S.size;spr(v.s,tx,ty,near?.03:.02,.9);return}let x0=A.x+A.ox*(1.3-v.d)+Math.cos(v.a+(A.irot||0))*v.d*S.size,y0=A.y+A.oy*(1.3-v.d)+Math.sin(v.a+(A.irot||0))*v.d*S.size;
+  if(typeof MU!=='undefined'&&MU.mouthA!==undefined){const ux=Math.cos(MU.mouthA),uy=Math.sin(MU.mouthA),[nx,ny,nr]=nucC(),fl=(nx-A.x)*ux+(ny-A.y)*uy+nr*1.1,f=(x0-A.x)*ux+(y0-A.y)*uy;if(f>fl){x0-=ux*(f-fl);y0-=uy*(f-fl)}} // переднюю часть оставляем глазам
+  const [tx,ty]=avoidNuc(x0,y0,1.9);spr(v.s,tx,ty,.04,.87)};
 const vacPos=v=>{if(!v.s)vacStep(v);return[v.s.x,v.s.y]};
 // ядро держится на противоположной от рта стороне; вокруг него плотная «пустая» зона
 function burnAt(to){if(to==='nuc'){const [nx,ny]=nucC();return[nx,ny]}const fa=(typeof MU!=='undefined'&&MU.flagA!==undefined)?MU.flagA:Math.PI,r=(typeof MU!=='undefined'&&MU.memb.length)?memR2(fa):S.size;return[A.x+Math.cos(fa)*(r-6),A.y+Math.sin(fa)*(r-6)]}
@@ -1305,7 +1307,7 @@ function toonDraw(dt){
   // глаза бродят только по передней части тела: от рта и назад не дальше середины ядра; координаты в долях размера:
   // f — вдоль оси «рот↔ядро», l — поперёк. Глаза не залезают на ядро и в рот, держат зазор между собой, не выходят за кожу
   {const ux=Math.cos(ma),uy=Math.sin(ma),vx=-uy,vy=ux,[nx0,ny0,nr0]=nucC(),bx0=A.x+A.ox*.4,by0=A.y+A.oy*.4,
-    nf=((nx0-bx0)*ux+(ny0-by0)*uy)/s,nl=((nx0-bx0)*vx+(ny0-by0)*vy)/s,F0=Math.min(.1,nf),nR=nr0*1.3/s,n=EYES.length;
+    nf=((nx0-bx0)*ux+(ny0-by0)*uy)/s,nl=((nx0-bx0)*vx+(ny0-by0)*vy)/s,nR=nr0*1.3/s,F0=nf+nR*.9,n=EYES.length;
    const okAt=(f,l,z)=>!(f>.3&&Math.abs(l)<.32)&&Math.hypot(f-nf,l-nl)>nR+z+.06;
    EYES.forEach((e,i)=>{if(e.f===undefined){e.f=.18;e.l=(e.da<0?-1:1)*.42}e.wt=(e.wt??R(1,5))-dt;
     if(e.wt<0||e.tf===undefined){e.wt=R(5,12);for(let k=0;k<10;k++){const tf=R(F0,.5),tl=R(-.62,.62);if(okAt(tf,tl,e.sz)){e.tf=tf;e.tl=tl;break}}if(e.tf===undefined){e.tf=.2;e.tl=e.l}}});
@@ -1410,10 +1412,13 @@ function drawDauPre(){const d=MU.dau;if(!d||!d.snap||!TOON)return;d.snap=0;
 // ===== дочки в аквариуме: живут сами — ищут еду (общую на всех), едят, голодают; без сил тонут, долго без еды — умирают.
 // друг друга не едят (амёбы своего вида обычно не охотятся друг на друга). Хранятся в S.kids (без картинки — тогда рисуются кругляшом)
 const KHUNG=240000,KDIE=90000;
-function kidAdopt(d){MU.kids=MU.kids||[];const k=Object.assign(d,{r0:d.r,life:1,fed:Date.now(),born:Date.now(),hd:Math.atan2(d.vy,d.vx),gen:(S.gen||1)});MU.kids.push(k);
+function kidAdopt(d){MU.kids=MU.kids||[];const k=Object.assign(d,{id:Date.now().toString(36)+Math.floor(R(0,1e4)),r0:d.r,life:1,fed:Date.now(),born:Date.now(),hd:Math.atan2(d.vy,d.vx),gen:(S.gen||1)});MU.kids.push(k);
  while(MU.kids.length>8){const o=MU.kids.reduce((a,b)=>a.fed<b.fed?a:b);o.dead=o.dead||1}kidsSave()}
-function kidsSave(){const B=bowlGeo();S.kids=(MU.kids||[]).filter(k=>!k.dead).map(k=>({x:k.x-B.x,y:k.y-B.y,r:k.r,fed:k.fed,born:k.born,ph:k.ph,gen:k.gen}));save()}
-function kidsUpdate(dt){if(MU.kidsOwner!==S){MU.kidsOwner=S;if(!S.kids)MU.kids=[];else if(!MU.kids||!MU.kids.length){const B=bowlGeo();MU.kids=S.kids.map(k=>({...k,x:B.x+k.x,y:B.y+k.y,vx:0,vy:0,rot:R(0,TAU),hd:R(0,TAU),life:1,bl:0,bt:R(1,3)}))}}
+const KIMG='mutant-kids-img';
+function kidsSave(){const B=bowlGeo(),live=(MU.kids||[]).filter(k=>!k.dead);S.kids=live.map(k=>({id:k.id,x:k.x-B.x,y:k.y-B.y,r:k.r,r0:k.r0,ir:k.ir,ima:k.ima,rot:k.rot,fed:k.fed,born:k.born,ph:k.ph,gen:k.gen}));save();
+ try{const m=JSON.parse(localStorage.getItem(KIMG)||'{}'),out={};for(const k of live){if(m[k.id])out[k.id]=m[k.id];else if(k.img&&k.img.getContext){const c=document.createElement('canvas');c.width=c.height=150;c.getContext('2d').drawImage(k.img,0,0,150,150);out[k.id]=c.toDataURL('image/png')}}localStorage.setItem(KIMG,JSON.stringify(out))}catch(_){}}
+function kidsUpdate(dt){if(MU.kidsOwner!==S){MU.kidsOwner=S;if(!S.kids)MU.kids=[];else if(!MU.kids||!MU.kids.length){const B=bowlGeo();let m={};try{m=JSON.parse(localStorage.getItem(KIMG)||'{}')}catch(_){}
+  MU.kids=S.kids.map(k=>{const o={...k,x:B.x+k.x,y:B.y+k.y,vx:0,vy:0,rot:k.rot??R(0,TAU),hd:R(0,TAU),life:1,bl:0,bt:R(1,3),rot0:0};if(m[k.id]&&k.ir){const im=new Image();im.src=m[k.id];o.img=im}return o})}}
  if(!bowlOn()||!MU.kids||!MU.kids.length)return;const B=bowlGeo(),now=Date.now();
  for(const k of MU.kids){const hun=Math.min(1,(now-k.fed)/KHUNG),en=1-hun;
   if(k.dead){k.life-=dt/4;k.vy*=.95;k.vx*=.95;k.x+=k.vx;k.y+=k.vy;continue}
@@ -1438,7 +1443,7 @@ function kidsUpdate(dt){if(MU.kidsOwner!==S){MU.kidsOwner=S;if(!S.kids)MU.kids=[
  MU.kidT=(MU.kidT||0)+dt;if(MU.kidT>4){MU.kidT=0;kidsSave()}}
 function drawKids(){if(!bowlOn()||!MU.kids)return;for(const k of MU.kids){const L=k.life;k.life=Math.min(1,k.life)*(k.starve?1-.45*k.starve:1);drawDau(k);k.life=L}}
 function drawDau(d0){const d=d0||MU.dau;if(!d)return;const al=Math.max(0,Math.min(1,d.life*2.5));
- if(d.img){const[zcx,zcy]=ZC();g.save();g.globalAlpha=al;g.translate(zcx,zcy);g.scale(ZM,ZM);g.translate(-zcx,-zcy);g.translate(d.x,d.y);g.rotate(Math.sin(A.t*.8+d.ph)*.08+d.rot-d.rot0);const k=(1+.03*Math.sin(A.t*3+d.ph))*(d.r0?d.r/d.r0:1);g.drawImage(d.img,-d.ir*k,-d.ir*k,d.ir*2*k,d.ir*2*k);g.restore();return}
+ if(d.img&&d.img.complete!==false){const[zcx,zcy]=ZC();g.save();g.globalAlpha=al;g.translate(zcx,zcy);g.scale(ZM,ZM);g.translate(-zcx,-zcy);g.translate(d.x,d.y);g.rotate(Math.sin(A.t*.8+d.ph)*.08+d.rot-d.rot0);const k=(1+.03*Math.sin(A.t*3+d.ph))*(d.r0?d.r/d.r0:1);g.drawImage(d.img,-d.ir*k,-d.ir*k,d.ir*2*k,d.ir*2*k);g.restore();return}
  g.save();g.globalAlpha=al;{const[zcx,zcy]=ZC();g.translate(zcx,zcy);g.scale(ZM,ZM);g.translate(-zcx,-zcy)}
  const r=d.r*(.92+.08*Math.sin(A.t*3+d.ph)),P=[];for(let i=0;i<40;i++){const a=i/40*TAU,rr=r*(1+.06*Math.sin(3*a+d.ph+A.t)+.03*Math.sin(5*a-A.t));P.push([d.x+Math.cos(a)*rr,d.y+Math.sin(a)*rr])}
  if(TOON){g.beginPath();for(let i=0;i<40;i+=2){const a=i/40*TAU,rr=r*1.02;g.moveTo(d.x+Math.cos(a)*rr,d.y+Math.sin(a)*rr);g.lineTo(d.x+Math.cos(a+.2*Math.sin(A.t*6+i))*(rr+8),d.y+Math.sin(a+.2*Math.sin(A.t*6+i))*(rr+8))}g.strokeStyle=MK;g.lineWidth=2.4;g.lineCap='round';g.stroke();
