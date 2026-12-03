@@ -1025,7 +1025,7 @@ function toonDraw(dt){
    for(let k=0;k<=24;k++){const t=k/24,v=Math.sin(MU.flag.ph*2-t*7)*t*14*(1-.6*TSX.slo+.4*TSX.shi+.35*TSX.bal+.3*ov);P.push([fx+Math.cos(fa)*FL*t+nx*v,fy+Math.sin(fa)*FL*t+ny*v+TSX.slo*t*t*s*.5])}
    MU.flagGlow=(MU.flagGlow||0)*Math.pow(.15,dt);const gl=MU.flagGlow,th=pw,col=mixC(mixC('#b9b3aa','#6cc24a',1-TSX.slo),'#c8ff8a',gl*.7);
    {const n=P.length;for(let i=0;i<n-1;i++){const t=i/(n-1);g.beginPath();g.moveTo(P[i][0],P[i][1]);g.lineTo(P[i+1][0],P[i+1][1]);g.strokeStyle=col;g.lineWidth=4*th;g.lineCap='round';g.stroke()}} // толще у основания, сужается к кончику
-   if(TSX.phi>.05)for(let i=3;i<P.length-2;i+=3){const t=i/(P.length-1),[x0,y0]=P[i],[x1,y1]=P[i+1],dx=x1-x0,dy=y1-y0,dl=Math.hypot(dx,dy)||1,sd=(i/3)%2?1:-1,nx2=-dy/dl*sd,ny2=dx/dl*sd,hw=4*th/2,z=(5+6*(1-t))*TSX.phi;
+   if(false)for(let i=3;i<P.length-2;i+=3){const t=i/(P.length-1),[x0,y0]=P[i],[x1,y1]=P[i+1],dx=x1-x0,dy=y1-y0,dl=Math.hypot(dx,dy)||1,sd=(i/3)%2?1:-1,nx2=-dy/dl*sd,ny2=dx/dl*sd,hw=4*th/2,z=(5+6*(1-t))*TSX.phi;
     mk([[x0+nx2*hw-dx/dl*2.5,y0+ny2*hw-dy/dl*2.5],[x0+nx2*(hw+z)+dx/dl*z*.6,y0+ny2*(hw+z)+dy/dl*z*.6],[x0+nx2*hw+dx/dl*2.5,y0+ny2*hw+dy/dl*2.5]],{closed:true,fill:'#efe2c4',w:1.4,j:.2,seed:400+i,streak:false})}
    if(gl>.05){const i=Math.min(24,Math.floor((1-gl)*24)),[gx,gy]=P[i];g.globalAlpha=gl;dot(gx,gy,3*th+2,'#e6ffc4');g.globalAlpha=1}}
   if(TSX.phi>.05)for(const ea of[1.15,2.1,4.55,5.35]){const xa=ea+(A.rot||0);if(Math.abs(angD(xa,TSX.ma))<1.05||Math.abs(angD(xa,TSX.pa))<.5)continue;
@@ -1549,7 +1549,7 @@ document.getElementById('fight').onclick=()=>FT.on?fightStop():fightStart();
 
 // ---------- самообновление: сверяет версию с сайтом и перезагружается мимо кэша, если вышла новая ----------
 // APP_VER меняется при каждом изменении проекта
-const APP_VER='20261203122000';
+const APP_VER='20261203123000';
 {let last=0;
  async function check(){if(Date.now()-last<20000)return;last=Date.now();
   try{const r=await fetch('index.html?check='+Date.now(),{cache:'no-store'});if(!r.ok)return;
