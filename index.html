@@ -379,18 +379,22 @@ function nucPts(){const n=S.notes.length,[nx,ny,nr]=nucC();
 let stamp=0;
 // камера плавно догоняет организм: сдвигаем на одну и ту же величину всё — его самого, его «желе», еду и среду
 function bowlKeep(){const B=bowlGeo(),s=S.size;
+ // без сил плавать: пузыри внутри тянут вверх (всплывает, пока не выдавишь), без пузырей — тонет на дно
+ if(energy()<=.06){const ng=(MU.gas||[]).filter(q=>!q.go).length+(MU.big&&!MU.big.go?MU.big.n:0),lift=Math.min(1,ng/10);A.mvy+=lift>.15?-.05*lift:.035;A.mvx*=.98}
  {let ex=0,nx=0,ny=0,low=-1e9,high=1e9;const tr=a=>TOON&&TBc?toonR(a):S.size*1.1;
   for(let k=0;k<32;k++){const a=k/32*TAU,r=tr(a)+3,px=A.x+Math.cos(a)*r,py=A.y+Math.sin(a)*r,dx=px-B.x,dy=py-B.y,d=Math.hypot(dx,dy)||1,e=d-(B.r-9);if(e>ex){ex=e;nx=dx/d;ny=dy/d}if(py>low)low=py;if(py<high)high=py}
   // тело — мягко: упругая сила и гашение скорости к стеклу; жёсткая поправка — только если всё же влезло глубоко
-  if(ex>0){A.mvx-=nx*ex*.05;A.mvy-=ny*ex*.05;const vn=A.mvx*nx+A.mvy*ny;if(vn>0){A.mvx-=nx*vn*.25;A.mvy-=ny*vn*.25}if(ex>7){A.x-=nx*(ex-7)*.5;A.y-=ny*(ex-7)*.5}}
-  if(low>B.sand-2){const e=low-B.sand+2;A.mvy-=e*.05;if(A.mvy>0)A.mvy*=.75;if(e>7)A.y-=(e-7)*.5}
-  if(high<B.top+2){const e=B.top+2-high;A.mvy+=e*.05;if(A.mvy<0)A.mvy*=.75;if(e>7)A.y+=(e-7)*.5}}
+  ex=Math.min(ex,24);low=Math.min(low,B.sand+22);high=Math.max(high,B.top-22);
+  if(ex>0){A.x-=nx*ex*.12;A.y-=ny*ex*.12;const vn=A.mvx*nx+A.mvy*ny;if(vn>0){A.mvx-=nx*vn;A.mvy-=ny*vn}} // мягко: плавно выталкивает и гасит скорость к стеклу, без отскока
+  if(low>B.sand-2){A.y-=(low-B.sand+2)*.12;if(A.mvy>0)A.mvy=0}
+  if(high<B.top+2){A.y+=(B.top+2-high)*.12;if(A.mvy<0)A.mvy=0}}
  // иглы: кончик упирается в стекло или песок — игла мягко пружинит (поджимается и чуть гнётся вдоль стенки) и отталкивает тело
  if(MU.ax)for(const x of MU.ax){const xa=x.a+(A.rot||0),c=Math.cos(xa),sn=Math.sin(xa),r=TOON&&TBc?toonR(xa):s,L0=s*.9*(x.len??1)+4,bx=A.x+c*r,by=A.y+sn*r,tx=bx+c*L0,ty=by+sn*L0,
    dx=tx-B.x,dy=ty-B.y,d=Math.hypot(dx,dy)||1;let pen=Math.max(0,d-(B.r-8)),wnx=dx/d,wny=dy/d;const ps=ty-(B.sand-2);if(ps>pen){pen=ps;wnx=0;wny=1}
   const tk=pen>0?Math.max(.5,(L0-pen)/L0):1;x.wk=(x.wk??1)+(tk-(x.wk??1))*.12;
   const tg=c*wny-sn*wnx,wb=pen>0?-Math.sign(tg||1)*Math.min(1,pen/L0*2):0;x.wb=(x.wb||0)+(wb-(x.wb||0))*.1;
-  if(pen>0){A.mvx-=c*pen*.012;A.mvy-=sn*pen*.012}}
+  if(pen>0){const pc=Math.min(pen,20);A.mvx-=c*pc*.0025;A.mvy-=sn*pc*.0025}}
+ {const v=Math.hypot(A.mvx,A.mvy),vm=6;if(v>vm){A.mvx*=vm/v;A.mvy*=vm/v}}
  for(const p of prey){if(p.gulp!==undefined||p.carry!==undefined||p.slide!==undefined||p.st!==undefined)continue;
   if(p.fall){p.vx*=.6;p.vy=Math.min(9,(p.vy||0)+.55);if(p.y+p.vy>=B.top){p.fall=0;p.sink=1;p.vy*=.18;p.y=B.top+1;MU.spl=MU.spl||[];for(let i=0;i<5;i++)MU.spl.push({x:p.x+R(-3,3),y:B.top,vx:R(-1.4,1.4),vy:R(-3.6,-1.8),r:R(1.6,2.8),life:1});blup(p.x,.05);nz1(.08,{type:'highpass',f:2500,q:.7,vol:.03,pan:panX(p.x),wet:false})}continue}
   if(p.sink>0){p.sink-=1/200;p.vy+=.03}
@@ -467,7 +471,7 @@ function update(dt){
   if(typeof MU!=='undefined'&&MU.tgt&&MU.mouthA!==undefined){let dd=MU.mouthA-A.hd;while(dd>Math.PI)dd-=TAU;while(dd<-Math.PI)dd+=TAU;A.hd+=dd*.012}const sw=(.18+.22*Math.max(0,Math.sin(A.t*.06+1)))*(1+h*.5)*(.5+.5*(A.lv?A.lv.s:1))*(1-.4*Math.max(0,Math.min(1,((A.lv&&A.lv.F)??1)-1.2)))*(1+1.2*(S.over||0))*(1+.8*(MU.want||0));
   // перебор энергии: мечется, дёргается, тело трясётся
   {const o=S.over||0;if(o>.02){A.hd+=R(-.25,.25)*o;if(Math.random()<dt*3*o){const a=R(0,TAU),k=R(1,2.5)*o;A.mvx+=Math.cos(a)*k;A.mvy+=Math.sin(a)*k;thud(.04,A.x,R(90,140))}kick(.9*o)}}
-  A.x+=Math.cos(A.hd)*sw;A.y+=Math.sin(A.hd)*sw}
+  {const k0=energy()<=.06?0:1;A.x+=Math.cos(A.hd)*sw*k0;A.y+=Math.sin(A.hd)*sw*k0}} // без сил сам не плывёт
  A.dvx+=((A.x-px)-A.dvx)*.15;A.dvy+=((A.y-py)-A.dvy)*.15;
  // деление: пока он в балансе (вещества и энергия в норме), шкала растёт (~2,5 мин); без баланса медленно сползает
  {const E=energy(),ok=SND.bal>.55&&E>.4&&E<1.05;if(!(MU.splitT>0)&&!MU.divHold)S.div=Math.max(0,Math.min(1,(S.div||0)+dt*(ok?1/150:-1/400)));
@@ -484,7 +488,7 @@ function update(dt){
  S.fed=Math.max(Date.now()-HUNG,S.fed)-dt*1000*Math.min(1,Math.hypot(A.mvx,A.mvy)/2.5);
  A.stir+=(Math.min(1,Math.hypot(A.dvx,A.dvy)/8)-A.stir)*.08;A.flinch*=.97;A.volv=(A.volv||0)+((A.cvf||0)+(typeof MU!=='undefined'?MU.cv2||0:0))*.00006;
  for(const d of A.drops){d.x+=d.vx;d.y+=d.vy;d.vx*=.97;d.vy*=.97;d.life-=d.bub?.006:.008;if(d.bub){d.vy-=.01;d.vx+=R(-.04,.04)}}A.drops=A.drops.filter(d=>d.life>0);if(A.pores){for(const q of A.pores)q.life-=.03;A.pores=A.pores.filter(q=>q.life>0)}
- if(!swimOn()){const x0=S.size,x1=W-S.size,y0=200,y1=H-110;
+ if(!swimOn()&&!bowlOn()){const x0=S.size,x1=W-S.size,y0=200,y1=H-110;
   if(A.x<x0){A.mvx+=(x0-A.x)*.02;A.mvx*=.96}if(A.x>x1){A.mvx-=(A.x-x1)*.02;A.mvx*=.96}if(A.y<y0){A.mvy+=(y0-A.y)*.02;A.mvy*=.96}if(A.y>y1){A.mvy-=(A.y-y1)*.02;A.mvy*=.96}
   A.x=Math.max(x0-S.size*.6,Math.min(x1+S.size*.6,A.x));A.y=Math.max(y0-60,Math.min(y1+60,A.y))} // мягко упирается в края
  B=balls();
@@ -559,7 +563,10 @@ function update(dt){
  else if(S.forget)S.forget=Math.max(0,S.forget-dt/600);
  if(typeof MU!=='undefined'&&Math.random()<dt*.15){const c=MU.chl[Math.floor(R(0,MU.chl.length))];if(c){const an=c.a+(A.irot||0),r=c.r*S.size;A.res.push({rx:Math.cos(an)*r,ry:Math.sin(an)*r,vx:R(-.3,.3),vy:R(-.3,.3),k:'жгутиконосец',life:.7,chl:1})}} // хлоропласты добавляют сахар
  for(const v of A.vac){v.hit*=.94;v.spin*=.96;vacStep(v)}
- A.cvf+=dt*(TOON?.015:.08); // в мульте копит дольше — пук и отрыжка примерно раз в минутуA.cva+=dt*.1;if(A.cvf>=1){A.cvf=0;A.burst=1;expel(SP.cv.x,SP.cv.y);thud(.16,A.x,60);rustle(.6,.045,A.x,500,260)}
+ A.cvf+=dt*(TOON?.015:.08); // в мульте копит дольше — пук и отрыжка примерно раз в минуту
+ // без сил выпустить газ не может: пузыри копятся, пока не нажмёшь
+ const pump=energy()>.06;if(!pump)A.cvf=Math.min(1,A.cvf);
+ A.cva+=dt*.1;if(A.cvf>=1&&pump){A.cvf=0;A.burst=1;expel(SP.cv.x,SP.cv.y);thud(.16,A.x,60);rustle(.6,.045,A.x,500,260)}
  if(ac){const t=ac.currentTime;cvHiss.gain.setTargetAtTime(muted?0:.012*A.cvf*A.cvf,t,.2);cvBP.frequency.setTargetAtTime(300+A.cvf*1500,t,.2);
   A.br=.5+.5*Math.sin(A.t*.9);memOsc.frequency.setTargetAtTime(freq(S.size>85?-5:S.size>70?-3:0),t,2);memG.gain.setTargetAtTime(0,t,.6);
   // при движении звуки «перемешиваются»: плывёт эхо, тоны чуть расстраиваются
@@ -724,7 +731,7 @@ function mutUpdate(dt){
  MU.cil=Math.min(1,.25+sp/3);
  // жгутик (от эвглены): каждый взмах толкает и звучит низким щипком
  MU.flag.ph+=dt*(2.2+(1-h)*1.2)*(.45+.55*(A.lv?A.lv.s:1));const cyc=Math.floor(MU.flag.ph/Math.PI);
- if(cyc!==MU.flag.last){MU.flag.last=cyc;const fa=MU.flagA??Math.PI;if(!ptr.drag&&!swimOn()){const k=.12*(.4+.6*(A.lv?A.lv.s:1));A.mvx-=Math.cos(fa)*k;A.mvy-=Math.sin(fa)*k}
+ if(cyc!==MU.flag.last){MU.flag.last=cyc;const fa=MU.flagA??Math.PI;if(!ptr.drag&&!swimOn()){const k=.12*(.4+.6*(A.lv?A.lv.s:1))*(energy()>.06?1:0);A.mvx-=Math.cos(fa)*k;A.mvy-=Math.sin(fa)*k}
   if(cyc%2===0)nz1(.25,{type:'lowpass',f:220,q:6,vol:.09,pan:panX(A.x)})}
  // глазок поворачивает жгутик назад от ближайшей еды
  let tg=null,d=1e9;for(const p of prey){const dd=Math.hypot(p.x-A.x,p.y-A.y);if(dd<d){d=dd;tg=p}}MU.want=prey.length?Math.max(.75,(MU.want||0)):(MU.want||0)*Math.pow(.25,dt);if(d>S.size*(6+30*(MU.want||0)))tg=null;if(swimOn()){MU.want=d<S.size*5?1:(MU.want||0)*Math.pow(.25,dt);if(d>S.size*4)tg=null}MU.tgt=tg;MU.near=prey.length?prey.reduce((b,p)=>Math.hypot(p.x-A.x,p.y-A.y)<Math.hypot(b.x-A.x,b.y-A.y)?p:b):null;
@@ -1224,8 +1231,9 @@ function toonDraw(dt){
   // отработанные вакуоли — бурые комки
   for(const v of A.vac)if(v.out&&v.s)mc(v.s.x,v.s.y,5.5,{ry:4.2,rot:v.id,fill:'#b07a4a',c:'#6b3f22',w:1.6,seed:v.id});
   // вода копится пузырями в мешке у попы: мешок набухает, ягодицы раздуваются; когда полный — дрожит, и пук толкает его вперёд
-  {MU.gas=MU.gas||[];const G=sacGeom(TB),want=Math.floor(A.cvf*12),inside=MU.gas.filter(q=>!q.go),bigN=MU.big&&!MU.big.go?MU.big.n:0;
-   if(inside.length+bigN<want){const a=R(0,TAU),d=R(.1,.6)*toonR(a);MU.gas.push({rx:Math.cos(a)*d,ry:Math.sin(a)*d,vx:0,vy:0,r:0,R:R(3,5.5),ph:R(0,9),free:R(10,22),dest:Math.random()<.4?'big':'sac'})}
+  {MU.gas=MU.gas||[];const G=sacGeom(TB),inside=MU.gas.filter(q=>!q.go),bigN=MU.big&&!MU.big.go?MU.big.n:0;
+   // газ — от переваривания: у вакуолей, где переваривается еда, отрываются пузырьки
+   for(const v of A.vac)if(!v.out&&v.s&&v.dig>.08&&inside.length+bigN<28&&Math.random()<dt*.35*v.dig){MU.gas.push({rx:v.s.x-A.x+R(-4,4),ry:v.s.y-A.y+R(-4,4),vx:R(-.4,.4),vy:R(-.4,.4),r:0,R:R(3,5.5),ph:R(0,9),free:R(6,14),dest:Math.random()<.4?'big':'sac'})}
    // большой пузырь живёт между центром и ртом, слегка покачивается; при отрыжке едет ко рту и выходит одним пузырём
    const bigAt=()=>{const a=TSX.ma+.5*Math.sin(A.t*.3),d=toonR(TSX.ma)*.42;return[A.x+Math.cos(a)*d+Math.sin(A.t*1.1)*2,A.y+Math.sin(a)*d+Math.cos(A.t*.9)*2]};
    if(MU.big){const B=MU.big,br=Math.sqrt(B.vol)*1.05;if(!B.go){[B.x,B.y]=bigAt()}else{const[mx,my]=TB.Wp(TB.Lt*.4,0);B.x+=(mx-B.x)*.15;B.y+=(my-B.y)*.15;
@@ -1510,10 +1518,12 @@ function buttBlast(){const pa=procT()[4],ma=MU.mouthA??pa+Math.PI,sac=(MU.gas||[
 function poke(x,y){
  if(nearButt(x,y)){A.flinch=.5;buttBlast();return}
  mutPoke(x,y);
- A.flinch=1;kick(3);for(const o of [...SP.m,...SP.w]){const dx=o.x-x,dy=o.y-y,d=Math.hypot(dx,dy)||1;if(d<S.size*.9){const m=(1-d/(S.size*.9))*9;o.vx+=(A.x-x)/S.size*m;o.vy+=(A.y-y)/S.size*m}} // вмятина от пальцаA.pods.forEach(p=>{p.tl=0;p.food=null});
+ A.flinch=1;kick(3);for(const o of [...SP.m,...SP.w]){const dx=o.x-x,dy=o.y-y,d=Math.hypot(dx,dy)||1;if(d<S.size*.9){const m=(1-d/(S.size*.9))*9;o.vx+=(A.x-x)/S.size*m;o.vy+=(A.y-y)/S.size*m}} // вмятина от пальца
+ A.pods.forEach(p=>{p.tl=0;p.food=null});
  const h=hunger();thud(.2,x,110);
  const away=Math.atan2(A.y-y,A.x-x); // выброс на противоположной стороне
- if(A.cvf>.3&&TOON&&TBc){expel(SP.cv.x,SP.cv.y);A.cvf=0;A.burst=1}
+if(TOON&&TBc&&energy()<=.06&&(MU.gas||[]).some(q=>!q.go)){(MU.gas||[]).forEach(q=>{if(!q.go)q.go=2});if(MU.big&&!MU.big.go)MU.big.go=1;MU.proct=1;magicSnd();A.burst=1}
+ else if(A.cvf>.3&&TOON&&TBc){if(energy()<=.06&&(MU.gas||[]).some(q=>!q.go)){(MU.gas||[]).forEach(q=>{if(!q.go)q.go=2});if(MU.big&&!MU.big.go)MU.big.go=1;MU.proct=1;magicSnd()}else expel(SP.cv.x,SP.cv.y);A.cvf=0;A.burst=1} // разбухла — тап выдавливает всю воду сразу
  else if(A.cvf>.3){ // сократительная вакуоль сбрасывает воду раньше срока
   const n=Math.round(4+A.cvf*8);for(let i=0;i<n;i++){const a=A.cva+R(-.4,.4),r=S.size*.9;
    A.drops.push({x:A.x+Math.cos(a)*r,y:A.y+Math.sin(a)*r,vx:Math.cos(a)*R(1,3),vy:Math.sin(a)*R(1,3),life:1,r:R(2,5)});
