@@ -815,7 +815,7 @@ function mutDraw(){ if(!S.mut||!MU.memb.length)return;
  // реснички
  {const pl=SND.plo||0,th=SND.thin||0;g.strokeStyle=`rgba(${Math.round(125+80*pl)},${Math.round(79+120*pl)},${Math.round(224-10*pl)},${.75-.35*pl})`;g.lineWidth=.8;g.beginPath();
  MU.memb.forEach(([x,y,a],i)=>{const w=Math.sin(A.t*14-i*.55)*.7,L=5+MU.cil*6;g.moveTo(x,y);g.lineTo(x+Math.cos(a+w)*L,y+Math.sin(a+w)*L)});g.stroke();
- g.beginPath();MU.memb.forEach(([x,y],i)=>{const X=A.x+(x-A.x)*.95,Y=A.y+(y-A.y)*.95;i?g.lineTo(X,Y):g.moveTo(X,Y)});g.closePath();g.strokeStyle=`rgba(${Math.round(217-40*th)},${Math.round(169-20*th)},${Math.round(58+70*th)},${.65-.45*th})`;g.lineWidth=1.6;g.stroke();membPulse(MU.memb.map(([x,y])=>[A.x+(x-A.x)*.95,A.y+(y-A.y)*.95]),1.2)} // жировой слой мембраны; без жира бледнеет
+ g.beginPath();MU.memb.forEach(([x,y],i)=>{const X=A.x+(x-A.x)*.95,Y=A.y+(y-A.y)*.95;i?g.lineTo(X,Y):g.moveTo(X,Y)});g.closePath();g.strokeStyle=`rgba(${Math.round(217-40*th)},${Math.round(169-20*th)},${Math.round(58+70*th)},${.65-.45*th})`;g.lineWidth=1.6+6*(SND.fk||0);g.stroke();membPulse(MU.memb.map(([x,y])=>[A.x+(x-A.x)*.95,A.y+(y-A.y)*.95]),1.2)} // жировой слой мембраны; без жира бледнеет
  // аксоподии
  for(const x of MU.ax){const xa0=x.a+(A.rot||0),xa=xa0+(x.sw||0);const r=memR2(xa0),bx=A.x+Math.cos(xa0)*r,by=A.y+Math.sin(xa0)*r,L=s*.9*(x.len??1),nx=-Math.sin(xa),ny=Math.cos(xa),fl=x.flash||0;
   g.beginPath();for(let k=0;k<=10;k++){const t=k/10,v=Math.sin(t*Math.PI)*Math.sin(A.t*40+k)*x.vib*4+(x.bend||0)*t*t*s*.16;g.lineTo(bx+Math.cos(xa)*L*t+nx*v,by+Math.sin(xa)*L*t+ny*v)}
@@ -1073,19 +1073,19 @@ function toonDraw(dt){
   // иглы-аксоподии с шариками на концах
   for(const x of MU.ax){const xa0=x.a+(A.rot||0),xa=xa0+(x.sw||0),r=toonR(xa0),bx=A.x+Math.cos(xa0)*(r-4),by=A.y+Math.sin(xa0)*(r-4),brk=Math.round(x.a*10)%2===0?Math.max(0,Math.min(1,(TSX.plo-.25)/.45)):0,L=(s*.9*(x.len??1)+4)*(1-.4*TSX.plo)*(1-.45*brk),nx=-Math.sin(xa),ny=Math.cos(xa),P=[];
    for(let k=0;k<=6;k++){const t=k/6,v=Math.sin(t*Math.PI)*Math.sin(A.t*40+k)*x.vib*4+(x.bend||0)*t*t*s*.16;P.push([bx+Math.cos(xa)*L*t+nx*v,by+Math.sin(xa)*L*t+ny*v+TSX.slo*t*t*s*.35])}
-   mk(P,{w:2.6*(1+.9*TSX.phi)*(1-.3*TSX.plo),c:x.hold?GUM:mixC(mixC('#6a35d8','#aaa3b0',TSX.plo*.9),hsl2hex((x.a*60+A.t*90)%360,.75,.5),TSX.bal*.35),j:.7,seed:x.a*10});
+   mk(P,{w:2.6*(1+.9*TSX.phi)*(1-.3*TSX.plo),c:x.hold?GUM:mixC('#7b45e0','#aaa3b0',TSX.plo*.9),j:.7,seed:x.a*10});
    if(brk>.05){const[tx,ty]=P[P.length-1];g.globalAlpha=brk;mk([[tx+ny*3,ty-nx*3],[tx+Math.cos(xa)*3,ty+Math.sin(xa)*3],[tx-ny*2,ty+nx*2]],{w:2,j:.3,streak:false});g.globalAlpha=1}
-   x.nb=(x.nb||0)*Math.pow(.08,dt);{const nbk=(x.nb||0)*TSX.bal;if(nbk>.05){const n=P.length;g.globalAlpha=Math.min(1,nbk*1.3);mk(P.slice(Math.floor(n/2)),{c:hsl2hex(x.nh||0,.9,.6),w:3.4,j:.5,seed:x.a*10+1,streak:false});g.globalAlpha=1}}}
+   x.nb=(x.nb||0)*Math.pow(.08,dt);{const nbk=(x.nb||0)*TSX.bal;if(nbk>.05){const n=P.length;g.globalAlpha=Math.min(1,nbk*1.3);mk(P.slice(Math.floor(n/2)),{c:'#c9a8ff',w:3.4,j:.5,seed:x.a*10+1,streak:false});g.globalAlpha=1}}}
   const TB=toonBody();TBc=TB;
   // реснички-шипы (у рта их нет — там зубы)
   {const rb=TSX.bal>.03,CIL=mixC('#8a52f0','#dcd6de',TSX.plo*.9);g.beginPath();for(let k=0;k<140;k+=3){const a=k/140*TAU;if(Math.abs(angD(a,TSX.ma))<TB.w0+.12||Math.abs(angD(a,TSX.pa))<.55)continue;const[x,y]=shapePt(a),w=Math.sin(A.t*(6+14*TSX.shi)-k*.18)*.35*(MU.cil||.3)*(1+TSX.shi)+TSX.slo*.9,L2=(7+(MU.cil||.3)*4+hs(k,11)*1.5)*(1-.35*TSX.slo);
     g.moveTo(x-Math.cos(a)*2,y-Math.sin(a)*2);g.lineTo(x+Math.cos(a+w)*L2,y+Math.sin(a+w)*L2);
-    if(rb){g.strokeStyle=CIL;g.lineWidth=2.6;g.lineCap='round';g.stroke();g.globalAlpha=TSX.bal*.45;g.strokeStyle=TSX.rb(k);g.stroke();g.globalAlpha=1;g.beginPath()}}
-   if(!rb){g.strokeStyle=CIL;g.lineWidth=2.6;g.lineCap='round';g.stroke()}}
+    if(false){g.beginPath()}}
+   g.strokeStyle=CIL;g.lineWidth=2.6;g.lineCap='round';g.stroke()}
   // тело: заливка маркером, тень-полумесяц, блик, прожилки, крапинки
   const BP=TB.BP;
   if(TSX.plo>.05){g.globalAlpha=1-.4*TSX.plo}
-  mk(BP,{closed:true,c:null,fill:mixC(mixC(mixC(mixC(mixC(FLESH,'#fde39c',.45+.4*TSX.fk),'#d3cfc8',TSX.thin*.85),'#d9d4cc',TSX.slo*.85),'#fbc4c0',TSX.shi*.6),'#fff3e6',TSX.plo*.5),tex:1-.6*TSX.plo,tx:A.x,ty:A.y,j:.5*(1-.8*TSX.bal),seed:1});g.globalAlpha=1;
+  mk(BP,{closed:true,c:null,fill:mixC(mixC(mixC(mixC(mixC(FLESH,'#fde39c',.3),'#d3cfc8',TSX.thin*.85),'#d9d4cc',TSX.slo*.85),'#fbc4c0',TSX.shi*.6),'#fff3e6',TSX.plo*.5),tex:1-.6*TSX.plo,tx:A.x,ty:A.y,j:.5*(1-.8*TSX.bal),seed:1});g.globalAlpha=1;
   g.save();mpath(BP,true);g.clip();
   g.beginPath();g.rect(A.x-s*4,A.y-s*4,s*8,s*8);g.arc(A.x-s*.2,A.y-s*.24,s*1.12,0,TAU,true);{const k=TSX.slo;g.fillStyle=`rgba(${Math.round(232-82*k)},${Math.round(140+5*k)},${Math.round(95+40*k)},.32)`}g.fill();
   g.beginPath();g.arc(A.x-s*.08,A.y-s*.1,s*.66,Math.PI*1.08,Math.PI*1.42);g.strokeStyle='rgba(255,255,255,.75)';g.lineWidth=4;g.lineCap='round';g.stroke();
@@ -1118,9 +1118,15 @@ function toonDraw(dt){
   {const gp=prey.filter(p=>p.gulp!==undefined);if(gp.length){const PK=[TB.Wp(TB.Lt,-TB.hO),...TB.POCK,TB.Wp(TB.Lt,TB.hO)];
    for(const path of[BP,PK]){g.save();mpath(path,true);g.clip();for(const p of gp){toonPrey(p,1);const t=Math.min(1,p.gulp);
     if(t>.45){g.globalAlpha=(t-.45)/.55;mc(p.x,p.y,9+(1-t)*8,{fill:'rgba(255,255,255,.35)',c:'rgba(150,110,140,.7)',w:1.8,streak:false,seed:7});g.globalAlpha=1}}g.restore()}}}
-  {g.globalAlpha=Math.max(.12,1-TSX.thin*.85);mk(BP.map(([x,y])=>[A.x+(x-A.x)*.955,A.y+(y-A.y)*.955]),{closed:true,c:mixC('#f2c03a','#c9b48a',TSX.thin),w:3+2*TSX.fk,j:.6*(1-.8*TSX.bal),seed:3,streak:false});g.globalAlpha=1} // жировой слой мембраны
+  {const fw=3+13*TSX.fk,ins=(P,o)=>P.map(([x,y])=>{const d=Math.hypot(x-A.x,y-A.y)||1,k=Math.max(.3,1-o/d);return[A.x+(x-A.x)*k,A.y+(y-A.y)*k]});
+   g.globalAlpha=Math.max(.12,1-TSX.thin*.85);mk(ins(BP,2.5+fw/2),{closed:true,c:mixC(mixC('#f2c03a','#ffd23a',TSX.fk),'#c9b48a',TSX.thin),w:fw,j:.6*(1-.8*TSX.bal),seed:3,streak:false});
+   if(TSX.fk>.05){g.globalAlpha=Math.min(1,TSX.fk*1.5);mk(ins(BP,2.5+fw),{closed:true,c:'#e09a12',w:1.6,j:.5*(1-.8*TSX.bal),seed:4,streak:false});
+    for(let k=0;k<9;k++){const a=k*2.399+(A.rot||0)+.4,[x,y]=shapePt(a),d=Math.hypot(x-A.x,y-A.y)||1,o=2.5+fw*(.3+.4*((k*7)%3)/3),kk=1-o/d;dot(A.x+(x-A.x)*kk,A.y+(y-A.y)*kk,1.5+fw*.12,'rgba(255,246,190,.85)')}} // блестящие жировые капли в прослойке
+   g.globalAlpha=1} // жировой слой мембраны: при переборе жира толстеет и становится ярко-жёлтым
+  // перебор сахара: на коже розово-красные пятна-раздражения
+  if(TSX.shi>.05){g.save();mpath(BP,true);g.clip();for(let k=0;k<6;k++){const a=k*1.7+.9+(A.rot||0),[x,y]=shapePt(a),r=s*(.25+.1*(k%3))*TSX.shi,gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,`rgba(232,72,96,${.45*TSX.shi})`);gr.addColorStop(1,'rgba(232,72,96,0)');g.fillStyle=gr;g.beginPath();g.arc(x,y,r,0,TAU);g.fill()}g.restore()}
   if(TSX.plo<.95){g.globalAlpha=1-TSX.plo;for(let k=0;k<14;k++){const a=k*2.399+(A.rot||0);if(Math.abs(angD(a,TSX.ma))<TB.w0+.2)continue;const[x,y]=shapePt(a),f=.9-.05*(k%3);dot(A.x+(x-A.x)*f,A.y+(y-A.y)*f,1.7+.5*(k%2),'#8a52f0')}g.globalAlpha=1} // белки, вкраплённые в мембрану
-  {const cw=3.8*(1-.45*TSX.plo)*(1+.25*TSX.phi),CP=mk(BP,{closed:true,w:cw,j:.9*(1-.8*TSX.bal),seed:2,c:mixC(mixC('#6b3a10','#7a4a0c',TSX.fk),'#77716c',TSX.thin*.9)});membPulse(CP,cw*.6);
+  {const cw=3.8*(1-.45*TSX.plo)*(1+.25*TSX.phi),CP=mk(BP,{closed:true,w:cw,j:.9*(1-.8*TSX.bal),seed:2,c:mixC(mixC(mixC('#d66f24','#c95a18',TSX.fk),'#c8403f',TSX.shi*.5),'#8a827b',TSX.thin*.9)});membPulse(CP,cw*.6);
    // перегрев: контур краснеет и вспыхивает с каждой волной
    {const hk=Math.min(1,(MU.heat||0)*.7+(MU.redP||0)*(MU.heat||0)*.6);if(hk>.03){g.globalAlpha=hk;mpath(CP,true);g.strokeStyle=(S.over||0)>TSX.shi?'#d0204a':'#e8406e';g.lineWidth=cw*(.85+.4*(MU.redP||0));g.lineJoin='round';g.stroke();g.globalAlpha=1}}}
   // избыток белка: шипы-наросты по коже
