@@ -1193,7 +1193,7 @@ function toonDraw(dt){
   {const k=TSX.slo,cx=A.x-s*.2,cy=A.y-s*.24,col=`${Math.round(232-82*k)},${Math.round(140+5*k)},${Math.round(95+40*k)}`,gr=g.createRadialGradient(cx,cy,s*.8,cx,cy,s*1.45); // тень по краю — мягкий размытый переход
    gr.addColorStop(0,`rgba(${col},0)`);gr.addColorStop(.45,`rgba(${col},.2)`);gr.addColorStop(1,`rgba(${col},.4)`);g.fillStyle=gr;g.fillRect(A.x-s*4,A.y-s*4,s*8,s*8)}
   g.beginPath();g.arc(A.x-s*.08,A.y-s*.1,s*.66,Math.PI*1.08,Math.PI*1.42);g.strokeStyle='rgba(255,255,255,.75)';g.lineWidth=4;g.lineCap='round';g.stroke();
-  g.fillStyle='rgba(70,32,63,.45)';
+  g.fillStyle=`rgba(196,118,86,${.32*(1-.75*Math.max(TSX.slo,TSX.thin,TSX.plo))})`; // зёрна цитоплазмы — тёплые, светлые; когда клетка сереет — почти прозрачные
   for(let i=0;i<A.parts.length;i+=2){const q=A.parts[i],a=q.a+A.t*.35*q.s+(A.irot||0),r=q.r*s*.95,x=A.x+A.ox*(1-q.r)*1.2+Math.cos(a)*r,y=A.y+A.oy*(1-q.r)*1.2+Math.sin(a)*r;
    q.x=x;q.y=y;g.fillRect(x-.8,y-.8,1.6,1.6)}
   g.restore();
